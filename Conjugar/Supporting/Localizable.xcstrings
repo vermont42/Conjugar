@@ -453,6 +453,38 @@
         }
       }
     },
+    "BrowseVerbs.searchPromptShort" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verb, conjugation, or meaning"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbo, conjugación o significado"
+          }
+        }
+      }
+    },
+    "BrowseVerbs.searchPromptShortest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verb or meaning"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbo o significado"
+          }
+        }
+      }
+    },
     "BrowseVerbs.searchPromptVerbConjugationOrMeaning" : {
       "localizations" : {
         "en" : {

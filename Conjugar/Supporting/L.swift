@@ -104,6 +104,15 @@ nonisolated enum L {
       String(localized: "BrowseVerbs.searchPromptVerbConjugationOrMeaning")
     }
 
+    /// The prompt's shorter rungs, shown only where a longer one would truncate. See `SearchPrompt`.
+    static var searchPromptShort: String {
+      String(localized: "BrowseVerbs.searchPromptShort")
+    }
+
+    static var searchPromptShortest: String {
+      String(localized: "BrowseVerbs.searchPromptShortest")
+    }
+
     static var searchNoResults: String {
       String(localized: "BrowseVerbs.searchNoResults")
     }

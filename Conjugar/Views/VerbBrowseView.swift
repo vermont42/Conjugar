@@ -17,9 +17,26 @@ struct VerbBrowseView: View {
   @State private var lingerTask: Task<Void, Never>?
   @Environment(AppRouter.self) private var router
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @State private var searchFieldContainerWidth: CGFloat = 0
   private let tryQuizTip = TryQuizTip()
 
   private var settings: Settings { Current.settings }
+
+  /// The full prompt wherever it fits, and a shorter one only where it would truncate.
+  private var searchPrompt: String {
+    SearchPrompt.longestFitting(
+      [
+        L.BrowseVerbs.searchPromptVerbConjugationOrMeaning,
+        L.BrowseVerbs.searchPromptShort,
+        L.BrowseVerbs.searchPromptShortest
+      ],
+      containerWidth: searchFieldContainerWidth,
+      dynamicTypeSize: dynamicTypeSize,
+      sizeClass: horizontalSizeClass
+    )
+  }
 
   private static let isPadOrMac = UIDevice.current.userInterfaceIdiom == .pad
 
@@ -228,10 +245,12 @@ struct VerbBrowseView: View {
         Current.settings.verbSort = search.sort
       }
       .background(Color.customBackground.ignoresSafeArea())
+      // The content width, which the search field's margins are measured from.
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { searchFieldContainerWidth = $0 }
       .searchable(
         text: Binding(get: { search.text }, set: { search.setText($0) }),
         placement: BrowseLayout.searchPlacement,
-        prompt: L.BrowseVerbs.searchPromptVerbConjugationOrMeaning
+        prompt: searchPrompt
       )
       .searchFocused($searchIsFocused)
       .onChange(of: searchIsFocused) {

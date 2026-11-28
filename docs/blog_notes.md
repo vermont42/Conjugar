@@ -13191,3 +13191,40 @@ Verb Essentials). They share the same reveals and padding, but nobody has looked
 Josh unchecked the mini's hardware keyboard by hand and it is still unchecked, which is what a
 quiz check wants. The iPhone 17 simulator's level is back to Beginner. The suite passes and
 SwiftLint is clean.
+
+## The Search Prompt, Ported, and the Spanish That Never Fit (2026-11-28)
+
+Josh's screenshot from his 375-point iPhone at XXXL showed the Verbs tab's search prompt cut off
+at "Verb, conjugation, or Engli…". The previous entry listed it among the system controls the
+voice-memo fixes left alone. Konjugieren had just fixed the same bug, and its journal entry, "The
+Search Prompt That Lost Three Points (2026-11-28)", holds the measurements: the field's font, its
+margins, the magnifying glass's inset at every text size, and why making UIKit shrink the
+placeholder at every size did not work. They are facts about UIKit, so this port reused them
+rather than measuring again. A Konjugieren session wrote the plan, `plans/search_prompt_truncation.md`.
+
+`SearchPrompt.longestFitting` picks the longest prompt of a ladder that fits. Conjugar's ladder is
+"Verb, conjugation, or English meaning", then "Verb, conjugation, or meaning", then "Verb or
+meaning", with the Spanish "Verbo, conjugación o significado en inglés", "Verbo, conjugación o
+significado", and "Verbo o significado". Conjugar's prompts are longer than Konjugieren's, and
+that made two differences.
+
+The first was a bug nobody had reported. The full Spanish prompt is 320 points wide at the default
+text size, and a 375-point phone's field has 296 for it. Spanish users of a mini or an SE have
+always seen it truncated, at every size. They now see "Verbo, conjugación o significado" at the
+default size.
+
+The second was the accessibility sizes. There UIKit shrinks the placeholder to fit, down to 14
+points, and Konjugieren returns its full prompt at every accessibility size because its longest
+prompt fits even at that floor. Conjugar's Spanish prompt needs 272 points at 14, and at AX5 on a
+375-point phone the field has 267. So at an accessibility size, Conjugar measures each rung at 14
+points, the smallest UIKit will go, and needed the AX rows of the inset table that Konjugieren
+could leave as a default. At AX5 on a mini, Spanish now gets the shorter rung, shrunk, instead of
+a truncated full one.
+
+A parameterized test pins fourteen cases, each at least 3 points from its threshold. On the
+402-point iPhone 17 simulator, all twelve screenshots matched the plan's table: English keeps its
+full prompt through XL and shortens at XXL, and Spanish shortens at XL and drops to "Verbo o
+significado" at XXXL. On the 375-point mini, Josh's own case now reads "Verb or meaning", and
+Spanish at the default size gets the middle rung. The Models tab's "Search models" never
+truncates and was left alone. The iPad was not checked. Its field sits in a navigation-bar drawer
+with 20-point margins, which is what the code assumes in regular width, but nobody has looked.

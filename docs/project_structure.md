@@ -263,6 +263,8 @@ Conjugar/
 │   ├── ReviewPrompterStub.swift   # Canned no-op for tests
 │   ├── SpanishText.swift       # AttributedString(spanish:) and Text(spanish:): text that VoiceOver reads in a Spanish voice
 │   ├── RichText.swift          # Parses Info markup (^…^ ~…~ $…$ %…%) into RichTextBlock / TextSegment
+│   ├── SearchPrompt.swift      # longestFitting: the longest search prompt of a ladder that the UIKit field will not
+│   │                           #   truncate, from the measured field geometry; used by the Verbs tab
 │   ├── Settings.swift          # @Observable user preferences over GetterSetter
 │   ├── ShareSheet.swift        # Workaround for ShareLink: presents UIActivityViewController from a plain button, with an
 │   │                           #   LPLinkMetadata header and Copy kept; on iPad anchored to the named bar button or a given rect
@@ -495,6 +497,7 @@ ConjugarTests/
 │   ├── IntExtensionTests.swift         # Int.timeString formatting
 │   ├── RatingsFetcherTests.swift       # iTunes-API parsing — deliberately still XCTest (it mutates the global Current)
 │   ├── ReviewPrompterRealTests.swift   # Review-prompt interval logic
+│   ├── SearchPromptTests.swift         # Which rung of the Verbs prompt fits, by width, text size, and language
 │   ├── SettingsTests.swift             # Settings persistence and defaults (the verb sort, Suppress Review Card)
 │   ├── SoundPlayerTests.swift          # The audio DI seam: the test world must get SoundPlayerDummy
 │   └── URLExtensionTests.swift         # mailto encoding of a learner's query
@@ -675,6 +678,9 @@ plans/                          # What Claude writes to get another session to d
 │                                          #   findings (what the learner is taught, correctness, privacy, docs, accessibility,
 │                                          #   smells, tests), Konjugieren's findings checked here, Josh's 23 decisions of
 │                                          #   2026-11-27, and 16 phases and a closing. Not started
+├── search_prompt_truncation.md            # Shorten the Verbs tab's search prompt only where it would truncate: English at
+│                                          #   XXXL on a 375-point iPhone, Spanish there at the default size. Ported from
+│                                          #   Konjugieren's fix of 2026-11-28. Done 2026-11-28
 ├── voice_memo_bugs.md                     # Five bugs Josh recorded on his iPhone on 2026-11-27 (375-point screen, xxxLarge
 │                                          #   text): the "also" names line leaves the verb page for the tense articles, a
 │                                          #   truncated large title, truncated level names in the Quiz tab and Settings, and
