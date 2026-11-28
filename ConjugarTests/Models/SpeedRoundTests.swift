@@ -395,7 +395,7 @@ struct SpeedRoundTests {
     quiz.process(proposedAnswer: rightAnswer(quiz))
     quiz.quit()
 
-    #expect(quiz.quizState == .finished)
+    #expect(quiz.quizState == .quit)
     #expect(practice.speedRoundBest == nil)
     let elapsed = quiz.elapsedTime
     quiz.clockTicked()

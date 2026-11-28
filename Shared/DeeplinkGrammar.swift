@@ -24,9 +24,12 @@ extension URL {
   nonisolated static let listHost = "list"
   /// The target of `conjugar://verb/random`.
   nonisolated static let randomVerbTarget = "random"
-  /// The target by which the Quick Quiz control, the quiz shortcut, and the Live Activity start a
-  /// quiz, `conjugar://quiz/start`. The router starts one for any target but the three below.
+  /// The target by which the Quick Quiz control and the quiz shortcut start a quiz,
+  /// `conjugar://quiz/start`. The router starts one for any target but the four below.
   nonisolated static let quizStartTarget = "start"
+  /// The target of the Live Activity's link, `conjugar://quiz/tab`, which opens the Quiz tab and
+  /// starts nothing: the quiz under way, or the results of the one just finished, is there.
+  nonisolated static let quizTabTarget = "tab"
   /// The target of a practice set's link, `conjugar://quiz/set?…`. The quiz route's other
   /// targets start a quiz.
   nonisolated static let practiceSetTarget = "set"

@@ -58,7 +58,7 @@ struct QuizView: View {
     NavigationStack(path: $navigationPath) {
       Group {
         switch quiz.quizState {
-        case .notStarted, .finished:
+        case .notStarted, .finished, .quit:
           if sheetScope == nil {
             startScreen
           } else if quiz.quizState == .finished {
@@ -130,28 +130,24 @@ struct QuizView: View {
           _ = ConjugationMap.bundled
         }
       }
+      // The tab's view handles the quiz links, never a sheet's. See `QuizLinkAction`.
       .onChange(of: router.pendingQuizStart, initial: true) { _, linkSource in
-        // The tab's view handles the deeplink, never Test Me's sheet.
         guard let linkSource, sheetScope == nil else { return }
         router.pendingQuizStart = nil
-        if quiz.quizState != .inProgress {
-          startQuiz(scope: .allVerbs(source: linkSource))
-        }
+        handleQuizLink(.start(source: linkSource))
       }
-      // A tapped reminder's daily session, unless a quiz is under way, which the learner returns
-      // to instead. Results on screen give way to it.
+      // A tapped reminder's daily session.
       .onChange(of: router.pendingDailySession, initial: true) { _, linkSource in
         guard let linkSource, sheetScope == nil else { return }
         router.pendingDailySession = nil
-        guard quiz.quizState != .inProgress else { return }
-        if showingResults {
-          startFromResults(scope: .daily(source: linkSource))
-        } else {
-          startQuiz(scope: .daily(source: linkSource))
-        }
+        handleQuizLink(.daily(source: linkSource))
       }
-      .onChange(of: router.pendingChallenge, initial: true) {
-        startRequestedChallenge()
+      // A shared link's or the quiz widget's challenge.
+      .onChange(of: router.pendingChallenge, initial: true) { _, request in
+        guard let request, sheetScope == nil else { return }
+        router.pendingChallenge = nil
+        let key = request.key(now: .now, level: Current.settings.quizLevel, region: Current.settings.region)
+        handleQuizLink(.challenge(key, source: request.source))
       }
       .alert(L.Quiz.gameCenter, isPresented: $showingGameCenterPrompt) {
         Button(L.Quiz.no, role: .destructive) {
@@ -682,28 +678,30 @@ struct QuizView: View {
     DailyChallenge.Key(date: .now, level: Current.settings.quizLevel, region: Current.settings.region)
   }
 
-  /// A shared link's or the quiz widget's challenge, unless a quiz is under way, which the learner
-  /// returns to instead, or the challenge was taken already, which leaves the hub showing today's
-  /// result. Results on screen give way to either.
-  private func startRequestedChallenge() {
-    guard sheetScope == nil, let request = router.pendingChallenge else {
-      return
+  /// A quiz link's request, as `QuizLinkAction` decides it.
+  private func handleQuizLink(_ request: QuizLinkAction.Request) {
+    var isChallengeTaken = false
+    if case .challenge(let key, _) = request {
+      isChallengeTaken = Current.practice.challengeResult(for: key) != nil
     }
-    router.pendingChallenge = nil
-    guard quiz.quizState != .inProgress else {
-      return
-    }
-    let key = request.key(now: .now, level: Current.settings.quizLevel, region: Current.settings.region)
-    guard Current.practice.challengeResult(for: key) == nil else {
+    let action = QuizLinkAction.action(
+      for: request,
+      isQuizInProgress: quiz.quizState == .inProgress,
+      isShowingResults: showingResults,
+      isChallengeTaken: isChallengeTaken
+    )
+    switch action {
+    case .returnToQuiz:
+      break
+    case .showHub:
       showingResults = false
       navigationPath = NavigationPath()
-      return
-    }
-    let scope = QuizScope.challenge(key, source: request.source)
-    if showingResults {
-      startFromResults(scope: scope)
-    } else {
-      startQuiz(scope: scope)
+    case .start(let scope, let popsResults):
+      if popsResults {
+        startFromResults(scope: scope)
+      } else {
+        startQuiz(scope: scope)
+      }
     }
   }
 
@@ -1414,7 +1412,7 @@ struct QuizView: View {
       }
       result = quiz.processRecognition(recognitionAnswer)
     } else {
-      guard !answer.allSatisfy(\.isWhitespace) else { return }
+      guard !answer.allSatisfy(\.isWhitespace), quiz.acceptsTypedAnswer else { return }
       result = quiz.process(proposedAnswer: question.answer(filling: answer))
     }
     switch result {
@@ -1496,7 +1494,10 @@ struct QuizView: View {
 
   /// Return in the field, Continue, or a Magic Tap: the next question, or the results.
   private func continueAfterCorrection() {
-    quiz.continueAfterCorrection()
+    // Only a continue that left a held question may reach the results, which applaud once.
+    guard quiz.continueAfterCorrection() else {
+      return
+    }
     answer = ""
     answerSelection = nil
     if quiz.quizState == .finished {
@@ -1545,17 +1546,10 @@ struct QuizView: View {
   }
 
   private func quit() {
-    quiz.quit()
-    Current.soundPlayer.play(Sound.randomSadTrombone, shouldDebounce: true)
-    var parameters = [
-      ParameterKey.duration.rawValue: quiz.durationBand,
-      ParameterKey.level.rawValue: quiz.lastLevel.rawValue,
-      ParameterKey.source.rawValue: quiz.scope.source.rawValue
-    ]
-    if quiz.scope.sendsQuestionCounts {
-      parameters[ParameterKey.questionNumber.rawValue] = "\(quiz.questionReached)"
+    guard quiz.quit(reportingTo: Current.analytics) else {
+      return
     }
-    Current.analytics.signal(name: .quitQuiz, parameters: parameters)
+    Current.soundPlayer.play(Sound.randomSadTrombone, shouldDebounce: true)
     fieldFocused = false
     lastFeedback = nil
     showsRightAnswer = false

@@ -40,6 +40,9 @@ import Testing
 
         while quiz.quizState == .inProgress {
           #expect(quiz.currentQuestionIndex >= 0 && quiz.currentQuestionIndex < questionCount)
+          if quiz.chooseIfAsked() {
+            continue
+          }
           let result = TenseBridge.conjugate(infinitive: quiz.verb, tense: quiz.tense, personNumber: quiz.currentPersonNumber)
           guard case .success(let correct) = result else {
             Issue.record("Conjugation failed for \(quiz.verb) in \(testCase.region)/\(testCase.level) (shuffle \(shouldShuffle)).")

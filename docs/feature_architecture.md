@@ -121,7 +121,7 @@ a model's key names the model.
 | `control` | Yes | The Random Verb control in Control Center (`OpenRandomVerbControlIntent`); for `finishSearch`, the Find a Verb control (`OpenVerbSearchIntent`) |
 | `custom` | Yes | The quiz signals: a custom quiz begun from the Quiz tab's Custom segment |
 | `daily` | Yes | The quiz signals: the Daily Session, from the first row of the Quiz tab's From Your Practice section, or from its results' Another Session |
-| `deeplink` | Yes | A `conjugar://` link with no recognized `source` query item; for `finishSearch`, a `search` link; for the quiz signals, a `quiz` link, which the Quick Quiz control, the Start a Quiz shortcut, and the Live Activity send; for `viewCollection`, a `list` link that names no source |
+| `deeplink` | Yes | A `conjugar://` link with no recognized `source` query item; for `finishSearch`, a `search` link; for the quiz signals, a `quiz` link, which the Quick Quiz control and the Start a Quiz shortcut send; for `viewCollection`, a `list` link that names no source |
 | `infoLink` | No | Reserved for a link from an Info article to a verb |
 | `list` | Yes | A verb opened from a featured collection's page (a verb opened from a model's page stays `model`); for the quiz signals, a collection's quiz |
 | `mistakes` | Yes | The quiz signals: Practice My Mistakes, from the Quiz tab's From Your Practice section |
@@ -481,7 +481,8 @@ conjugar://<route>[/<target>][?<item>=<value>&…]
 | `verb` | An infinitive, bare or with "se" (`arrepentirse` opens arrepentir), or `random` (drawn by `VerbDraw`; see [The Verb of the Day and Random Verbs](#the-verb-of-the-day-and-random-verbs)) | `source`; `match`, a form the page marks as it marks a search's match (`verb/ir?match=fue`); `cells`, the cells to mark by `ConjugationCell.code`, comma-separated, in place of every cell `match` is (`verb/levantar?match=levanta&cells=ioss`) | The Verbs tab's verb page, scrolled to the first marked card |
 | `search` | None | `q`, the text; `source` | The Verbs tab's list with its search field. With text, the results show with the keyboard down; with none, or `q` empty, the field is cleared and focused for typing |
 | `info` | A `stableKey`, or a position in `Info.infos` | None | The Info tab, with the article pushed |
-| `quiz` | Any but `set`, `daily`, and `challenge`, or none (`quiz/start` by convention) | `source` | The Quiz tab, starting a quiz over every verb at once, as the Quick Quiz control and the quiz widget expect. The link's `source` (or `deeplink`) goes to the quiz signals |
+| `quiz` | Any but `set`, `daily`, `challenge`, and `tab`, or none (`quiz/start` by convention) | `source` | The Quiz tab, starting a quiz over every verb at once, as the Quick Quiz control and the Start a Quiz shortcut expect, unless a quiz is under way, which the learner returns to. Results on screen give way to it. The link's `source` (or `deeplink`) goes to the quiz signals |
+| `quiz` | `tab` | None | The Quiz tab alone, starting nothing: the quiz under way, or the results of one just finished. The Live Activity's link, since the activity lingers on the Lock Screen after its round |
 | `quiz` | `set` | A custom quiz's stored form (`tenses`, and `verbs` or `infinitives`); `level`, while a part is left to it; `source`, `sharedLink` or `qrCode` | A practice set in a sheet over whatever tab is open, with Start (see [Practice sets](#practice-sets)). A link that names nothing this version knows shows "Practice Set Not Found" |
 | `quiz` | `daily` | `source`; the reminder sends `reminder` | The Quiz tab, starting a daily session unless a quiz is under way. Results on screen give way to it (see [Daily Session and Streak](#daily-session-and-streak)) |
 | `quiz` | `challenge` | `date` (`yyyy-MM-dd`), `level`, `region` (`spain` or `latinAmerica`), `source`; shared text sends `challengeLink`, the quiz widget `challengeWidget` with no key | The Quiz tab, starting that day's challenge unless a quiz is under way. A part left out or not understood is the learner's own: today, their level, their region. A challenge already taken opens the hub, which shows today's result (see [Daily Challenge](#daily-challenge)) |
@@ -512,15 +513,25 @@ link that resolves, but a `game` link, closes the game, so that its page does no
 game. A link that resolves to nothing (`verb/xyzzyq`, an unknown route) changes nothing: the
 practice set and the game stay. Sheets that views own, Test Me and an article, are left alone.
 
+**A link waits for a sheet's quiz.** While a `QuizSheet` is on screen (Test Me, a collection's
+quiz, a model's practice, or a practice set's), `AppRouter.handle(url:)` keeps every link in
+`heldLinks` rather than opening it, and opens them in order when the last such sheet closes, as
+though they had arrived then. A link could otherwise pop or dismiss what hosts the sheet: a search
+pops the Verbs tab to its list, taking Test Me's verb page with it; a quiz link resets the Quiz
+tab's path, taking a model's practice from the hub with it; and any link clears a practice set,
+whose sheet holds the set's quiz. `QuizSheet` reports itself with `sheetQuizAppeared(id:)` and
+`sheetQuizClosed(id:)`. Command-F (`openSearch`) does nothing while such a sheet is up, since it
+is a key pressed, not a link to keep.
+
 ### Architecture
 
 | File | Purpose |
 |------|---------|
 | `Utils/URLExtension.swift` | The grammar's constants (routes, query-item names), `isDeeplink`, `deeplinkTarget`, `deeplinkQueryValue(named:)`, `analyticsSource`, and the builders |
 | `Shared/DeeplinkGrammar.swift` | The routes, the targets, the query-item names, `isDeeplink`, `deeplinkRoute` (the host, lowercased), and the raw builder, shared with the widget extension |
-| `Shared/WidgetDeeplink.swift` | The widgets' and the Live Activity's links: `verb(_:)` with `source=widget`, `quizStart`, and `challenge` with `source=challengeWidget` |
+| `Shared/WidgetDeeplink.swift` | The widgets' and the Live Activity's links: `verb(_:)` with `source=widget`, `quizTab`, and `challenge` with `source=challengeWidget` |
 | `Shared/LinkStashingIntent.swift`, `Shared/PendingDeeplink.swift` | The intents' one `perform()`, and the dated stash it writes and announces (below) |
-| `Views/AppRouter.swift` | `handle(url:)` parses a link and sets the tab and a one-shot request: `pendingVerb` (with its marks), `pendingSearch` (a `SearchRequest`: text and source), `pendingInfo`, `pendingCollection` (a `CollectionRequest`), `pendingQuizStart`, `pendingDailySession`, `pendingChallenge` (a `DailyChallengeRequest`), `pendingPracticeSet` (a `PracticeSetRequest`), or the game's flags. It also owns the game's and the tour's covers (`showGame`, `showOnboarding`, and `reshowOnboarding()` for Settings), so that a link can close the game whoever opened it. `openSearch(text:source:)` is the search route's effect, which Command-F, the control, and the quick action share. `AppRouter.shared` is the one instance, so that the quick action's scene delegate can reach it |
+| `Views/AppRouter.swift` | `handle(url:)` parses a link and sets the tab and a one-shot request: `pendingVerb` (with its marks), `pendingSearch` (a `SearchRequest`: text and source), `pendingInfo`, `pendingCollection` (a `CollectionRequest`), `pendingQuizStart`, `pendingDailySession`, `pendingChallenge` (a `DailyChallengeRequest`), `pendingPracticeSet` (a `PracticeSetRequest`), or the game's flags, or keeps the link in `heldLinks` while a sheet's quiz is on screen (`sheetQuizIDs`). It also owns the game's and the tour's covers (`showGame`, `showOnboarding`, and `reshowOnboarding()` for Settings), so that a link can close the game whoever opened it. `openSearch(text:source:)` is the search route's effect, which Command-F, the control, and the quick action share. `AppRouter.shared` is the one instance, so that the quick action's scene delegate can reach it |
 | `Views/VerbBrowseView.swift` | Consumes `pendingVerb` and `pendingSearch` with `onChange(initial: true)`, since a link can arrive before the tab first appears. A verb goes through the tab's one `push(_:)`. A search request goes to `VerbBrowseSearch.request(_:)`, then pops to the list, waiting out the pop before it focuses |
 | `Views/InfoBrowseView.swift` | Consumes `pendingInfo` the same way |
 | `Views/ModelBrowseView.swift` | Consumes `pendingCollection` (a `CollectionRequest`: collection and source) the same way, pushing it onto the Models tab's stack |
@@ -539,6 +550,7 @@ conjugar://search?source=control                → the verb list with an empty,
 conjugar://info/voseo                           → the Voseo article
 conjugar://info/1                               → the article at position 1 (Terminology, today)
 conjugar://quiz/start                           → the Quiz tab, a quiz started
+conjugar://quiz/tab                             → the Quiz tab, as it was
 conjugar://quiz/set?tenses=preterito&verbs=goVerbs&source=sharedLink
                                                 → a practice set: the -go verbs in the pretérito
 conjugar://list/goVerbs?source=sharedLink       → the Models tab, the -go verbs' page
@@ -1094,13 +1106,34 @@ before the star and Share, read by VoiceOver as "Test Me on This Verb". It opens
 on, and shows `QuizView(quiz:sheetScope:)`. In sheet mode the view starts the quiz as it appears
 (something must be on screen for `onAppear` to fire, hence a `Color.clear` before the start), shows
 the results in place of the question with a Done button, closes on Quit, and cannot be swiped away
-mid-quiz, so every quiz it starts ends with `quitQuiz` or `completeQuiz`. It skips `viewQuizView`,
-the Game Center prompt, and the router's quiz link.
+mid-quiz. A link waits until the sheet closes (see [Deeplinks](#deeplinks)), and should the sheet
+go away mid-quiz all the same, `QuizSheet`'s `onDisappear` quits its quiz through
+`Quiz.quit(reportingTo:)`, which sends `quitQuiz`, clears the `QuizAbandonment` entry, and stops
+the clock. So every quiz the sheet starts ends with `quitQuiz` or `completeQuiz`. It skips
+`viewQuizView`, the Game Center prompt, and the router's quiz links.
+
+**What the tab does with a quiz link.** `QuizLinkAction.action(for:isQuizInProgress:isShowingResults:isChallengeTaken:)`
+decides it for `quiz/start`, `quiz/daily`, and `quiz/challenge` alike: a quiz under way is returned
+to and the request dropped; a challenge already taken shows the hub; otherwise the quiz starts,
+popping the results first when they are up, since they are pushed with
+`navigationDestination(isPresented:)`, apart from the tab's path, and would stay over the new quiz.
+
+**The model keeps its own order.** `Quiz.process(proposedAnswer:)` takes an answer only while
+`acceptsTypedAnswer`: the quiz under way, nothing held, and the question neither a choice nor Name
+the Form. `processRecognition(_:)` refuses one while held or not under way. Either returns nil and
+changes nothing then. `continueAfterCorrection()` says whether anything was held, and the view
+reaches the results only when it was. A quit is `QuizState.quit`, apart from `finished`, so the
+results and Ten More (`canContinue`) never mistake one for the other. `Quiz` stops its timer in
+its `deinit`, so a quiz dropped without a quit leaves no clock ticking.
 
 The Live Activity's attributes carry the level's raw value (`QuizActivityAttributes.level`), which
 the widget does not show. Each round starts one, and its content state carries the session's
-question on screen and its total so far (`totalQuestions`, which a re-ask grows), and the time only
-while the quiz clock shows it (`elapsedTime` is optional). **A quiz shorter than a round** starts no
+question reached and its questions so far, re-asks counted in neither, so a round reads "of 10"
+however many answers were wrong, and the time only while the quiz clock shows it (`elapsedTime` is
+optional). A finished round's activity shows "Quiz Finished" with a check (`isFinished`) and stays
+for the system's usual while; a quit one is dismissed at once (`LiveActivities.end(_:immediately:)`).
+Its link, on the Lock Screen and the Dynamic Island alike, is `conjugar://quiz/tab`, which opens the
+Quiz tab and starts nothing. **A quiz shorter than a round** starts no
 Live Activity, and does not count toward `ChangeLevelTip`, which only a first round's results
 donate to. Nor does a collection's quiz start one, though it is a round, because it
 runs in the sheet beside a quiz the tab may hold, and the Live Activity is one for the app

@@ -31,10 +31,16 @@ import Testing
   }
 
   private func answerRight(_ quiz: Quiz) {
+    if quiz.chooseIfAsked() {
+      return
+    }
     #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
   }
 
   private func answerWrong(_ quiz: Quiz) {
+    if quiz.chooseIfAsked(rightly: false) {
+      return
+    }
     #expect(quiz.process(proposedAnswer: "zzzz") == .noMatch)
     quiz.continueAfterCorrection()
   }
@@ -183,7 +189,7 @@ import Testing
     quit.quit()
     #expect(!quit.canContinue)
     #expect(!quit.continueSession())
-    #expect(quit.quizState == .finished)
+    #expect(quit.quizState == .quit)
 
     let verbPage = makeQuiz()
     verbPage.start(scope: .verbPage("tener"))

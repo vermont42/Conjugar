@@ -341,15 +341,139 @@ struct AppRouterTests {
 
   @Test func theWidgetsLinksArePinned() throws {
     #expect(try #require(WidgetDeeplink.verb("oír")).absoluteString == "conjugar://verb/o%C3%ADr?source=widget")
-    #expect(try #require(WidgetDeeplink.quizStart).absoluteString == "conjugar://quiz/start")
+    #expect(try #require(WidgetDeeplink.quizTab).absoluteString == "conjugar://quiz/tab")
     #expect(try #require(WidgetDeeplink.challenge).absoluteString == "conjugar://quiz/challenge?source=challengeWidget")
   }
 
-  @Test func theLiveActivitysLinkStartsAQuiz() throws {
+  // The Live Activity lingers after its quiz, so its link must not start another over the results.
+  @Test func theLiveActivitysLinkOpensTheQuizTabAndStartsNothing() throws {
     let router = AppRouter()
-    router.handle(url: try #require(WidgetDeeplink.quizStart))
+    router.showGame = true
+    router.handle(url: try #require(WidgetDeeplink.quizTab))
     #expect(router.selectedTab == .quiz)
+    #expect(router.pendingQuizStart == nil)
+    #expect(router.pendingDailySession == nil)
+    #expect(router.pendingChallenge == nil)
+    #expect(!router.showGame)
+  }
+
+  // While a sheet's quiz is on screen, no link may pop or dismiss what hosts it. Each waits, in
+  // order, until the sheet closes.
+  @Test(arguments: [
+    "conjugar://quiz/start",
+    "conjugar://quiz/daily?source=reminder",
+    "conjugar://quiz/challenge",
+    "conjugar://quiz/tab",
+    "conjugar://verb/hablar?source=widget",
+    "conjugar://search?q=fue",
+    "conjugar://info/voseo",
+    "conjugar://list/goVerbs",
+    "conjugar://quiz/set?tenses=futuro"
+  ])
+  func aLinkDuringASheetsQuizWaitsForTheSheet(link: String) {
+    let router = AppRouter()
+    router.handle(url: url("conjugar://quiz/set?tenses=preterito"))
+    router.selectedTab = .models
+    router.sheetQuizAppeared(id: "sheet")
+    router.handle(url: url(link))
+    #expect(router.pendingPracticeSet?.practiceSet?.custom.tenses == [.pretérito])
+    #expect(router.selectedTab == .models)
+    #expect(router.pendingQuizStart == nil)
+    #expect(router.pendingDailySession == nil)
+    #expect(router.pendingChallenge == nil)
+    #expect(router.pendingVerb == nil)
+    #expect(router.pendingSearch == nil)
+    #expect(router.pendingInfo == nil)
+    #expect(router.pendingCollection == nil)
+    #expect(router.heldLinks == [url(link)])
+
+    router.sheetQuizClosed(id: "sheet")
+    #expect(router.heldLinks.isEmpty)
+    let unheld = AppRouter()
+    unheld.handle(url: url("conjugar://quiz/set?tenses=preterito"))
+    unheld.selectedTab = .models
+    unheld.handle(url: url(link))
+    #expect(Self.whatIsPending(in: router) == Self.whatIsPending(in: unheld))
+  }
+
+  /// What a link left for the screens to open, comparable between two routers.
+  private static func whatIsPending(in router: AppRouter) -> [String] {
+    [
+      "\(router.selectedTab)",
+      "\(String(describing: router.pendingQuizStart))",
+      "\(String(describing: router.pendingDailySession))",
+      "\(String(describing: router.pendingChallenge?.source))",
+      "\(String(describing: router.pendingVerb))",
+      "\(String(describing: router.pendingSearch))",
+      "\(String(describing: router.pendingInfo?.stableKey))",
+      "\(String(describing: router.pendingCollection))",
+      "\(String(describing: router.pendingPracticeSet?.practiceSet?.custom.tenses))"
+    ]
+  }
+
+  @Test func aHeldDailyLinkStartsTheSessionOnceTheSheetCloses() {
+    let router = AppRouter()
+    router.sheetQuizAppeared(id: "sheet")
+    router.handle(url: url("conjugar://quiz/daily?source=reminder"))
+    #expect(router.pendingDailySession == nil)
+    router.sheetQuizClosed(id: "sheet")
+    #expect(router.selectedTab == .quiz)
+    #expect(router.pendingDailySession == .reminder)
+  }
+
+  // A practice set's quiz sheet is nested in the set's own sheet, and the set must outlast it.
+  @Test func aHeldLinkThatResolvesReplacesThePracticeSetOnlyOnceTheSheetCloses() {
+    let router = AppRouter()
+    router.handle(url: url("conjugar://quiz/set?tenses=preterito"))
+    router.sheetQuizAppeared(id: "sheet")
+    router.handle(url: url("conjugar://verb/hablar?source=widget"))
+    #expect(router.pendingPracticeSet != nil)
+    router.sheetQuizClosed(id: "sheet")
+    #expect(router.pendingPracticeSet == nil)
+    #expect(router.pendingVerb == VerbDestination(infinitive: "hablar", source: .widget))
+  }
+
+  @Test func heldLinksOpenInTheOrderTheyCame() {
+    let router = AppRouter()
+    router.sheetQuizAppeared(id: "sheet")
+    router.handle(url: url("conjugar://search?q=fue"))
+    router.handle(url: url("conjugar://verb/hablar"))
+    router.sheetQuizClosed(id: "sheet")
+    // A verb link clears a pending search, so the later link wins, as it would have unheld.
+    #expect(router.pendingSearch == nil)
+    #expect(router.pendingVerb == VerbDestination(infinitive: "hablar", source: .deeplink))
+  }
+
+  @Test func linksWaitUntilTheLastSheetsQuizCloses() {
+    let router = AppRouter()
+    router.sheetQuizAppeared(id: "first")
+    router.sheetQuizAppeared(id: "second")
+    router.handle(url: url("conjugar://quiz/start"))
+    router.sheetQuizClosed(id: "second")
+    #expect(router.pendingQuizStart == nil)
+    router.sheetQuizClosed(id: "first")
     #expect(router.pendingQuizStart == .deeplink)
+  }
+
+  @Test func aLinkAfterTheSheetClosesOpensAtOnce() {
+    let router = AppRouter()
+    router.sheetQuizAppeared(id: "sheet")
+    router.sheetQuizClosed(id: "sheet")
+    router.handle(url: url("conjugar://quiz/start"))
+    #expect(router.pendingQuizStart == .deeplink)
+  }
+
+  // Command-F pops the Verbs tab to its list, which could take Test Me's verb page with it.
+  @Test func aSearchFromTheKeyboardDuringASheetsQuizDoesNothing() {
+    let router = AppRouter()
+    router.selectedTab = .quiz
+    router.sheetQuizAppeared(id: "sheet")
+    router.openSearch(text: nil, source: .tab)
+    #expect(router.pendingSearch == nil)
+    #expect(router.selectedTab == .quiz)
+    router.sheetQuizClosed(id: "sheet")
+    router.openSearch(text: nil, source: .tab)
+    #expect(router.pendingSearch == SearchRequest(text: nil, source: .tab))
   }
 
   @Test func theQuizWidgetsLinkStartsTodaysChallenge() throws {
@@ -389,6 +513,7 @@ struct AppRouterTests {
     "conjugar://quiz/start",
     "conjugar://quiz/daily?source=reminder",
     "conjugar://quiz/challenge",
+    "conjugar://quiz/tab",
     "conjugar://quiz/set?tenses=preterito"
   ])
   func aLinkThatResolvesClosesTheGame(link: String) {

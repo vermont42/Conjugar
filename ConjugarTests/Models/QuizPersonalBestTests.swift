@@ -33,10 +33,14 @@ struct QuizPersonalBestTests {
     var missed = 0
     while quiz.quizState == .inProgress {
       if missed < misses, quiz.currentQuestion?.isReask == false {
+        if quiz.chooseIfAsked(rightly: false) {
+          missed += 1
+          continue
+        }
         #expect(quiz.process(proposedAnswer: "zzzz") == .noMatch)
         quiz.continueAfterCorrection()
         missed += 1
-      } else {
+      } else if !quiz.chooseIfAsked() {
         #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
       }
     }

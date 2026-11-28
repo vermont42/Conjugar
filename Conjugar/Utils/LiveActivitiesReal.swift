@@ -32,13 +32,13 @@ final class LiveActivitiesReal: LiveActivities {
     Task { await current.update(content) }
   }
 
-  func end(_ state: QuizActivityAttributes.ContentState) {
+  func end(_ state: QuizActivityAttributes.ContentState, immediately: Bool) {
     guard let activity = current else {
       return
     }
     current = nil
     let content = ActivityContent(state: state, staleDate: nil)
-    Task { await activity.end(content, dismissalPolicy: .default) }
+    Task { await activity.end(content, dismissalPolicy: immediately ? .immediate : .default) }
   }
 
   func endAll() {

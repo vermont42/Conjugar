@@ -20,10 +20,10 @@ nonisolated enum WidgetDeeplink {
     ])
   }
 
-  /// `conjugar://quiz/start`, from the Live Activity. It names no source, so the quiz reports
-  /// `deeplink`.
-  static var quizStart: URL? {
-    URL.deeplink(host: URL.quizHost, target: URL.quizStartTarget, queryItems: [])
+  /// `conjugar://quiz/tab`, from the Live Activity: the Quiz tab, with the quiz under way or the
+  /// results of the one just finished, and no quiz started.
+  static var quizTab: URL? {
+    URL.deeplink(host: URL.quizHost, target: URL.quizTabTarget, queryItems: [])
   }
 
   /// `conjugar://quiz/challenge?source=challengeWidget`: the day's challenge at the learner's

@@ -274,6 +274,9 @@ import Testing
 
   private func answerEveryQuestion(_ quiz: Quiz) {
     while quiz.quizState == .inProgress {
+      if quiz.chooseIfAsked() {
+        continue
+      }
       guard case let .success(answer) = TenseBridge.conjugate(
         infinitive: quiz.verb,
         tense: quiz.tense,

@@ -32,7 +32,7 @@ decisions a phase builds.
 
 | Phase | Status | Date | Commit | Findings | Decisions it builds, all answered 2026-11-27 |
 |---:|---|---|---|---|---|
-| 1 | Not started | | | C1, C2, C10, C11 | D1 |
+| 1 | Awaiting Josh | 2026-11-28 | | C1, C2, C10, C11 | D1 |
 | 2 | Not started | | | L1, L2, L3, L4, C4 | D2, D3, D4, D5 |
 | 3 | Not started | | | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
 | 4 | Not started | | | L10, L11, L12, L13 | D8, D9, D10 |
@@ -669,6 +669,10 @@ other two handlers do. Better, one pure function decides what each of the three 
 given the quiz's state, the results, and a taken challenge, with a test. See [C10](#c10) for the
 activity.
 
+**Fixed on `master`, 2026-11-28, Phase 1,** as suggested: `QuizLinkAction.action(for:isQuizInProgress:isShowingResults:isChallengeTaken:)`
+decides all three requests, and a start over the results pops them first. A sheet's quiz is not one
+of its inputs, because `AppRouter` holds the link until the sheet closes, so the tab never sees it.
+
 <a id="c2"></a>
 ### C2. A link can tear down a quiz running in a sheet (Run for the router and the model; the dismissal Read, Medium)
 
@@ -700,6 +704,16 @@ is up. These were not part of that decision.
 **Fix.** See [D1](#d1). Whatever he chooses, a quiz in a sheet that goes away while in progress
 quits properly (`quitQuiz`, the entry cleared, the timer stopped), and the comment and the doc
 say what is then true.
+
+**Fixed on `master`, 2026-11-28, Phase 1,** by D1's (a), more widely than its wording: while a
+`QuizSheet` is on screen, `AppRouter` holds every link, not only the three quiz links and a
+practice set's, and opens them in order when the last such sheet closes. A search link would
+otherwise pop Test Me's verb page, and a verb link would clear a practice set mid-quiz. The hold
+lasts until the sheet closes rather than until its quiz ends, so that a held quiz link does not
+start the tab's quiz beneath results still showing in the sheet. Command-F does nothing while such
+a sheet is up. A sheet that goes away mid-quiz all the same quits through `Quiz.quit(reportingTo:)`,
+and `Quiz` stops its timer in an isolated `deinit`. Test Me on another tab, the Suspected case, is
+moot: the link that would switch tabs now waits.
 
 <a id="c3"></a>
 ### C3. A daily session that crosses midnight counts for the day it ends (Run, Medium)
@@ -839,6 +853,12 @@ one-third Split View on "Conjugar iPad Pro 11".
 **Fix.** Show the final state when finished, dismiss at once on a quit, link the Lock Screen's
 view, and have a finished activity open the Quiz tab without starting anything.
 
+**Fixed on `master`, 2026-11-28, Phase 1,** with a new route, `conjugar://quiz/tab`, which opens
+the Quiz tab and starts nothing, as the link of both presentations, in progress or finished. A
+finished activity reads "Quiz Finished" / "Test terminado" with a check. `LiveActivities.end` gained
+`immediately:`, true for a quit. The count is `questionReached` of `questionCount`, so neither the
+question nor the total counts a re-ask.
+
 <a id="c11"></a>
 ### C11. `Quiz` trusts the view to call it in order (Run, Low)
 
@@ -855,6 +875,13 @@ view, and have a finished activity open the Quiz tab without starting anything.
 
 **Fix.** The guards, a `quit` state of its own, and the three answer paths returning one outcome
 that the view switches over. [S1](#s1) describes the shape.
+
+**Fixed on `master`, 2026-11-28, Phase 1,** short of the one outcome, which is left to [S1](#s1) in
+Phase 14: `Quiz.acceptsTypedAnswer` guards `process(proposedAnswer:)` (in progress, not held, no
+choice, no Name the Form) and the view's submit; `processRecognition(_:)` refuses while held or not
+in progress; `continueAfterCorrection()` returns whether it continued, and the view finishes only
+then; and `QuizState.quit` is a state of its own, which `canContinue` reads. `stop()` folded into
+`quit()`, which now does nothing to a quiz not under way.
 
 <a id="c12"></a>
 ### C12. Four small stores are replaced silently when they fail to decode (Read, Low)
@@ -1427,6 +1454,11 @@ mixed in.
   `:28-32`, `QuizHubTests` `:25-34`, `QuizPersonalBestTests` `:32-43`, and `QuizScopeTests`
   `:275-288`. A wrong typed answer there inserts a re-ask the app never makes ([C11](#c11)). Only
   `ChoiceQuestionTests` uses `submitChoice`.
+
+  **The first point fixed on `master`, 2026-11-28, Phase 1:** the six drivers choose a choice
+  through `Quiz.chooseIfAsked(rightly:)` (`ConjugarTests/Models/QuizChoiceDriver.swift`), since a
+  typed answer to one now changes nothing and a typing loop would never end. The rest of T6 is
+  Phase 16's.
 - `func makeQuiz` is defined in 18 files, a settings fake with a level and region is built 24
   times, `rightAnswer` 11 times, and there are 24 hand-written loops that answer until a quiz
   ends.
@@ -1620,6 +1652,10 @@ link closes the game and leaves alone the sheets that views own. Under any answe
 does go away quits properly.
 
 **Answered (Josh, 2026-11-27): (a). The sheet's quiz stays, and the link or the waiting practice set waits until it ends.**
+
+**Built (2026-11-28, Phase 1)** with two choices the answer left open, which the session put to
+Josh when he paused it, and he said to continue: every link waits, not only the quiz links and a
+practice set's, and it waits until the sheet closes, not only until its quiz ends.
 
 <a id="d2"></a>
 **D2. When does a miss leave My Mistakes?** ([L1](#l1))
@@ -2101,6 +2137,67 @@ practice set's quiz from a link and, mid-question, tap a daily reminder or the v
 a quiz at question 4 and look at the Lock Screen.
 
 **How it differed:**
+
+- **D1 was built more widely than its wording.** `AppRouter` holds every link while a `QuizSheet`
+  is on screen, not only the three quiz links and a practice set's, and opens them in order when
+  the last such sheet closes (`sheetQuizIDs`, `heldLinks`, `sheetQuizAppeared(id:)`,
+  `sheetQuizClosed(id:)`). A search link pops the Verbs tab to its list, taking Test Me's verb page
+  with it, and a verb link clears a practice set, so holding only the quiz links would have left
+  the sheet's quiz exposed. Opening the held links in order makes a held link end the router where
+  an unheld one would have, which `aLinkDuringASheetsQuizWaitsForTheSheet` checks for nine kinds
+  of link. The hold lasts until the sheet closes, not until its quiz ends, so that a held quiz link
+  does not start the tab's quiz beneath results still showing in the sheet. Command-F
+  (`openSearch`) does nothing while such a sheet is up. Josh saw this choice when the session
+  paused, and said to continue.
+- **The request function takes no sheet input.** The tab never sees a link while a sheet's quiz is
+  up, since the router holds it, so `QuizLinkAction.action(for:isQuizInProgress:isShowingResults:isChallengeTaken:)`
+  decides from the other three, and the router's tests cover the sheet.
+- **The model's half of the sheet quit is `Quiz.quit(reportingTo:)`,** which quits and sends
+  `quitQuiz` only for a quiz under way. Quit in the view and `QuizSheet`'s `onDisappear` both call
+  it, so a sheet closed after Quit or after its results sends nothing more. The lifecycle sits on
+  `QuizSheet` rather than inside `QuizView`, whose root would also disappear when a correction's
+  link pushes a page in the sheet. `stop()` folded into `quit()`, which now does nothing to a quiz
+  not under way. `Quiz` stops its timer in an `isolated deinit`.
+- **The Live Activity's link is a new route, `conjugar://quiz/tab`,** for both presentations,
+  finished or not. A finished activity reads "Quiz Finished" / "Test terminado" with a check
+  (`Widget.liveActivityFinished`, in both catalogs). `LiveActivities.end` gained `immediately:`.
+  The count is `questionReached` of `questionCount`.
+- **C11's one outcome for the three answer paths is left to Phase 14** ([S1](#s1)). This phase
+  added `Quiz.acceptsTypedAnswer`, which `process(proposedAnswer:)` and the view's submit both
+  read, the guard on `processRecognition(_:)`, `continueAfterCorrection()`'s Bool, and
+  `QuizState.quit`. `QuizState` became `nonisolated`, since a test's nonisolated snapshot compares
+  it.
+- **T6's first point was fixed here,** as the phase said: six drivers choose a choice through
+  `Quiz.chooseIfAsked(rightly:)` in `ConjugarTests/Models/QuizChoiceDriver.swift`. Two more tests
+  changed because a quit is no longer `finished`: `QuizRoundTests.aQuitOrAVerbPageOffersNoTenMore`
+  and `SpeedRoundTests.quittingSetsNoBest`.
+- **Tests.** New suites: `QuizGuardTests` (held, finished, and quit answers, a typed answer to a
+  choice, the quit state, a dropped sheet's quit) and `QuizLinkActionTests` (all 24 combinations).
+  New tests in `AppRouterTests` (the held links, `quiz/tab`, Command-F) and
+  `QuizLiveActivityTests` (a quit's immediate end, a finished state, re-asks uncounted). The new
+  tests use the new API, so they could not run against the old code as written. Instead, the guard
+  in `process`, the results pop, and the router's hold were each put back as they had been, and the
+  new tests failed each time. With the old `process`, a typed answer after the round's end crashed
+  the test host with an index out of range. Every loop in the new tests has a cap, after a first
+  draft looped forever on a Beginner round, which has no choice question.
+- **The run.** 1,525 Swift Testing tests in 96 suites and 11 XCTest tests passed, in about 81
+  seconds, in English. SwiftLint reports 0 violations in 360 files. One earlier targeted run
+  failed `QuizScopeTests.aMyVerbsQuizKeepsTheLevelsTenses` once, by chance: with the system
+  generator, ten Beginner questions sometimes hold no command. It passed on the full runs. That is
+  [T3](#t3)'s kind of test and Phase 16's to fix.
+- **In the simulator.** On "Conjugar iPhone 17", with `-CONJUGAR_QUIZ_FIXTURE screenshot`: a
+  finished round's results, then `conjugar://quiz/start`, showed the first question with no back
+  button to the results and no row of the new quiz. A practice set's quiz stayed through
+  `quiz/daily?source=reminder` and `verb/hablar?source=widget`. Quit closed the set, left hablar's
+  page on the Verbs tab, and left a daily session on the Quiz tab, so both links had opened in
+  order. `quiz/tab` from Settings showed the Quiz tab's hub and started nothing. On "Conjugar iPad
+  Pro 11", in Spanish, a practice set's quiz stayed through a reminder's link, and Abandonar opened
+  the Sesión diaria. The iPad was shut down afterward. The Live Activity itself was not seen, since
+  the simulator cannot show it; `docs/release.md` step 6 now says what to check on a device.
+- **Seen and left alone.** After a link over the results, the answer field did not take focus, so
+  a paste went nowhere until the field was tapped. The daily and challenge links have gone through
+  the same `startFromResults` since before this phase. A later phase that touches the quiz's focus
+  should look at it.
 
 ## Phase 2: What an Answer Does to the Record
 

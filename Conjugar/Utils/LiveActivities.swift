@@ -16,7 +16,9 @@ protocol LiveActivities {
   /// has turned Live Activities off.
   func start(level: String, state: QuizActivityAttributes.ContentState)
   func update(_ state: QuizActivityAttributes.ContentState)
-  func end(_ state: QuizActivityAttributes.ContentState)
+  /// Ends the quiz's activity with its last state: at once for a quiz quit, or after the system's
+  /// usual while on the Lock Screen for a finished one, which shows its result.
+  func end(_ state: QuizActivityAttributes.ContentState, immediately: Bool)
   /// Ends every quiz activity, which a launch does, since none survives its quiz.
   func endAll()
 }

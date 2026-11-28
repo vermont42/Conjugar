@@ -27,6 +27,9 @@ import Testing
 
   private func finishRight(_ quiz: Quiz) {
     while quiz.quizState == .inProgress {
+      if quiz.chooseIfAsked() {
+        continue
+      }
       #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
     }
   }

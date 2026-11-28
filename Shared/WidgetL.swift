@@ -71,5 +71,9 @@ nonisolated enum WidgetL {
     static var title: LocalizedStringResource {
       LocalizedStringResource("Widget.liveActivityTitle", defaultValue: "Quiz")
     }
+    /// The title of a finished quiz's activity, which lingers on the Lock Screen with its result.
+    static var finished: LocalizedStringResource {
+      LocalizedStringResource("Widget.liveActivityFinished", defaultValue: "Quiz Finished")
+    }
   }
 }

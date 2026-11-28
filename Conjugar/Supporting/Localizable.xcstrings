@@ -9330,6 +9330,23 @@
         }
       }
     },
+    "Widget.liveActivityFinished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiz Finished"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test terminado"
+          }
+        }
+      }
+    },
     "Widget.liveActivityTitle" : {
       "extractionState" : "manual",
       "localizations" : {

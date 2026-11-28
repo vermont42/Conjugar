@@ -168,7 +168,8 @@ Conjugar/
 │   ├── QuizScope.swift         # What a quiz asks about: every verb, My Verbs, Test Me's one verb, a collection, a custom choice, or a practice set; its Kind (one case per quiz the app starts, a record session's, a model practice's, and a challenge's details as payloads, and runsInSheet), question count (a round of ten, or Test Me's three), source, title, a practice set's or challenge's level, the old mode flags as readers of the kind, isRanked (the allVerbs kind only), mixesChoiceQuestions, sendsQuestionCounts, shufflesQuestions, continues, startsLiveActivity, showsVerbLink, pool(level:), band(level:)
 │   ├── CustomQuiz.swift        # The Quiz tab's Custom choice: chosen tenses and a QuizVerbSet (all, a band, a collection, a shared list of infinitives, My Verbs), each the level's when unchosen; stored as tenses=…&verbs=… (or infinitives=…); QuizScope.custom
 │   ├── PracticeSet.swift       # A custom quiz shared as a link or a QR code: the conjugar://quiz/set link both ways, My Verbs shared as a list (at most 100), the level that travels, the scope its quiz asks, the share text; PracticeSetRequest
-│   ├── QuizState.swift         # notStarted / inProgress / finished
+│   ├── QuizState.swift         # notStarted / inProgress / finished / quit
+│   ├── QuizLinkAction.swift    # What the Quiz tab does with a quiz/start, quiz/daily, or quiz/challenge request: return to the quiz under way, show the hub for a taken challenge, or start, popping the results
 │   ├── ConjugationResult.swift # What an answered question earned: totalMatch (10) / secondAttemptMatch (5) / noMatch
 │   ├── AnswerSlip.swift        # Whether a wrong answer is a slip that earns one more attempt (accents only, or one edit in four letters or more), and never another cell of the verb; QuizQuestion.isSlip(_:)
 │   ├── AnswerDiagnosis.swift   # The one line that names a wrong answer's error, from exact constructions over the verb's model (a negative command, a spelling or stem change left out, the regular form, another cell); QuizQuestion.diagnosis(of:)
@@ -283,7 +284,7 @@ Conjugar/
 │                                   #   week as JSON to the App Group on a new day, a change to My Verbs, or a new level, region, or tú or vos
 └── Views/
     ├── AnswerFrameView.swift   # An AnswerFrame drawn on one line around the quiz's answer field, or a sentence wrapped word by word around it; VoiceOver reads the frame as the field's label
-    ├── AppRouter.swift         # Tab selection + conjugar:// deeplink routing (verb with match, search, info, list, quiz, game), the one-shot requests the tabs consume (pendingVerb, pendingSearch, pendingInfo, pendingCollection, pendingQuizStart with its link's source, pendingPracticeSet from quiz/set and presentablePracticeSet, which waits out a cover, game/onboarding/tutor flags), openSearch for Command-F, the control, and the quick action; SearchRequest, CollectionRequest
+    ├── AppRouter.swift         # Tab selection + conjugar:// deeplink routing (verb with match, search, info, list, quiz, game), the one-shot requests the tabs consume (pendingVerb, pendingSearch, pendingInfo, pendingCollection, pendingQuizStart with its link's source, pendingPracticeSet from quiz/set and presentablePracticeSet, which waits out a cover, game/onboarding/tutor flags), quiz/tab for the Live Activity, the links held while a sheet's quiz is on screen (sheetQuizIDs, heldLinks), openSearch for Command-F, the control, and the quick action; SearchRequest, CollectionRequest
     ├── AdaptiveRows.swift      # Items as striped rows over dividers (compact) or a grid of cards (regular), with a highlight and identifiers; every browse list uses it
     ├── BrowseLayout.swift      # Shared LazyVGrid column sets for the iPad (regular-width) layouts, the browse grids' padding, and the browse tabs' search placement (a drawer on iPad)
     ├── ConjugationText.swift   # Renders a conjugated form with its irregular span in customRed
@@ -301,7 +302,7 @@ Conjugar/
     ├── MyVerbsList.swift       # The verb list's My Verbs: Starred, then Recent with Clear, swipes to remove, the alerts that ask first, and the empty state
     ├── ModelView.swift         # Model detail: header pills, the pronoun-by-tense grid, the model's collection bar, its practice card, and the verbs using the model, by frequency or alphabetically
     ├── OnboardingView.swift    # The paged first-launch welcome tour (welcome, four content sheets, tutor, game preview)
-    ├── QuizSheet.swift         # A quiz in a sheet with a Quiz of its own over a QuizScope: Test Me, a collection's Quiz, a model's practice, and a practice set's Start
+    ├── QuizSheet.swift         # A quiz in a sheet with a Quiz of its own over a QuizScope: Test Me, a collection's Quiz, a model's practice, and a practice set's Start; holds links in AppRouter while up, and quits its quiz if it goes away mid-question
     ├── QuizView.swift          # The Quiz tab's start screen, the practice hub (scope symbol, All Verbs / My Verbs / Custom picker, the questions, minutes, and level-menu tiles or the custom summary, chips, Start, the From Your Practice rows for Review, My Mistakes, Mastery, and Last Quiz, the Exercises rows for Verb Essentials, Verb Models, Name the Form, Complete the Sentence, and Speed Round, the level's personal best under Start, small View Leaderboard and View Achievements buttons) and gameplay: prompt, framed answer field, a Verb Essentials verb's rows around the field, Name the Form's prompt, chips, and Check, a sentence's English and Draft pill, a choice in the field's place with its region pill, held correction, a re-ask's pill, score, the time while the quiz clock shows it, Ten More; pushes a correction's links; a sheet mode for QuizSheet
     ├── CustomQuizView.swift    # The Custom segment's editor of tenses and verbs, its Models list, and the summary card on the start screen and a practice set's sheet
     ├── PracticeSetView.swift   # A shared practice set's sheet (Start, Keep as My Custom Quiz, "Practice Set Not Found") and its full-screen QR code
@@ -343,7 +344,7 @@ ConjugarWidget/
 ├── Info.plist                  # Widget extension configuration
 ├── Localizable.xcstrings       # Widget-target string catalog (en/es), resolved against the widget bundle
 ├── QuickQuizControl.swift      # Control Center / Lock Screen control that starts a quiz
-├── QuizLiveActivity.swift      # Lock Screen + Dynamic Island rendering of QuizActivityAttributes
+├── QuizLiveActivity.swift      # Lock Screen + Dynamic Island rendering of QuizActivityAttributes, finished or not, each linked to conjugar://quiz/tab
 ├── QuizWidget.swift            # The interactive daily-quiz widget (tap to answer, flips to a result), a timeline entry per day
 ├── RandomVerbControl.swift     # Control Center / Lock Screen control that opens a random verb
 ├── SnapshotReader.swift        # Decodes the App-Group week (WidgetWeek); supplies the gallery placeholder
@@ -444,7 +445,10 @@ ConjugarTests/
 │   ├── VerbFamilies.swift              # Hand-curated lists of verbs irregular in a tense, and regular verbs by ending: an oracle for the quiz's draw and the collections
 │   ├── VerbFamiliesTests.swift         # The lists resolve in the verb map, and the quiz's per-cell judgment finds each listed irregular (and regular) verb
 │   ├── QuizTests.swift                 # Quiz logic, scoring, and timer, driven through the @Observable model
-│   ├── QuizLiveActivityTests.swift     # Which quizzes start, update, and end the Live Activity, against LiveActivitiesSpy
+│   ├── QuizLiveActivityTests.swift     # Which quizzes start, update, and end the Live Activity, against LiveActivitiesSpy; a quit's immediate dismissal, a finished state, re-asks uncounted
+│   ├── QuizGuardTests.swift            # Quiz keeps its own order: no answer while held, finished, or quit, no typed answer to a choice, the quit state, and a dropped sheet's quiz quitting with quitQuiz
+│   ├── QuizLinkActionTests.swift       # What each quiz link does in every combination of a quiz under way, results on screen, and a taken challenge
+│   ├── QuizChoiceDriver.swift          # Test helper: Quiz.chooseIfAsked(rightly:), for drivers that answer whatever question is on screen
 │   ├── QuizRoundTests.swift            # Rounds of ten, re-ask placement and points, Ten More, which round ranks, the record of a quiz in progress, the quiz clock
 │   ├── QuizLeaderboardTests.swift      # One leaderboard a level: each ID pinned, which sessions post, the score and the level they post
 │   ├── QuizPersonalBestTests.swift     # The best ranked score at each level (first, beaten, not beaten, per level, none for Ten More, 0, or unranked, across a launch and a reset) and the achievement reports at a finish and a quit
@@ -502,7 +506,7 @@ ConjugarTests/
 │   ├── SoundPlayerTests.swift          # The audio DI seam: the test world must get SoundPlayerDummy
 │   └── URLExtensionTests.swift         # mailto encoding of a learner's query
 └── Views/
-    ├── AppRouterTests.swift            # Deeplink routing: the grammar's routes and round trips (search, verb with match, info, the reserved list), the intents' and the widgets' links, an ignored link, a link during the game, case, the tour's reshow, the quick action, and the one-shot game/boss and game/end flags
+    ├── AppRouterTests.swift            # Deeplink routing: the grammar's routes and round trips (search, verb with match, info, the reserved list), the intents' and the widgets' links, an ignored link, a link during the game, links held during a sheet's quiz, case, the tour's reshow, the quick action, and the one-shot game/boss and game/end flags
     ├── ConjugationTextTests.swift      # The shared conjugation renderer
     ├── EtymologyTextTests.swift        # The etymology markup renderer
     ├── InfoTests.swift                 # The rich-text parser, the Info model, and every article link in en and es

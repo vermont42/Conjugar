@@ -28,6 +28,9 @@ struct QuizHubTests {
         quiz.continueAfterCorrection()
         continue
       }
+      if quiz.chooseIfAsked(rightly: rightly) {
+        continue
+      }
       let answer = quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
       quiz.process(proposedAnswer: rightly ? answer : "zzzzzzzz")
     }

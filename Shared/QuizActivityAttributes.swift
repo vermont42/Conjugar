@@ -17,14 +17,16 @@ nonisolated struct QuizActivityAttributes: ActivityAttributes {
   let level: String
 
   nonisolated struct ContentState: Codable, Hashable, Sendable {
-    /// 1-based index of the question currently on screen, counting the session's earlier rounds.
+    /// The question reached, 1-based, counting the session's earlier rounds and no re-ask.
     let currentQuestion: Int
-    /// The session's questions so far, re-asks included, which a wrong answer grows.
+    /// The session's questions so far, re-asks not counted, so that a wrong answer does not grow
+    /// a round's ten.
     let totalQuestions: Int
     let score: Int
     let correctCount: Int
     /// Pre-formatted m:ss elapsed time, or nil while the quiz clock is hidden.
     let elapsedTime: String?
+    /// The round reached its results, which the activity shows as finished while it lingers.
     let isFinished: Bool
   }
 }

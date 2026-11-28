@@ -20,6 +20,8 @@ struct QuizLiveActivity: Widget {
         .padding()
         .activityBackgroundTint(Color.black.opacity(0.5))
         .activitySystemActionForegroundColor(.white)
+        // The Quiz tab alone, never a new quiz: the quiz under way, or the results of a finished one.
+        .widgetURL(WidgetDeeplink.quizTab)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
@@ -39,22 +41,27 @@ struct QuizLiveActivity: Widget {
           .font(.caption)
         }
         DynamicIslandExpandedRegion(.center) {
-          Text(WidgetL.LiveActivity.title)
+          Text(context.state.isFinished ? WidgetL.LiveActivity.finished : WidgetL.LiveActivity.title)
             .font(.headline)
         }
         DynamicIslandExpandedRegion(.bottom) {
           QuizProgressBar(context: context)
         }
       } compactLeading: {
-        Image(systemName: "pencil.circle.fill")
+        Image(systemName: QuizLiveActivity.symbol(isFinished: context.state.isFinished))
       } compactTrailing: {
         Text(verbatim: "\(context.state.currentQuestion)/\(context.state.totalQuestions)")
           .font(.caption2)
       } minimal: {
-        Image(systemName: "pencil.circle.fill")
+        Image(systemName: QuizLiveActivity.symbol(isFinished: context.state.isFinished))
       }
-      .widgetURL(WidgetDeeplink.quizStart)
+      .widgetURL(WidgetDeeplink.quizTab)
     }
+  }
+
+  /// A pencil while the quiz runs, and a check once it is finished.
+  static func symbol(isFinished: Bool) -> String {
+    isFinished ? "checkmark.circle.fill" : "pencil.circle.fill"
   }
 }
 
@@ -64,8 +71,11 @@ struct QuizLiveActivityLockScreenView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Label(WidgetL.LiveActivity.title, systemImage: "pencil.circle.fill")
-          .font(.headline)
+        Label(
+          context.state.isFinished ? WidgetL.LiveActivity.finished : WidgetL.LiveActivity.title,
+          systemImage: QuizLiveActivity.symbol(isFinished: context.state.isFinished)
+        )
+        .font(.headline)
         Spacer()
         if let elapsedTime = context.state.elapsedTime {
           Text(elapsedTime)

@@ -198,11 +198,11 @@ class Quiz {
     AnalyticsBand.quizDuration(Date().timeIntervalSince(startDate))
   }
 
-  /// Whether the results offer Ten More: a finished round, not a quit, of a scope that continues.
-  /// A Review or My Mistakes session continues only while the record holds an item it can ask
-  /// that the session has not asked.
+  /// Whether the results offer Ten More: a finished round of a scope that continues. A Review or
+  /// My Mistakes session continues only while the record holds an item it can ask that the
+  /// session has not asked.
   var canContinue: Bool {
-    guard quizState == .finished, scope.continues, !questions.isEmpty, results.count == questions.count else {
+    guard quizState == .finished, scope.continues, !questions.isEmpty else {
       return false
     }
     guard let session = scope.recordSession else {
@@ -685,6 +685,16 @@ class Quiz {
     correction != nil || chosenOption != nil
   }
 
+  /// Whether the question on screen takes a typed answer now: the quiz is under way, nothing
+  /// holds the question, and the question is neither a choice, which is chosen, nor a Name the
+  /// Form question, which `processRecognition(_:)` grades.
+  var acceptsTypedAnswer: Bool {
+    guard quizState == .inProgress, !isHeld, let question = currentQuestion else {
+      return false
+    }
+    return question.choice == nil && question.recognition == nil
+  }
+
   /// Whether the question on screen waits for a second attempt after a slip. The clock runs on,
   /// since the learner is still answering.
   var isAwaitingSecondAttempt: Bool {
@@ -772,9 +782,13 @@ class Quiz {
   /// records nothing and returns nil, and the question waits for one more attempt with the clock
   /// running. The diagnosis comes first, since it says more than "Almost!". Any other answer is recorded: a right one advances at
   /// once, earning half its points on a second attempt, and a wrong one holds the question with
-  /// its correction and stops the clock.
+  /// its correction and stops the clock. An answer the question does not take now
+  /// (`acceptsTypedAnswer`) changes nothing and returns nil.
   @discardableResult
   func process(proposedAnswer: String) -> ConjugationResult? {
+    guard acceptsTypedAnswer else {
+      return nil
+    }
     if scope.isSpeedRound {
       return processSpeedRoundAnswer(proposedAnswer)
     }
@@ -862,10 +876,11 @@ class Quiz {
   /// names what to check. Any other answer is recorded in the session but not in the practice
   /// record, since recognizing a form is no evidence of producing it: a right one advances, earning
   /// half its points on a second attempt, and a wrong one holds the question with its correction.
+  /// An answer while the quiz is not under way, or while a correction holds the question, changes
+  /// nothing and returns nil.
   @discardableResult
   func processRecognition(_ answer: RecognitionAnswer) -> ConjugationResult? {
-    let question = questions[currentQuestionIndex]
-    guard let recognition = question.recognition else {
+    guard quizState == .inProgress, !isHeld, let question = currentQuestion, let recognition = question.recognition else {
       return nil
     }
     let grade = recognition.grade(answer)
@@ -940,10 +955,12 @@ class Quiz {
     return result
   }
 
-  /// Leaves a held correction for the next question, or for the results after the last.
-  func continueAfterCorrection() {
+  /// Leaves a held correction for the next question, or for the results after the last. Returns
+  /// false, changing nothing, when nothing held the question.
+  @discardableResult
+  func continueAfterCorrection() -> Bool {
     guard quizState == .inProgress, isHeld else {
-      return
+      return false
     }
     correction = nil
     chosenOption = nil
@@ -951,6 +968,7 @@ class Quiz {
     if quizState == .inProgress {
       startTimer()
     }
+    return true
   }
 
   private func advance() {
@@ -1010,13 +1028,12 @@ class Quiz {
     gameCenter.reportAchievements(record: practice.record, settings: settings)
   }
 
+  /// Ends a quiz under way before its results: the clock stops, its `QuizAbandonment` entry goes,
+  /// and the Live Activity is dismissed. Sends nothing; see `quit(reportingTo:)`.
   func quit() {
-    stop()
-    // The answers given before quitting are in the record already.
-    gameCenter.reportAchievements(record: practice.record, settings: settings)
-  }
-
-  func stop() {
+    guard quizState == .inProgress else {
+      return
+    }
     timer?.invalidate()
     correction = nil
     chosenOption = nil
@@ -1024,9 +1041,36 @@ class Quiz {
     firstAttemptDiagnosis = nil
     firstAttemptRecognition = nil
     speedRoundMiss = nil
-    quizState = .finished
+    quizState = .quit
     clearProgress()
     endLiveActivity()
+    // The answers given before quitting are in the record already.
+    gameCenter.reportAchievements(record: practice.record, settings: settings)
+  }
+
+  /// Quits a quiz under way and sends `quitQuiz`, for Quit and for a sheet that goes away while
+  /// its quiz runs. Returns false, sending nothing, when no quiz was under way.
+  @discardableResult
+  func quit(reportingTo analytics: Analytics) -> Bool {
+    guard quizState == .inProgress else {
+      return false
+    }
+    quit()
+    var parameters = [
+      ParameterKey.duration.rawValue: durationBand,
+      ParameterKey.level.rawValue: lastLevel.rawValue,
+      ParameterKey.source.rawValue: scope.source.rawValue
+    ]
+    if scope.sendsQuestionCounts {
+      parameters[ParameterKey.questionNumber.rawValue] = "\(questionReached)"
+    }
+    analytics.signal(name: .quitQuiz, parameters: parameters)
+    return true
+  }
+
+  /// A quiz dropped without a quit, as a test's is, must not leave its clock ticking.
+  isolated deinit {
+    timer?.invalidate()
   }
 
   /// Where the quiz has reached, for the next launch to report should the app be left during it.
@@ -1051,14 +1095,16 @@ class Quiz {
       return
     }
     hasLiveActivity = false
-    Current.liveActivities.end(liveActivityState(isFinished: true))
+    // A finished round's activity shows its result for a while. A quit one has nothing to show.
+    Current.liveActivities.end(liveActivityState(isFinished: quizState == .finished), immediately: quizState == .quit)
   }
 
-  /// The Live Activity content state for the current quiz progress.
+  /// The Live Activity content state for the current quiz progress. Re-asks are not counted, so
+  /// that a round reads "of 10" however many answers were wrong.
   private func liveActivityState(isFinished: Bool) -> QuizActivityAttributes.ContentState {
     QuizActivityAttributes.ContentState(
-      currentQuestion: questions.isEmpty ? 0 : min(currentQuestionIndex + 1, questions.count),
-      totalQuestions: questions.count,
+      currentQuestion: questions.isEmpty ? 0 : questionReached,
+      totalQuestions: questionCount,
       score: score,
       correctCount: correctCount,
       elapsedTime: settings.quizClock == .show ? Quiz.formatMinutesSeconds(elapsedTime) : nil,

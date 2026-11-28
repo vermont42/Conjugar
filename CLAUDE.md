@@ -192,6 +192,7 @@ UDID=6318CA93-7FB5-4E19-B318-915010531F76   # Conjugar iPhone 17; never `booted`
 xcrun simctl openurl "$UDID" conjugar://game            # → full-screen game (Settings ▸ Play, skipped)
 xcrun simctl openurl "$UDID" conjugar://game/boss       # → jump straight to the boss fight (La Llamada)
 xcrun simctl openurl "$UDID" conjugar://quiz/start      # → Quiz tab, starts a quiz
+xcrun simctl openurl "$UDID" conjugar://quiz/tab        # → Quiz tab, starting nothing (the Live Activity's link)
 xcrun simctl openurl "$UDID" conjugar://verb/hablar     # → Browse tab, pushes a verb (or verb/random)
 xcrun simctl openurl "$UDID" "conjugar://verb/ir?match=fue"   # → ir's page, fue marked and scrolled to
 xcrun simctl openurl "$UDID" "conjugar://verb/levantar?match=levanta&cells=ioss"   # → marks the tú command alone, by cell code

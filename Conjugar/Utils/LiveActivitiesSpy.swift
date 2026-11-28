@@ -15,6 +15,8 @@ final class LiveActivitiesSpy: LiveActivities {
   private(set) var endAllCount = 0
   private(set) var lastLevel: String?
   private(set) var lastState: QuizActivityAttributes.ContentState?
+  /// Whether the last `end` dismissed the activity at once.
+  private(set) var lastEndWasImmediate: Bool?
 
   func start(level: String, state: QuizActivityAttributes.ContentState) {
     startCount += 1
@@ -27,8 +29,10 @@ final class LiveActivitiesSpy: LiveActivities {
     lastState = state
   }
 
-  func end(_ state: QuizActivityAttributes.ContentState) {
+  func end(_ state: QuizActivityAttributes.ContentState, immediately: Bool) {
     endCount += 1
+    lastState = state
+    lastEndWasImmediate = immediately
   }
 
   func endAll() {

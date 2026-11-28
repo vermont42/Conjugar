@@ -59,6 +59,45 @@ import Testing
     #expect(spy.endCount == endsBefore + 1)
   }
 
+  // A quit round has no result to show, so its activity must not linger on the Lock Screen.
+  @Test func aQuitDismissesTheLiveActivityAtOnce() {
+    let quiz = startedQuiz(scope: .myVerbs(["tener", "hablar"]))
+    answerCorrectly(quiz)
+    answerCorrectly(quiz)
+    answerCorrectly(quiz)
+    quiz.quit()
+    #expect(spy.lastEndWasImmediate == true)
+    #expect(spy.lastState?.isFinished == false)
+  }
+
+  @Test func aFinishedRoundsLiveActivityShowsItIsFinished() {
+    let quiz = startedQuiz(scope: .myVerbs(["tener", "hablar"]))
+    for _ in 0..<20 where quiz.quizState == .inProgress {
+      answerCorrectly(quiz)
+    }
+    #expect(spy.lastEndWasImmediate == false)
+    #expect(spy.lastState?.isFinished == true)
+    #expect(spy.lastState?.currentQuestion == 10)
+    #expect(spy.lastState?.totalQuestions == 10)
+  }
+
+  // A miss inserts a re-ask, which once made the activity's "of 10" read "of 11".
+  @Test func aReaskDoesNotGrowTheLiveActivitysCount() {
+    let quiz = startedQuiz(scope: .myVerbs(["tener", "hablar"]))
+    #expect(quiz.process(proposedAnswer: "zzzzzzzz") == .noMatch)
+    #expect(quiz.questions.count == 11)
+    quiz.continueAfterCorrection()
+    #expect(spy.lastState?.currentQuestion == 2)
+    #expect(spy.lastState?.totalQuestions == 10)
+    for _ in 0..<10 where quiz.currentQuestion?.isReask == false {
+      answerCorrectly(quiz)
+    }
+    // The re-ask comes between the fourth question and the fifth, and is neither.
+    #expect(spy.lastState?.currentQuestion == 4)
+    #expect(spy.lastState?.totalQuestions == 10)
+    quiz.quit()
+  }
+
   @Test func aCollectionsQuizOverTheTabsQuizLeavesTheTabsLiveActivityAlone() {
     let tab = startedQuiz()
     let startsBefore = spy.startCount

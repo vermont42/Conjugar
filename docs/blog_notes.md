@@ -13228,3 +13228,60 @@ significado" at XXXL. On the 375-point mini, Josh's own case now reads "Verb or 
 Spanish at the default size gets the middle rung. The Models tab's "Search models" never
 truncates and was left alone. The iPad was not checked. Its field sits in a navigation-bar drawer
 with 20-point margins, which is what the code assumes in regular width, but nobody has looked.
+
+## Links Wait for a Sheet's Quiz, and the Quiz Keeps Its Own Order (2026-11-28)
+
+Phase 1 of `plans/pedagogy_fixes.md` fixed four findings from the pedagogy review, all about what
+happens around a quiz rather than in it.
+
+The worst was C1, a learner-visible defect two taps away. The quiz's Live Activity stays on the
+Lock Screen for up to four hours after a round, and its link was `conjugar://quiz/start`. Tapping it
+over the results started a new quiz beneath them. The results stayed on screen and read "Correct:
+0 / 10", listing the new quiz's unanswered questions as misses. The daily session's and the
+challenge's handlers already popped the results first, and the start handler had simply been
+written without that check. All three now go through one pure function, `QuizLinkAction`, which
+decides from a quiz under way, results on screen, and a taken challenge, and a test walks all 24
+combinations. The Live Activity no longer sends `quiz/start` at all. It sends a new route,
+`conjugar://quiz/tab`, which opens the Quiz tab and starts nothing, and the Lock Screen's view now
+carries the link too, where before only the Dynamic Island did. A finished activity says "Quiz
+Finished" with a check, a quit one leaves the Lock Screen at once, and a re-ask no longer turns
+"of 10" into "of 11".
+
+C2 was the subtle one. A quiz in a sheet (Test Me, a collection's quiz, a model's practice, a
+practice set) could be torn down by a link with no `quitQuiz`, which the next launch then reported
+as an abandoned quiz, and its repeating timer ran on, since `Quiz` had no `deinit`. Josh had chosen
+(a) for D1: the sheet's quiz stays, and the link waits. The plan named the three quiz links and a
+practice set, but reading how each tab consumes its requests showed more. A search link pops the
+Verbs tab to its list, which would take Test Me's verb page with it, and the verb widget's link
+clears a waiting practice set, which would dismiss the set's quiz. So the router now holds every
+link while a `QuizSheet` is on screen and opens them in order when the last one closes, exactly as
+though they had arrived then. That made the rule simple to state and to test: a router that held a
+link ends in the same state as one that got it later. The hold lasts until the sheet closes rather
+than until its quiz ends, because a held quiz link released at the results would start the tab's
+quiz beneath a sheet still showing them. Command-F does nothing while such a sheet is up. And if a
+sheet goes away mid-quiz anyway, `QuizSheet`'s `onDisappear` quits its quiz properly.
+
+C11 was about trust. `Quiz.process(proposedAnswer:)` had no guard, so the model relied on the view
+to call it only at the right moments. It now refuses an answer while a correction holds the
+question, before the start, after the end, and on a choice or Name the Form question. A quit is
+now `QuizState.quit`, apart from `finished`, and `continueAfterCorrection()` says whether it
+continued, so the view can no longer applaud twice. Six test drivers had been answering the
+default quiz's choice question by typing its form, which the new guard turned into an infinite
+loop, so they now choose through a shared helper.
+
+Two things went wrong in the session itself. A new test waited for a choice question in a Beginner
+round, which never has one, and once the round ended it looped forever. The run's output was piped
+through `tail`, which held everything back until the end, so for three hours it looked like a slow
+run. Josh asked "Still waiting?" and the process list showed `xcodebuild` at 150% CPU with an 823 MB
+log. Every loop in the new tests now has a cap, and later runs were watched for a growing log.
+Before the final run, the guard in `process`, the results pop, and the router's hold were each put
+back as they had been, and the new tests failed every time. With the old `process`, a typed answer
+after the round's end crashed the test host with an index out of range.
+
+In the simulator, on "Conjugar iPhone 17", a `quiz/start` link over a finished round's results now
+shows the new quiz's first question, with no results beneath it. A practice set's quiz stayed
+through a reminder's link and the verb widget's. When it was quit, the set closed, the Quiz tab
+held a daily session, and the Verbs tab showed hablar, so both links had opened in order. The same
+check passed on "Conjugar iPad Pro 11" in Spanish. One thing looked off and was left alone: after a
+link over the results, the answer field did not take focus. The daily and challenge links have
+gone through the same `startFromResults` since before this phase.

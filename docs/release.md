@@ -60,9 +60,12 @@ material for the release notes in `docs/release_notes.txt`.
 
 6. **Try a quiz's Live Activity and an abandoned quiz on a device.** Neither was seen in the
    simulator. Start a quiz over all verbs and check the Lock Screen and the Dynamic Island: the
-   question count should read 1/10, grow by one after a wrong answer (its re-ask), and show no time
-   while Settings' Quiz Clock is Hide, and the time when it is Show. Tap Ten More at the results and
-   check that a new activity starts at 11/20. With Test Mode on, quit one quiz, finish a round of
+   question count should read 1/10, stay "of 10" after a wrong answer and through its re-ask, and
+   show no time while Settings' Quiz Clock is Hide, and the time when it is Show. At the results it
+   should read "Quiz Finished" with a check, and a tap on it, on the Lock Screen or the Dynamic
+   Island, should open the Quiz tab on the results without starting a quiz. Tap Ten More at the
+   results and check that a new activity starts at 11/20. Quit a quiz at question 4: its activity
+   should leave the Lock Screen at once. With Test Mode on, quit one quiz, finish a round of
    another, and leave a third mid-question by swiping the app away; the next launch should send
    `abandonQuiz` with the question reached, and the others `quitQuiz` and `completeQuiz` with a
    `duration` band.
