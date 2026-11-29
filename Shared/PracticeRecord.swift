@@ -221,13 +221,15 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
     return entry.lastMissedCell
   }
 
-  /// A lookup puts the items in the first box, or back there: looking a verb up again suggests
-  /// it was forgotten, Leitner's wrong answer. With `reschedules` false, for an open from the
-  /// review card, which the learner has just reviewed, only an item not yet in the record enters.
-  mutating func recordLookup(_ items: [PracticeItem], at date: Date, reschedules: Bool = true, calendar: Calendar = .current) {
+  /// A verb page was opened. An item not yet in the record enters the first box. With `restarts`,
+  /// for a verb the learner had to search for, which suggests it was forgotten (Leitner's wrong
+  /// answer), an item already there goes back to the first box too. Without it, as for a verb
+  /// reached from a correction, a model, or the widget, which says nothing of what the learner
+  /// remembers, the item keeps its place.
+  mutating func recordLookup(_ items: [PracticeItem], at date: Date, restarts: Bool, calendar: Calendar = .current) {
     for item in items {
       var entry = entries[item.key] ?? Entry(schedule: .start(at: date, calendar: calendar))
-      if reschedules {
+      if restarts {
         entry.schedule = .start(at: date, calendar: calendar)
       }
       entry.lastLookedUp = date
@@ -235,16 +237,10 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
     }
   }
 
-  /// The review card's conjugations were revealed, which moves each due item up a box. An item
-  /// not yet due keeps its place.
+  /// The review card's conjugations were revealed (`ReviewSchedule.revealed(at:calendar:)`), which
+  /// moves each due item to the second box at most. An item not yet due keeps its place.
   mutating func recordReview(_ items: [PracticeItem], at date: Date, calendar: Calendar = .current) {
-    updateDue(items, at: date) { $0.reviewed(at: date, calendar: calendar) }
-  }
-
-  /// The review card was dismissed before its conjugations were revealed, so each due item keeps
-  /// its box and returns tomorrow.
-  mutating func snooze(_ items: [PracticeItem], at date: Date, calendar: Calendar = .current) {
-    updateDue(items, at: date) { $0.snoozed(at: date, calendar: calendar) }
+    updateDue(items, at: date) { $0.revealed(at: date, calendar: calendar) }
   }
 
   /// The items due at `date`, the longest overdue first. Equal due dates fall back to the key, so

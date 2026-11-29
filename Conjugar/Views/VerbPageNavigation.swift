@@ -28,7 +28,7 @@ extension View {
   /// verb pages registers them here, so that each builds a verb page, its marks included, alike.
   func verbPageDestinations() -> some View {
     navigationDestination(for: VerbDestination.self) { destination in
-      VerbView(verb: destination.infinitive, source: destination.source, marks: destination.marks)
+      VerbView(verb: destination.infinitive, source: destination.source, marks: destination.marks, restartsPractice: destination.restartsPractice)
     }
     // Only a verb page's model pill pushes a bare `ModelInfo`; the Models tab's rows push a
     // `CollectionRequest`, which names its source.

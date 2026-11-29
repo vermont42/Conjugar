@@ -257,7 +257,7 @@ struct DailyChallengeTests {
 
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     for verb in ["tener", "hacer", "poder", "decir"] {
-      practice.recordLookup(verb, source: .search, at: .now.addingTimeInterval(-40 * 86_400))
+      practice.recordLookup(verb, restarts: true, at: .now.addingTimeInterval(-40 * 86_400))
     }
     let second = makeQuiz(settings: Self.settings(level: .advanced, region: .spain), practice: practice, seed: 99)
     #expect(second.start(scope: .challenge(key)))

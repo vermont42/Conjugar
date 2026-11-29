@@ -33,8 +33,8 @@ decisions a phase builds.
 | Phase | Status | Date | Commit | Findings | Decisions it builds, all answered 2026-11-27 |
 |---:|---|---|---|---|---|
 | 1 | Done | 2026-11-28 | `2995bbf` | C1, C2, C10, C11 | D1 |
-| 2 | Awaiting Josh | 2026-11-28 | | L1, L2, L3, L4, C4 | D2, D3, D4, D5 |
-| 3 | Not started | | | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
+| 2 | Done | 2026-11-28 | `cb60316` | L1, L2, L3, L4, C4 | D2, D3, D4, D5 |
+| 3 | Awaiting Josh | 2026-11-28 | | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
 | 4 | Not started | | | L10, L11, L12, L13 | D8, D9, D10 |
 | 5 | Not started | | | L7, L8, L19 | D11, D12, D13 |
 | 6 | Not started | | | L14, L15, and from S4 what a level asks | D14, D15 |
@@ -308,6 +308,12 @@ and had none: they left today's Review count and today's daily session too.
 
 **Fix.** See [D6](#d6).
 
+**Fixed on `master` (2026-11-28, Phase 3)** as D6 says: `ReviewSchedule.revealed(at:calendar:)`
+raises a due item to the second box at most and reschedules one there or above at its own box, and
+the reveal no longer reports achievements. A dismissal before the reveal leaves the items due and
+hides the card for the rest of the day, for every verb, by a day kept apart from the record
+(`PracticeStore.dismissCard(at:)`, under `reviewCardDismissal`).
+
 <a id="l6"></a>
 ### L6. Opening a verb's page erases what the quiz recorded about it (Run, Medium)
 
@@ -331,6 +337,10 @@ consequences as built:
 - A learner who consults a verb more often than its interval can never master it.
 
 **Fix.** See [D7](#d7).
+
+**Fixed on `master` (2026-11-28, Phase 3)** as D7 says. `VerbDestination.restartsPractice(arrivingFrom:)`
+names the three search routes (`search`, `searchGuess`, `lookup`) in an exhaustive switch; every
+other open enters only the verb's new items.
 
 <a id="l7"></a>
 ### L7. The quiz asks commands that nobody gives (Run, Medium)
@@ -1052,6 +1062,14 @@ value would silently change review scheduling.
 **Fix.** Pass what the behavior depends on by name, such as whether a visit reschedules, and keep
 `AnalyticsSource` for reporting. [L6](#l6)'s fix rewrites this code and should carry it.
 
+**Fixed on `master` (2026-11-28, Phase 3)** for the first two. `PracticeStore.recordLookup` takes
+`restarts:`, which `VerbView` reads from its destination, and `VerbVisitTracker.Event.began`
+carries `isArrival:`, so neither compares a source. The source still decides `restarts` at one
+place, `VerbDestination.restartsPractice(arrivingFrom:)`, since a link carries nothing else, but
+its switch has no default, so a new or split source fails to compile rather than changing the
+schedule. `VerbCollection.signalView` was left alone: its branch on `.quizCorrection` decides only
+what a signal carries.
+
 ## Gaps and Docs
 
 <a id="g1"></a>
@@ -1106,6 +1124,13 @@ value would silently change review scheduling.
 **In part on `master` (2026-11-28, Phase 2):** `PracticeStore.recordAnswer`'s comment and the
 second-attempt comments on `Quiz.firstAttempts`, `ConjugationResult.secondAttemptMatch`, and
 `QuizQuestion.grade(_:)`. The rest is Phase 3's and Phase 11's.
+
+**In part on `master` (2026-11-28, Phase 3):** `ReviewSchedule`'s header, which now says that a
+miss at 23:58 is due at midnight, and `Mastery.intro`, in both languages: "An item is mastered
+once right answers have spaced its reviews a week or more apart. A wrong answer, or a search for
+its verb, starts it over." / "Algo está dominado cuando tus respuestas correctas han espaciado sus
+repasos a una semana o más. Una respuesta incorrecta, o buscar su verbo, lo devuelve al
+principio." The rest is Phase 11's.
 
 <a id="g3"></a>
 ### G3. Provenance where the plan's rule forbids it (Read, Low)
@@ -1768,6 +1793,11 @@ the second box or above is rescheduled by a reveal at its own box.
 
 **Answered (Josh, 2026-11-27): (a), and (i). A reveal raises an item to the second box at most, and a dismissal hides the card for the day and leaves its items due. This replaces the browse plan's rules that a revealed card always moves an item up and that a dismissal snoozes it.**
 
+**Built (2026-11-28, Phase 3)** with one choice the answer left open: a dismissal hides the card
+itself for the rest of the day, so no other verb's card takes its place at the next opening, as
+one did when the dismissal snoozed only the dismissed verb's items. Josh may prefer the narrower
+reading, which would keep the dismissed verbs rather than the day.
+
 <a id="d7"></a>
 **D7. When does opening a verb's page send its key conjugations back to the first box?**
 ([L6](#l6))
@@ -1784,6 +1814,9 @@ rulings, the widget's included. Every other route enters a verb's items if they 
 demotes nothing, and Test Me's right answers can then raise an item.
 
 **Answered (Josh, 2026-11-27): (b). Only search demotes: a result, the guess, and Look Up a Verb. This replaces the earlier rule that any open but the review card's restarts the verb, the widget's included.**
+
+**Built (2026-11-28, Phase 3).** A row of the recents (`recent`) and of the full list with the
+search field empty (`browse`) do not demote, since neither is a search's result.
 
 <a id="d8"></a>
 **D8. Are dijieron, hablastes, and oies typing slips?** ([L10](#l10))
@@ -2384,6 +2417,70 @@ dismissed unrevealed leaves today's Review count unchanged and does not return t
 Mastery. Search a verb, then reveal its card on two later days.
 
 **How it differed:**
+
+- **The routes are named in one place, `VerbDestination.restartsPractice(arrivingFrom:)`,** an
+  exhaustive switch over `AnalyticsSource` with no default: `search`, `searchGuess`, and `lookup`
+  restart, and every other case does not, `recent` and `browse` (a row of the recents, or of the
+  list with nothing typed) included. `VerbDestination` stores the answer as `restartsPractice`, and
+  `VerbView` takes it as a parameter. The source still decides, because a `conjugar://verb` link
+  carries nothing else, but a new or split source no longer compiles until it is placed. P7 is
+  fixed in that sense; `VerbCollection.signalView` was left alone, since its branch decides only
+  what a signal carries.
+- **"Whether it is a return" became `VerbVisitTracker.Event.began(_:isArrival:)`**, true for the
+  page's first visit, so `VerbView.send` no longer compares a source with `resume`.
+  `PracticeStore.recordLookup(_:restarts:at:)` and `PracticeRecord.recordLookup(_:at:restarts:calendar:)`
+  replace the source and `reschedules:`, and `restarts` has no default.
+- **The reveal** is `ReviewSchedule.revealed(at:calendar:)`, with `highestRevealedBox = 1`, and
+  clamps a box beyond the ladder rather than trapping. `snoozed` and `PracticeRecord.snooze` are
+  gone. `VerbBrowseReviewCard` lost its `reportAchievements` closure, since a reveal can no longer
+  reach a mastered box, and gained a `now` clock for tests. `World.reportAchievements`' comment says
+  the card reports nothing.
+- **The dismissal hides the card itself for the rest of the day**, not only the dismissed verb, so
+  another verb's card does not replace it at the next opening. The answer to D6 did not settle
+  which; the note under D6 says so for Josh. The day is kept by `PracticeStore.dismissCard(at:)`
+  under `reviewCardDismissal` in the App Group's defaults, as seconds since 2001, and read by
+  `cardOffer(at:)`. Reset Practice leaves it, since it lasts a day and hides nothing once the
+  record is empty. A dismissal after the reveal only closes the card. No signal changed, so nothing
+  was staged; whether the privacy policy's description of what the device keeps should mention the
+  day is Phase 11's to judge with the rest of the staged text.
+- **Strings.** `Mastery.intro` in both languages, quoted under G2. No other string stated the old
+  rules: `Settings.resetPracticeMessage` says the card offers nothing "until you look a verb up",
+  which still holds, since any open enters a new verb's items.
+- **Docs.** `docs/feature_architecture.md`: the open's paragraph, a new **A lookup** paragraph and
+  the ladder's midnight sentence in § The Practice Record, What moves it and Which card in § The
+  Review Card, and Verb Models' "first opened today". `docs/project_structure.md` for the changed
+  files and the new suite.
+- **Tests.** The new suite, `LookupAndRevealTests` (10 tests, two of them parameterized over 16
+  and 3 routes), pins every item of **Done when**. The Test Me case tries seeds until a question
+  asks a cell that may raise its key, then requires that each such item rose from the fourth box to
+  the fifth. `VerbVisitTrackerTests` checks `isArrival`. Tests that pinned the old rules were
+  rewritten: `ReviewScheduleTests.aRevealRaisesNoFurtherThanTheSecondBox` replaces the snooze's
+  test; `PracticeRecordTests` lost its snooze half and renamed two tests; `VerbBrowseReviewCardTests`
+  runs on a fixed clock, expects no achievement report, and expects a dismissal to move nothing
+  and hide every card that day. Every other call of a lookup passes `restarts: true`, which is what
+  those tests' `.search` meant. Since the new tests use the new API, the old rules were put back
+  temporarily instead (every route but the card restarting, a reveal raising a box, a dismissal
+  snoozing and hiding nothing): 6 of the new suite's 10 tests failed, with the schedule's new
+  reveal test and the card's new dismissal test, 112 issues in all. Of the four that passed, two
+  pin rules that did not change (a search's demotion, a new verb entering the first box), one calls
+  the route function directly, and the relaunch test passed because the old snooze also left no
+  card that day.
+- **The run.** 1,549 Swift Testing tests in 98 suites and 11 XCTest tests passed, in about 159
+  seconds, in English. SwiftLint reports 0 violations in 362 files.
+- **In the simulator.** On "Conjugar iPhone 17", in English, with a seeded record (tener's three
+  keys in box 3, overdue, and ir's yo presente in box 0): the card offered ir and Review counted 4.
+  ✕ closed it; after a trip to the background and `conjugar://verb/tener?source=widget`, no card
+  returned on the list, though tener was due too, Review still counted 4, the stored record showed
+  tener's keys still in box 3 with only `lastLookedUp` changed, and Mastery counted tener among
+  1 of 46 mastered verbs under the new intro. The learner's own record was put back afterward
+  with `defaults import`, and the dismissal key deleted. On "Conjugar iPad Pro 11", in Spanish,
+  with its own record: ✕ on agriar's card, a trip to the background, and no card on return, with
+  Repaso at 28 before and after; Dominio shows the new Spanish intro. The dismissal key was
+  deleted and the iPad shut down. A reveal was not tried in the app; the tests cover it.
+- **Seen and left alone.** `tap_id.sh quiz_mastery` taps the row's center even when the row is
+  below the fold, and on the iPhone that landed on the Daily Challenge, which was quit at its first
+  question. Scroll first. On the iPad, `tap_id.sh` failed with a decoding error, and a tap by a
+  frame from `describe_ui.sh` worked.
 
 ## Phase 4: A Slip Is a Typing Slip, and Lines That Teach
 

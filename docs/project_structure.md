@@ -55,7 +55,7 @@ Conjugar/
 │   ├── VerbMap.swift           # VerbMapEntry + the load-once @unchecked Sendable cache over verbModelMap.xml.
 │   │                           #   ranked(_:) derives the dense 1…4,811 frequency rank from the stored counts at parse time,
 │   │                           #   and entriesByFrequency, which a band is a prefix of; VerbMapEntry.isIrregular, the one definition
-│   ├── VerbDestination.swift   # A verb page to push: infinitive, analytics source, and the cells to mark; every stack registers it in verbPageDestinations()
+│   ├── VerbDestination.swift   # A verb page to push: infinitive, analytics source, the cells to mark, and whether the open restarts the verb's practice (only a search's routes do, named in one switch); every stack registers it in verbPageDestinations()
 │   ├── VerbVisit.swift         # VerbVisit: one stretch of a verb page on screen (viewVerbView/leaveVerbView, deepest section, dwell)
 │   ├── VerbVisitTracker.swift  # When a verb page's visits begin and end (screen, foreground, a sheet over the page) and
 │   │                           #   what they reach, the landing scroll to a marked form reaching nothing; VerbView sends its events
@@ -142,7 +142,7 @@ Conjugar/
 │   │                           #   conjugations a lookup schedules, the irregular cells a review asks, which cells show a key and may
 │   │                           #   raise it (mayRaise, from the engine's marked letters), the record's tense keys and cells
 │   ├── PracticeStore.swift     # Current.practice: the practice record's answers, lookups, due and missed items, the review card's offer, reveal,
-│   │                           #   and snooze, the last quiz's results, the Speed Round's best, each level's best ranked score, the daily streak, Reset Practice, and the migration of LearnerVerbs' old review schedules
+│   │                           #   and day's dismissal, the last quiz's results, the Speed Round's best, each level's best ranked score, the daily streak, Reset Practice, and the migration of LearnerVerbs' old review schedules
 │   ├── SpeedRound.swift        # The Speed Round: its constants, the mastered items it may ask, QuizScope.speedRound, and QuizDraw.speedRoundQuestions
 │   │                           #   (each item in turn, never twice running) with speedRoundCells (the irregular cells a mastered key conjugation asks)
 │   ├── DailyChallenge.swift    # The daily challenge: its key (day, level, region) and seed, the draw every device makes, the result and its shared text, QuizScope.challenge, and the link's request
@@ -191,7 +191,7 @@ Conjugar/
 │   ├── VerbBrowseSearch.swift  # The Verbs tab's @Observable search model: text, ranked result rows, guess, SearchTracker, keyboard selection;
 │   │                           #   decides what shows (recents, My Verbs, results, every verb), what Return opens, each open's report, letters in order
 │   ├── VerbBrowseReviewCard.swift  # The Verbs tab's @Observable review card: its verb, chosen once per opening, Suppress Review Card, the reveal and the
-│   │                           #   snooze it records, and its two signals, sent once each; ReviewCardHost draws it
+│   │                           #   dismissal it records, and its two signals, sent once each; ReviewCardHost draws it
 │   ├── VerbType.swift          # verbModelMap `vt` marker: irregular / regular -ar / -er / -ir
 │   ├── AppIcon.swift           # Alternate app-icon enum (bull / dancer / matador / classic) + preview asset names
 │   ├── ConjugarTips.swift      # TipKit tips (try the quiz, explore models, choose a level, enable Game Center; on the
@@ -381,7 +381,7 @@ Shared/                         # Compiled into both the app and the widget exte
 │                               #   schedule, last answer, last lookup, and the cell of a standing miss, as JSON in the App Group; never
 │                               #   sent. PracticeRecord.Answer says how an answer was reached (right, wrong, a slip's or a diagnosis's
 │                               #   repair, a right re-ask) and so what it does to the box and to My Mistakes
-├── ReviewSchedule.swift        # The practice record's Leitner ladder (1, 3, 7, 14, 30 days): a box and a due date, moved by answers, lookups, and the review card
+├── ReviewSchedule.swift        # The practice record's Leitner ladder (1, 3, 7, 14, 30 days): a box and a due date, moved by answers, a search's lookup, and the review card's reveal (to the second box at most)
 ├── WidgetConstants.swift       # App Group id, snapshot filename, and the shared-defaults keys
 ├── WidgetDeeplink.swift        # The links the widgets and the Live Activity attach via .widgetURL(_:); here so that AppRouterTests can route them
 ├── WidgetL.swift               # Widget-target localization accessors mirroring L, with English defaultValues
@@ -430,7 +430,7 @@ ConjugarTests/
 │   │                                   #   grows, is reordered, or loses a verb, the band, one in three on demand, the seeded generator's sequence
 │   ├── WidgetWeekTests.swift           # The widgets' week: seven dated days of VerbDraw's verbs, today kept on a rewrite, turns across odd
 │   │                                   #   openings, the gate, the file read both ways, the timeline, the eighth day, an answer's own day
-│   ├── ReviewScheduleTests.swift       # The ladder alone: a start, reviews, a snooze, a new item, answers moving an item only when due
+│   ├── ReviewScheduleTests.swift       # The ladder alone: a start, reviews, a reveal stopping at the second box, a new item, answers moving an item only when due
 │   ├── PracticeItemTests.swift         # Which item each question exercises across tenses, persons, and kinds of verb; pinned keys; which key
 │   │                                   #   conjugations a lookup schedules and a review asks
 │   ├── PracticeRecordTests.swift       # The practice record and its store: the ladder through answers and lookups, due and missed order, the
@@ -438,6 +438,8 @@ ConjugarTests/
 │   ├── QuizPracticeTests.swift         # Every answer recorded as given by every scope, a quit keeping them, and the default quiz's due items
 │   ├── PracticeAnswerTests.swift       # What an answer does to the record: each kind of answer, a re-ask and a repair leaving the miss, which
 │   │                                   #   cells raise a key, the cell missed asked again, the quiz's clock across days, an old record decoding
+│   ├── LookupAndRevealTests.swift      # What a verb page's open and the review card do to the record: only a search restarts a verb, a reveal
+│   │                                   #   stops at the second box, a dismissal hides the card for the day and leaves its items due
 │   ├── QuizRecordSessionTests.swift    # Review and My Mistakes: items beyond the level, a verb's key conjugations together, rounds of ten then the rest,
 │   │                                   #   a mistake leaving once right and not returning in Ten More, the region, no score and no counts
 │   ├── QuizHubTests.swift              # The last quiz's results: the stored form, each scope's kind and title, a relaunch, Reset, and
@@ -517,7 +519,7 @@ ConjugarTests/
     ├── InfoTests.swift                 # The rich-text parser, the Info model, and every article link in en and es
     ├── SettingsViewTests.swift         # Settings-screen state
     ├── SymbolValidityTests.swift       # Every systemName: literal in all three targets resolves to a real SF Symbol
-    ├── VerbBrowseReviewCardTests.swift # The review card's model: chosen once per opening, Suppress Review Card, the reveal, the snooze, each signal once
+    ├── VerbBrowseReviewCardTests.swift # The review card's model: chosen once per opening, Suppress Review Card, the reveal, the dismissal, each signal once
     ├── VerbBrowseSearchTests.swift     # The Verbs tab's search model: what shows, the selection across each change, Return, each report, before the index, a requested search, letter order
     ├── RowLabelTests.swift             # The rows' Spanish titles, a row's stripe or highlight, a collection's progress
     └── VoiceOverLabelTests.swift       # What VoiceOver reads for the model pill (no ☛) and the review card, with the Spanish tagged Spanish

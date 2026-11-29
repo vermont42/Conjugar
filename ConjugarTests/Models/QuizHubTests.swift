@@ -189,7 +189,7 @@ struct QuizHubTests {
 
   @Test func aReviewKeepsNoLevel() throws {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
-    practice.recordLookup("tener", source: .search, at: daysAgo(40))
+    practice.recordLookup("tener", restarts: true, at: daysAgo(40))
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .recordSession(.review)))
 

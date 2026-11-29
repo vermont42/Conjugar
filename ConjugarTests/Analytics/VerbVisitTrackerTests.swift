@@ -19,8 +19,16 @@ struct VerbVisitTrackerTests {
   }
 
   private func began(_ event: VerbVisitTracker.Event?) -> VerbVisit? {
-    if case .began(let visit) = event {
+    if case let .began(visit, _) = event {
       return visit
+    }
+    return nil
+  }
+
+  /// Whether a visit began as the page's arrival, nil when none began.
+  private func isArrival(_ event: VerbVisitTracker.Event?) -> Bool? {
+    if case let .began(_, isArrival) = event {
+      return isArrival
     }
     return nil
   }
@@ -36,10 +44,12 @@ struct VerbVisitTrackerTests {
     var tracker = VerbVisitTracker(source: .search)
     let arrival = tracker.appeared(at: at(0))
     #expect(began(arrival)?.source == .search)
+    #expect(isArrival(arrival) == true)
     let leave = tracker.disappeared(at: at(3))
     #expect(ended(leave) == ["deepestSection": "header", "dwell": "0-5s"])
     let comeback = tracker.appeared(at: at(10))
     #expect(began(comeback)?.source == .resume)
+    #expect(isArrival(comeback) == false)
   }
 
   @Test func theBackgroundEndsAVisitAndTheForegroundResumesIt() {
@@ -52,6 +62,7 @@ struct VerbVisitTrackerTests {
     #expect(secondLeave == nil)
     let comeback = tracker.becameActive(at: at(100))
     #expect(began(comeback)?.source == .resume)
+    #expect(isArrival(comeback) == false)
     // Already visiting: a second activation begins nothing.
     let secondComeback = tracker.becameActive(at: at(101))
     #expect(secondComeback == nil)

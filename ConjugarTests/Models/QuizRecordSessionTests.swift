@@ -50,7 +50,7 @@ struct QuizRecordSessionTests {
   private func practiceWithDueVerbs(_ verbs: [String]) -> PracticeStore {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     for (index, verb) in verbs.enumerated() {
-      practice.recordLookup(verb, source: .search, at: daysAgo(Double(40 - index)))
+      practice.recordLookup(verb, restarts: true, at: daysAgo(Double(40 - index)))
     }
     return practice
   }
@@ -63,7 +63,7 @@ struct QuizRecordSessionTests {
   @Test func theNextDueItemIsCountedInDays() {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     #expect(practice.daysUntilNextDue() == nil)
-    practice.recordLookup("tener", source: .search)
+    practice.recordLookup("tener", restarts: true)
     #expect(practice.daysUntilNextDue() == 1)
     #expect(practice.dueItems().isEmpty)
   }

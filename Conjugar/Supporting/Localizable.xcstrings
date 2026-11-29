@@ -3935,13 +3935,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What your practice has made secure at your level, %@. An item is mastered once its next review is a week or more away, and a wrong answer starts it over."
+            "value" : "What your practice has made secure at your level, %@. An item is mastered once right answers have spaced its reviews a week or more apart. A wrong answer, or a search for its verb, starts it over."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que tu práctica ha afianzado en tu nivel, %@. Algo está dominado cuando su próximo repaso queda a una semana o más, y una respuesta incorrecta lo devuelve al principio."
+            "value" : "Lo que tu práctica ha afianzado en tu nivel, %@. Algo está dominado cuando tus respuestas correctas han espaciado sus repasos a una semana o más. Una respuesta incorrecta, o buscar su verbo, lo devuelve al principio."
           }
         }
       }

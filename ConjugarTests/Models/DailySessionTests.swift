@@ -95,7 +95,7 @@ struct DailySessionTests {
   private static func practice(lookingUp verbs: [String], before date: Date) -> PracticeStore {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     for (index, verb) in verbs.enumerated() {
-      practice.recordLookup(verb, source: .search, at: date.addingTimeInterval(-Double(40 - index) * 86_400))
+      practice.recordLookup(verb, restarts: true, at: date.addingTimeInterval(-Double(40 - index) * 86_400))
     }
     return practice
   }

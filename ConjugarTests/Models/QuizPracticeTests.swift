@@ -88,7 +88,7 @@ struct QuizPracticeTests {
   private func practiceWithDueVerbs(_ verbs: [String] = ["tener", "ser", "ir", "hacer"]) -> PracticeStore {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     for (index, verb) in verbs.enumerated() {
-      practice.recordLookup(verb, source: .search, at: daysAgo(10 + Double(index)))
+      practice.recordLookup(verb, restarts: true, at: daysAgo(10 + Double(index)))
     }
     return practice
   }

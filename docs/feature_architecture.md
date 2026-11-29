@@ -712,10 +712,11 @@ non-optional key, so a new non-optional field would make the record that the bui
 upgrade wrote decode as nothing, and the learner's verbs would vanish silently. `LearnerVerbsTests` pins the decoding of an entry with
 only its key and count.
 
-**An open** is a verb page's arrival by any route, recorded in `VerbView.beginVisit` whenever
-`viewVerbView` is sent with a source other than `resume`. The same arrival is the practice record's
-lookup. A page that comes back after another tab,
-a pushed page, or the background is not a new open.
+**An open** is a verb page's arrival by any route, recorded in `VerbView.send(_:)` when
+`VerbVisitTracker` reports a visit that began as the page's arrival (`.began(_, isArrival: true)`).
+The same arrival is the practice record's lookup, which restarts the verb only when
+`VerbDestination.restartsPractice` says so (§ The Practice Record). A page that comes back after
+another tab, a pushed page, or the background is not a new open.
 
 **Where it shows.**
 
@@ -788,7 +789,9 @@ the verb for a pattern), so a miss on tengas is reviewed as tengas, on era as er
 a pattern, as pensar's nosotros rather than another verb's. A right first answer clears it.
 
 **The ladder.** Boxes of 1, 3, 7, 14, and 30 days, the last repeating; due dates fall at the start
-of a day. A wrong answer starts an item over (box 0, due tomorrow). A right answer moves it up only
+of a calendar day, so an item missed at 23:58 is due at midnight. Mastery is the third box or
+above (`MasteryState.masteredBox`), which only typed answers reach, since a reveal of the review
+card stops at the second. A wrong answer starts an item over (box 0, due tomorrow). A right answer moves it up only
 when it is due, so a pattern asked three times in an afternoon climbs one box. A new item answered
 right enters box 1 (three days); answered wrong, box 0. How an answer was reached matters
 (`PracticeRecord.Answer`, chosen by `Quiz.practiceAnswer(_:isReask:wasDiagnosed:)`):
@@ -803,8 +806,17 @@ right enters box 1 (three days); answered wrong, box 0. How an answer was reache
 
 So a miss stays in My Mistakes through its own re-ask, three questions after its answer was shown,
 and leaves only on a right first answer in a later question or in My Mistakes. "tení" then "tuve"
-earns 5 points and starts the item over. The points are untouched by all of this. A lookup starts an irregular verb's key conjugations over; a lookup from
-the card (source `reviewCard`) leaves a scheduled item where it is.
+earns 5 points and starts the item over. The points are untouched by all of this.
+
+**A lookup.** Only a search sends an irregular verb's key conjugations back to the first box: a
+search's result (`search`), its guess (`searchGuess`), and the Look Up a Verb shortcut (`lookup`),
+the routes that say the verb had to be looked up. Every other way in, a correction's link, My
+Verbs, a related verb, a model or a collection, the widget, Spotlight, a link, or the review card,
+only enters the verb's items that are new (box 0, due tomorrow) and leaves the rest where they
+were, so Test Me's right answers on a page just opened can raise a due item.
+`VerbDestination.restartsPractice(arrivingFrom:)` names the routes in one exhaustive switch, so a new
+source, or one split in two, must be decided there; `PracticeStore.recordLookup(_:restarts:at:)`
+takes the answer by name rather than comparing an `AnalyticsSource`.
 
 **Recording.** `Quiz.process(proposedAnswer:)` records each final answer as it is given, in every
 scope (the tab, My Verbs, Test Me, a collection, a custom quiz, a practice set), so a quiz quit after
@@ -849,18 +861,26 @@ shows busqué's red letters. A regular verb's answers move patterns, which are n
 
 **What moves it**:
 
-- A lookup by any route but the card puts the verb's key conjugations in box 0, or back there,
-  since looking a verb up again suggests it was forgotten. A quiz answer moves its item as the
-  ladder says.
-- A reveal moves each due key conjugation of the verb up a box; one not due keeps its place. An
-  open from the card after the reveal counts as an open for My Verbs but leaves the schedule.
-- The ✕ before a reveal is no review: the due key conjugations keep their box and return tomorrow.
-  The ✕ after a reveal changes nothing.
+- A search for the verb puts its key conjugations in box 0, or back there, since having to look
+  a verb up suggests it was forgotten; any other open only enters new items (§ The Practice
+  Record). A quiz answer moves its item as the ladder says.
+- A reveal (`ReviewSchedule.revealed(at:calendar:)`) moves each due key conjugation of the verb to
+  the second box at most: box 0 goes to box 1, due in three days, and an item already in box 1 or
+  above stays in its box and waits that box's interval again. Recalling forms and then seeing them
+  is weaker evidence than typing them, so only typed answers reach mastery, and a reveal reports no
+  achievement. One not due keeps its place. An open from the card after the reveal counts as an
+  open for My Verbs but leaves the schedule.
+- The ✕ before a reveal is no review: the key conjugations stay due, for Review and the daily
+  session alike, and the card offers nothing more that day, not even another verb
+  (`PracticeStore.dismissCard(at:)`, which keeps the day under `reviewCardDismissal` in the App
+  Group's defaults rather than in the items' due dates). The ✕ after a reveal only closes the
+  card.
 - Clear in My Verbs and a swipe that removes a verb leave the schedule; Reset Practice in Settings
   clears it.
 
-**Which card.** `PracticeStore.cardOffer()` takes the verb whose key conjugation is longest
-overdue, ties broken by key, with each of its due key conjugations. `VerbBrowseReviewCard` (`Models/`) chooses once at launch and again at each return from the background,
+**Which card.** `PracticeStore.cardOffer(at:)` takes the verb whose key conjugation is longest
+overdue, ties broken by key, with each of its due key conjugations, and nothing on a day the card
+was dismissed. `VerbBrowseReviewCard` (`Models/`) chooses once at launch and again at each return from the background,
 so a reveal does not swap the card for the next verb due. The card hides while anything is typed
 and while the recents show, and is absent from My Verbs, which is a list of its own. On iPad it
 stops at 560 points rather than spanning the grid.
@@ -876,7 +896,7 @@ inside it. VoiceOver finds the card first, as one element: the infinitive and gl
 and once revealed the forms, separated by commas rather than middle dots. The infinitive and the
 forms are tagged Spanish (`ReviewCardView.accessibilityLabel`), and the hint is the prompt, or once
 revealed that a tap opens the page. `ReviewCardHost` draws the card from `VerbBrowseReviewCard`,
-which records the reveal and the snooze and sends the two signals.
+which records the reveal and the dismissal and sends the two signals.
 
 **Suppress Review Card** (`Settings.reviewCardSuppression`, `ReviewCardSuppression`, Off by
 default) sits in the Settings card with Browse Tú and/or Vos. On hides a card at once and chooses
@@ -1406,8 +1426,8 @@ the model's items past the first box. A model's items are its verbs' irregular k
 the ones a Verb Essentials answer records as key conjugations (`PracticeItem.exercised`); a
 regular key conjugation (pensé) moves a pattern that no model owns. So pensar's ten verbs have ten
 items and tener's thirty, and one perfect round of five makes a model of ten known. A wrong answer
-can make it unknown again. Since the ladder moves an item up only when it is due, a verb looked up
-today and answered right today stays in the first box.
+can make it unknown again. Since the ladder moves an item up only when it is due, a verb first
+opened today and answered right today stays in the first box.
 
 **The draws** (`ModelPractice.verbs(for:record:…)`). Alone: five of the model's verbs, the
 session's unasked ones first, so Another Round asks the rest and a model of two makes a round of

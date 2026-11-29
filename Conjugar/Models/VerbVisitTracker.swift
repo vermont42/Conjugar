@@ -19,8 +19,9 @@ import Foundation
 /// sections the learner reached. They count once the learner scrolls.
 nonisolated struct VerbVisitTracker: Sendable {
   enum Event: Equatable, Sendable {
-    /// A visit began. An arrival, a source other than `resume`, is also the verb's open.
-    case began(VerbVisit)
+    /// A visit began. `isArrival` is true for the page's first visit, which is also the verb's
+    /// open, and false for one that comes back with source `resume`.
+    case began(VerbVisit, isArrival: Bool)
     /// A visit ended at the date given.
     case ended(VerbVisit, end: Date)
   }
@@ -40,9 +41,9 @@ nonisolated struct VerbVisitTracker: Sendable {
 
   mutating func appeared(at now: Date) -> Event? {
     isOnScreen = true
-    let source = hasAppeared ? .resume : source
+    let isArrival = !hasAppeared
     hasAppeared = true
-    return begin(source: source, at: now)
+    return begin(source: isArrival ? source : .resume, isArrival: isArrival, at: now)
   }
 
   mutating func disappeared(at now: Date) -> Event? {
@@ -55,13 +56,13 @@ nonisolated struct VerbVisitTracker: Sendable {
   }
 
   mutating func becameActive(at now: Date) -> Event? {
-    begin(source: .resume, at: now)
+    begin(source: .resume, isArrival: false, at: now)
   }
 
   /// A sheet over the page opened or closed.
   mutating func coveredChanged(_ isCovered: Bool, at now: Date) -> Event? {
     self.isCovered = isCovered
-    return isCovered ? end(at: now) : begin(source: .resume, at: now)
+    return isCovered ? end(at: now) : begin(source: .resume, isArrival: false, at: now)
   }
 
   /// The page is about to scroll itself to a marked form.
@@ -89,13 +90,13 @@ nonisolated struct VerbVisitTracker: Sendable {
     return true
   }
 
-  private mutating func begin(source: AnalyticsSource, at now: Date) -> Event? {
+  private mutating func begin(source: AnalyticsSource, isArrival: Bool, at now: Date) -> Event? {
     guard visit == nil, isOnScreen, !isCovered else {
       return nil
     }
     let newVisit = VerbVisit(source: source, start: now, visibleSections: isLanding ? [] : visibleSections)
     visit = newVisit
-    return .began(newVisit)
+    return .began(newVisit, isArrival: isArrival)
   }
 
   private mutating func end(at now: Date) -> Event? {

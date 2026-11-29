@@ -16,6 +16,9 @@ struct VerbView: View {
   /// The cells that the search which opened the page matched, marked on the page. See
   /// `VerbDestination.marks`.
   let marks: Set<ConjugationCell>
+  /// Whether the page's arrival sends the verb's key conjugations back to the first box, as only a
+  /// search does. See `VerbDestination.restartsPractice`.
+  let restartsPractice: Bool
 
   private let gloss: String
   private let typeOrParent: String
@@ -49,10 +52,11 @@ struct VerbView: View {
   @Environment(\.verbPagePush) private var push
   @Environment(\.isBeneathQuiz) private var isBeneathQuiz
 
-  init(verb: String, source: AnalyticsSource, marks: Set<ConjugationCell> = []) {
+  init(verb: String, source: AnalyticsSource, marks: Set<ConjugationCell> = [], restartsPractice: Bool) {
     self.verb = verb
     self.source = source
     self.marks = marks
+    self.restartsPractice = restartsPractice
     let entry = VerbMap.shared.entry(for: verb)
     gloss = entry?.gloss ?? ""
     forms = VerbPageForms(verb: verb, marks: marks, secondSingular: Current.settings.secondSingularBrowse)
@@ -217,11 +221,11 @@ struct VerbView: View {
 
   private func send(_ event: VerbVisitTracker.Event?) {
     switch event {
-    case .began(let visit):
+    case let .began(visit, isArrival):
       // An open is the page's arrival by any route. A page that comes back is not a new one.
-      if visit.source != .resume {
+      if isArrival {
         Current.learnerVerbs.recordOpen(verb)
-        Current.practice.recordLookup(verb, source: visit.source)
+        Current.practice.recordLookup(verb, restarts: restartsPractice)
       }
       Current.analytics.signal(name: .viewVerbView, parameters: visit.viewParameters)
     case let .ended(visit, end):

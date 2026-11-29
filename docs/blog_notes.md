@@ -13339,3 +13339,57 @@ tuve, pensamos, busqué, and no hables, the very cells missed. On the iPad, whos
 new field, My Mistakes asked tuviéramos for tener's yo pretérito: an old record decoding, and the
 fallback drawing a cell that shows tuv-. One practical lesson for later sessions: `axe type` cannot
 type an accented letter, but copying with `simctl pbcopy` and pasting with Command-V can.
+
+## Only a Search Forgets, and a Reveal Is Not an Answer (2026-11-28)
+
+Phase 3 of the pedagogy fixes took on two rules that came from the browse plan, written when the
+practice record's box meant nothing but a due date. Since then the box has come to mean mastery,
+achievements, and the Speed Round's way in, and both rules had quietly become wrong.
+
+The first was that opening a verb's page sent its key conjugations back to the first box, by any
+route but the review card. "A lookup suggests the verb was forgotten" is a fair reading of a search,
+but not of a tap on the widget, a model's list, or the link on a quiz's own correction. The review
+found that a mastered verb lost its mastery whenever the learner opened it to read its etymology,
+that the correction's link reset the two keys that had not been missed, and that Test Me could
+never raise anything, because the page's own open had just put everything in box 0, due tomorrow.
+Josh ruled that only search demotes: a search's result, its guess, and the Look Up a Verb shortcut.
+Every other way in only enters a verb's items that are new.
+
+The same finding had a structural half. The rule lived in `PracticeStore.recordLookup`, which
+compared an `AnalyticsSource` with `.reviewCard`, and `VerbView` decided an arrival by comparing
+the source with `.resume`. Renaming or splitting a reporting value would have changed review
+scheduling without a sound. The store now takes `restarts:` and the visit tracker reports
+`isArrival:`, so neither reads the analytics vocabulary. The source does still decide `restarts` in
+one place, `VerbDestination.restartsPractice(arrivingFrom:)`, because a `conjugar://verb` link
+carries nothing else. That function is an exhaustive switch with no default, so a new source, or
+one split in two, will not compile until someone says whether it is a search.
+
+The second rule was the review card's. A reveal moved every due item up a box, with no step at which
+the learner said whether they knew the forms, so two reveals on two days mastered a verb never
+typed. Josh's answer was that a reveal raises an item to the second box at most, and that an item
+already there or higher is simply rescheduled at its own box. Recalling forms and then seeing them
+is weaker evidence than typing them, so only typed answers now reach mastery. The reveal stopped
+reporting achievements, since it can no longer earn one.
+
+Dismissing the card had its own surprise. The old dismissal snoozed the card's items to tomorrow,
+which hid them from today's Review and today's daily session too. Now the items stay due, and the
+day of the dismissal is kept apart from the record, in the App Group's defaults, so the card offers
+nothing more that day. The answer left one choice open, and I took the wider reading: the card
+itself is hidden for the day, so another verb's card does not appear at the next opening. That is
+written under D6 in the plan for Josh to overrule if he prefers the narrower reading.
+
+`Mastery.intro` had said an item is mastered "once its next review is a week or more away", which
+is false for an item overdue by a month and silent about lookups. It now says that right answers
+have spaced its reviews a week or more apart, and that a wrong answer or a search for its verb
+starts it over. `ReviewSchedule`'s header had claimed that an item missed late in the evening waits
+until the next morning; it is due at midnight, and the comment now says so.
+
+As in the earlier phases, the new tests use the new API, so the old rules were put back in place
+temporarily: every route demoting, a reveal raising a box, and a dismissal snoozing. Every test of
+the new behavior failed against them. The few that passed pin rules that did not change, such as a
+search's demotion, or, in one case, a relaunch that the old snooze happened to satisfy as well.
+
+In the simulator, a seeded iPhone offered ir's card with four items due for Review. After ✕, a trip
+to the background, and a widget link to tener, no card came back, Review still counted four, and
+tener's keys sat in the fourth box as before, with Mastery still counting tener. The iPad, in
+Spanish, did the same with its own record and showed the new Spanish intro.

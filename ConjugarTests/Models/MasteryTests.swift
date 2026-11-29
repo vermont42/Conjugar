@@ -73,7 +73,7 @@ struct MasteryTests {
   @Test func aLookupIsLearning() {
     let item = PracticeItem.keyConjugation(infinitive: "tener", key: .yoPresente)
     var record = PracticeRecord()
-    record.recordLookup([item], at: date(1), calendar: Self.calendar)
+    record.recordLookup([item], at: date(1), restarts: true, calendar: Self.calendar)
     #expect(record.masteryState(of: item) == .learning)
   }
 

@@ -163,8 +163,9 @@ extension GameCenter {
 }
 
 extension World {
-  /// Called when a review card is revealed and when Game Center has loaded a signed-in player's
-  /// achievements. A quiz reports through its own Game Center and store as it finishes or is quit.
+  /// Called when Game Center has loaded a signed-in player's achievements. A quiz reports through
+  /// its own Game Center and store as it finishes or is quit. The review card reports nothing,
+  /// since a reveal cannot reach a mastered box.
   func reportAchievements() {
     gameCenter.reportAchievements(record: practice.record, settings: settings)
   }

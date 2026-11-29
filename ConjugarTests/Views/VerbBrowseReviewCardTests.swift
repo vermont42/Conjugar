@@ -3,7 +3,8 @@
 //  ConjugarTests
 //
 //  The review card above the verb list: its choice once per opening, Suppress Review Card, the
-//  reveal and the snooze it records, and the signals it sends once each.
+//  reveal and the dismissal it records, and the signals it sends once each.
+//  `LookupAndRevealTests` covers how far a reveal moves an item and what a dismissal leaves due.
 //  Copyright © 2026 Josh Adams. All rights reserved.
 //
 
@@ -13,30 +14,32 @@ import Testing
 
 @MainActor
 struct VerbBrowseReviewCardTests {
+  private static let calendar: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    return calendar
+  }()
+
+  /// The card's clock: noon on a fixed day, so that no test depends on the run's own date.
+  private static let now = calendar.date(from: DateComponents(year: 2026, month: 3, day: 20, hour: 12)) ?? .distantPast
+
   private let analytics = AnalyticsSpy()
-  private let practice = PracticeStore(getterSetter: GetterSetterFake())
+  private let practice = PracticeStore(getterSetter: GetterSetterFake(), calendar: Self.calendar)
   private let settings = Settings(getterSetter: GetterSetterFake())
-  private let reports = ReportCounter()
 
-  /// Counts the achievement reports.
-  private final class ReportCounter {
-    var count = 0
-  }
-
-  private func daysAgo(_ days: Double) -> Date {
-    Date.now.addingTimeInterval(-days * 86_400)
+  private func daysAgo(_ days: Int) -> Date {
+    Self.calendar.date(byAdding: .day, value: -days, to: Self.now) ?? .distantPast
   }
 
   /// tener is longest overdue, then ir.
   private func makeCard() -> VerbBrowseReviewCard {
-    practice.recordLookup("tener", source: .search, at: daysAgo(10))
-    practice.recordLookup("ir", source: .search, at: daysAgo(5))
-    let reports = reports
+    practice.recordLookup("tener", restarts: true, at: daysAgo(10))
+    practice.recordLookup("ir", restarts: true, at: daysAgo(5))
     return VerbBrowseReviewCard(
       practice: practice,
       settings: settings,
       analytics: analytics,
-      reportAchievements: { reports.count += 1 }
+      now: { Self.now }
     )
   }
 
@@ -55,7 +58,7 @@ struct VerbBrowseReviewCardTests {
     let model = makeCard()
     model.listAppeared()
     model.reveal()
-    #expect(practice.cardOffer()?.entry.infinitive == "ir")
+    #expect(practice.cardOffer(at: Self.now)?.entry.infinitive == "ir")
 
     model.listAppeared()
     #expect(model.card?.offer.entry.infinitive == "tener")
@@ -105,7 +108,6 @@ struct VerbBrowseReviewCardTests {
 
     #expect(practice.record == afterOne)
     #expect(count(.tapRevealReviewCard) == 1)
-    #expect(reports.count == 1)
   }
 
   @Test func theCardSignalsItsViewOnceHoweverOftenItIsDrawn() {
@@ -121,13 +123,15 @@ struct VerbBrowseReviewCardTests {
     #expect(count(.viewReviewCard) == 2, "A new opening's card is a new card.")
   }
 
-  @Test func aDismissalBeforeTheRevealSnoozes() {
+  @Test func aDismissalBeforeTheRevealHidesTheCardAndMovesNothing() {
     let model = makeCard()
     model.listAppeared()
+    let before = practice.record
     model.dismiss()
 
     #expect(model.card == nil)
-    #expect(practice.cardOffer()?.entry.infinitive == "ir", "tener's key conjugations wait until tomorrow.")
+    #expect(practice.record == before, "tener's key conjugations stay due.")
+    #expect(practice.cardOffer(at: Self.now) == nil, "No other verb's card replaces it that day.")
     #expect(count(.tapRevealReviewCard) == 0)
   }
 
@@ -140,6 +144,7 @@ struct VerbBrowseReviewCardTests {
 
     #expect(model.card == nil)
     #expect(practice.record == revealed)
+    #expect(practice.cardOffer(at: Self.now)?.entry.infinitive == "ir", "A dismissal after the reveal hides nothing.")
   }
 
   @Test func theRevealedCardOpensItsVerbFromTheCard() {

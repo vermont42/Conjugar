@@ -9,9 +9,10 @@ import Foundation
 import Observation
 
 /// The review card above the verb list: which verb it offers, chosen once per opening of the app,
-/// and what the learner has done with it. It records the reveal and the snooze in the practice
-/// record and sends the card's two signals. `ReviewCardHost` draws it, and `VerbBrowseView` tells
-/// it when the app opens, goes to the background, and returns.
+/// and what the learner has done with it. It records the reveal and the dismissal in the practice
+/// store and sends the card's two signals. `ReviewCardHost` draws it, and `VerbBrowseView` tells
+/// it when the app opens, goes to the background, and returns. `now` is its clock, which a test
+/// sets.
 @Observable
 final class VerbBrowseReviewCard {
   /// The card on screen.
@@ -28,18 +29,18 @@ final class VerbBrowseReviewCard {
   @ObservationIgnored private let practice: PracticeStore
   @ObservationIgnored private let settings: Settings
   @ObservationIgnored private let analytics: Analytics
-  @ObservationIgnored private let reportAchievements: () -> Void
+  @ObservationIgnored private let now: () -> Date
 
   init(
     practice: PracticeStore = Current.practice,
     settings: Settings = Current.settings,
     analytics: Analytics = Current.analytics,
-    reportAchievements: @escaping () -> Void = { Current.reportAchievements() }
+    now: @escaping () -> Date = { .now }
   ) {
     self.practice = practice
     self.settings = settings
     self.analytics = analytics
-    self.reportAchievements = reportAchievements
+    self.now = now
   }
 
   /// The card to draw, which Suppress Review Card hides at once.
@@ -85,7 +86,7 @@ final class VerbBrowseReviewCard {
       card = nil
       return
     }
-    card = practice.cardOffer().map { Card(offer: $0) }
+    card = practice.cardOffer(at: now()).map { Card(offer: $0) }
   }
 
   // MARK: - What the learner does
@@ -99,13 +100,13 @@ final class VerbBrowseReviewCard {
     analytics.signal(name: .viewReviewCard)
   }
 
-  /// A reveal moves the verb's due key conjugations up a box, which can earn an achievement.
+  /// A reveal moves the verb's due key conjugations to the second box at most. That is below
+  /// mastery, so a reveal earns no achievement and reports none.
   func reveal() {
     guard let card, !card.isRevealed else {
       return
     }
-    practice.recordReview(card.offer)
-    reportAchievements()
+    practice.recordReview(card.offer, at: now())
     analytics.signal(name: .tapRevealReviewCard)
     self.card?.isRevealed = true
   }
@@ -115,14 +116,15 @@ final class VerbBrowseReviewCard {
     card.map { VerbDestination(infinitive: $0.offer.entry.infinitive, source: .reviewCard) }
   }
 
-  /// A card dismissed before its conjugations were seen was no review, so its due key
-  /// conjugations return tomorrow in the same box.
+  /// A card dismissed before its conjugations were seen was no review: its key conjugations stay
+  /// due for Review and the daily session, and no card returns that day. A dismissal after the
+  /// reveal only closes the card.
   func dismiss() {
     guard let card else {
       return
     }
     if !card.isRevealed {
-      practice.snooze(card.offer)
+      practice.dismissCard(at: now())
     }
     self.card = nil
   }

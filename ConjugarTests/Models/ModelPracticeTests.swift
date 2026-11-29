@@ -134,7 +134,7 @@ struct ModelPracticeTests {
       record.recordAnswer(item, .right, at: now)
     }
     record.recordAnswer(pensar.items[4], .wrong, at: now)
-    record.recordLookup([pensar.items[5]], at: now)
+    record.recordLookup([pensar.items[5]], at: now, restarts: true)
     #expect(!pensar.isKnown(in: record))
 
     record.recordAnswer(pensar.items[6], .right, at: now)

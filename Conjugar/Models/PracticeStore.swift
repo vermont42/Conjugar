@@ -29,14 +29,17 @@ final class PracticeStore {
   /// Practice keeps them, since each is a day's result rather than part of the record, and
   /// forgetting one would let its challenge be taken again.
   private(set) var challengeResults: [DailyChallengeResult] = []
+  /// When the review card was last dismissed before its reveal, which hides the card for the rest
+  /// of that day and leaves its items due. Kept apart from the record, whose due dates Review and
+  /// the daily session read.
+  private var cardDismissal: Date?
   @ObservationIgnored private let getterSetter: GetterSetter
   @ObservationIgnored private let calendar: Calendar
 
   /// The verb the review card offers, and what to say about it.
   struct CardOffer: Equatable {
     let entry: VerbMapEntry
-    /// The verb's key conjugations that are due, in the card's order, which a reveal moves up and
-    /// a dismissal snoozes.
+    /// The verb's key conjugations that are due, in the card's order, which a reveal moves up.
     let items: [PracticeItem]
     /// Whole days since a key conjugation of the verb was last looked up or answered.
     let daysSinceActivity: Int?
@@ -71,10 +74,14 @@ final class PracticeStore {
     challengeResults = getterSetter.get(key: DailyChallengeResult.storageKey)
       .flatMap { $0.data(using: .utf8) }
       .flatMap { try? JSONDecoder().decode([DailyChallengeResult].self, from: $0) } ?? []
+    cardDismissal = getterSetter.get(key: Self.cardDismissalKey)
+      .flatMap { Double($0) }
+      .map { Date(timeIntervalSinceReferenceDate: $0) }
   }
 
   static let speedRoundBestKey = "speedRoundBest"
   static let levelBestsKey = "levelBests"
+  static let cardDismissalKey = "reviewCardDismissal"
 
   var isEmpty: Bool {
     record.isEmpty && lastResult == nil && speedRoundBest == nil && levelBests.isEmpty && dailyStreak.isEmpty
@@ -167,14 +174,15 @@ final class PracticeStore {
     record.missedCell(of: item)
   }
 
-  /// A verb page was opened. An open from the review card does not reschedule, since the learner
-  /// has just reviewed the verb.
-  func recordLookup(_ infinitive: String, source: AnalyticsSource, at date: Date = .now) {
+  /// A verb page was opened. `restarts` sends the verb's key conjugations back to the first box,
+  /// which only a search does (`VerbDestination.restartsPractice`). Otherwise only those not yet
+  /// in the record enter it.
+  func recordLookup(_ infinitive: String, restarts: Bool, at date: Date = .now) {
     let items = PracticeItem.keyConjugations(of: infinitive)
     guard !items.isEmpty else {
       return
     }
-    record.recordLookup(items, at: date, reschedules: source != .reviewCard, calendar: calendar)
+    record.recordLookup(items, at: date, restarts: restarts, calendar: calendar)
     save()
   }
 
@@ -195,8 +203,11 @@ final class PracticeStore {
   }
 
   /// The irregular verb whose key conjugation is longest overdue, with each of its due key
-  /// conjugations, since the card shows all four.
+  /// conjugations, since the card shows all four. Nil on a day the card was dismissed.
   func cardOffer(at date: Date = .now) -> CardOffer? {
+    if let cardDismissal, calendar.isDate(cardDismissal, inSameDayAs: date) {
+      return nil
+    }
     let due = record.dueItems(at: date)
     guard let infinitive = due.lazy.compactMap(\.infinitive).first(where: PracticeItem.isReviewable),
           let entry = VerbMap.shared.entry(for: infinitive) else {
@@ -222,9 +233,11 @@ final class PracticeStore {
     save()
   }
 
-  func snooze(_ offer: CardOffer, at date: Date = .now) {
-    record.snooze(offer.items, at: date, calendar: calendar)
-    save()
+  /// The review card was dismissed before its reveal. That is no review, so the items stay due
+  /// for Review and the daily session, and the card offers nothing more that day.
+  func dismissCard(at date: Date = .now) {
+    cardDismissal = date
+    getterSetter.set(key: Self.cardDismissalKey, value: "\(date.timeIntervalSinceReferenceDate)")
   }
 
   /// Settings' Reset Practice, which forgets the last quiz's results, the Speed Round's best, the

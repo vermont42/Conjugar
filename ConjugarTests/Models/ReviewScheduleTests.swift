@@ -50,13 +50,20 @@ struct ReviewScheduleTests {
     #expect(schedule.box == ReviewSchedule.intervals.count - 1)
   }
 
-  @Test func aSnoozeKeepsTheBoxAndWaitsADay() {
-    let schedule = ReviewSchedule.start(at: date(1), calendar: calendar).reviewed(at: date(2), calendar: calendar)
+  @Test func aRevealRaisesNoFurtherThanTheSecondBox() {
+    let first = ReviewSchedule.start(at: date(1), calendar: calendar)
+    #expect(first.revealed(at: date(2), calendar: calendar) == ReviewSchedule(box: 1, due: startOf(5)))
 
-    let snoozed = schedule.snoozed(at: date(5, hour: 8), calendar: calendar)
+    // Already in the second box: rescheduled there, three days on, rather than raised.
+    let second = ReviewSchedule(box: 1, due: startOf(5))
+    #expect(second.revealed(at: date(5), calendar: calendar) == ReviewSchedule(box: 1, due: startOf(8)))
 
-    #expect(snoozed.box == schedule.box)
-    #expect(snoozed.due == startOf(6))
+    // Above it, as a typed answer can put it: rescheduled at its own box's fourteen days.
+    let fourth = ReviewSchedule(box: 3, due: startOf(5))
+    #expect(fourth.revealed(at: date(5), calendar: calendar) == ReviewSchedule(box: 3, due: startOf(19)))
+
+    // A box beyond the ladder, from a record written by hand, is clamped rather than trapping.
+    #expect(ReviewSchedule(box: 9, due: startOf(5)).revealed(at: date(5), calendar: calendar).box == ReviewSchedule.intervals.count - 1)
   }
 
   @Test func aNewItemIsDueAtOnceInTheFirstBox() {

@@ -81,32 +81,27 @@ struct PracticeRecordTests {
     #expect(record.nextDue(after: date(9)) == startOf(12))
   }
 
-  @Test func aLookupStartsItsItemsOverUnlessItCameFromTheCard() {
+  @Test func aLookupStartsItsItemsOverOnlyWhenItRestarts() {
     var record = PracticeRecord()
     let items = [key("ir", .yoPresente), key("ir", .yoPretérito)]
-    record.recordLookup(items, at: date(1), calendar: calendar)
+    record.recordLookup(items, at: date(1), restarts: true, calendar: calendar)
     record.recordReview(items, at: date(2), calendar: calendar)
     #expect(record.entry(for: items[0])?.schedule == ReviewSchedule(box: 1, due: startOf(5)))
 
-    record.recordLookup(items, at: date(3), reschedules: false, calendar: calendar)
+    record.recordLookup(items, at: date(3), restarts: false, calendar: calendar)
     #expect(record.entry(for: items[0])?.schedule.box == 1)
     #expect(record.entry(for: items[0])?.lastLookedUp == date(3))
 
-    record.recordLookup(items, at: date(3), calendar: calendar)
+    record.recordLookup(items, at: date(3), restarts: true, calendar: calendar)
     #expect(record.entry(for: items[0])?.schedule == ReviewSchedule(box: 0, due: startOf(4)))
   }
 
-  @Test func theCardsRevealRaisesOnlyDueItemsAndADismissalSnoozesThem() {
+  @Test func theCardsRevealRaisesOnlyDueItems() {
     var record = PracticeRecord()
     let due = key("tener", .yoPresente)
     let notDue = key("tener", .yoFuturo)
-    record.recordLookup([due], at: date(1), calendar: calendar)
+    record.recordLookup([due], at: date(1), restarts: true, calendar: calendar)
     record.recordAnswer(notDue, .right, at: date(2), calendar: calendar)
-
-    var snoozed = record
-    snoozed.snooze([due, notDue], at: date(3), calendar: calendar)
-    #expect(snoozed.entry(for: due)?.schedule == ReviewSchedule(box: 0, due: startOf(4)))
-    #expect(snoozed.entry(for: notDue) == record.entry(for: notDue))
 
     record.recordReview([due, notDue], at: date(3), calendar: calendar)
     #expect(record.entry(for: due)?.schedule == ReviewSchedule(box: 1, due: startOf(6)))
@@ -116,7 +111,7 @@ struct PracticeRecordTests {
   @Test func theRecordSurvivesItsJSONAndToleratesAnEntryWithOnlyItsSchedule() throws {
     var record = PracticeRecord()
     record.recordAnswer(imperfecto, .wrong, at: date(1), calendar: calendar)
-    record.recordLookup([key("ir", .yoPresente)], at: date(2), calendar: calendar)
+    record.recordLookup([key("ir", .yoPresente)], at: date(2), restarts: true, calendar: calendar)
     let json = try #require(record.json)
     #expect(PracticeRecord(json: json) == record)
 
@@ -137,8 +132,8 @@ struct PracticeRecordTests {
 
     store.recordAnswer(to: QuizQuestion("tener", .presenteDeSubjuntivo, .firstPlural), .wrong, at: date(1))
     store.recordAnswer(to: QuizQuestion("tener", .imperfectoDeIndicativo, .firstSingular), .right, at: date(1))
-    store.recordLookup("hablar", source: .search, at: date(1))
-    store.recordLookup("pensar", source: .search, at: date(1))
+    store.recordLookup("hablar", restarts: true, at: date(1))
+    store.recordLookup("pensar", restarts: true, at: date(1))
 
     #expect(Set(store.record.entries.keys) == [
       "key:tener:yo_presente",
@@ -149,8 +144,8 @@ struct PracticeRecordTests {
 
   @Test func theCardOffersTheVerbLongestOverdueWithItsDueKeyConjugations() throws {
     let store = PracticeStore(getterSetter: GetterSetterFake(), calendar: calendar)
-    store.recordLookup("tener", source: .search, at: daysAgo(10))
-    store.recordLookup("ir", source: .search, at: daysAgo(5))
+    store.recordLookup("tener", restarts: true, at: daysAgo(10))
+    store.recordLookup("ir", restarts: true, at: daysAgo(5))
     store.recordAnswer(to: QuizQuestion("hablar", .imperfectoDeIndicativo, .firstSingular), .wrong, at: daysAgo(20))
 
     let offer = try #require(store.cardOffer(at: now))
@@ -165,7 +160,7 @@ struct PracticeRecordTests {
 
   @Test func theCardSaysPracticedWhenAnAnswerCameAfterTheLookup() throws {
     let store = PracticeStore(getterSetter: GetterSetterFake(), calendar: calendar)
-    store.recordLookup("tener", source: .search, at: daysAgo(10))
+    store.recordLookup("tener", restarts: true, at: daysAgo(10))
     store.recordAnswer(to: QuizQuestion("tener", .futuroDeIndicativo, .firstSingular), .wrong, at: daysAgo(4))
 
     let offer = try #require(store.cardOffer(at: now))
@@ -173,14 +168,14 @@ struct PracticeRecordTests {
     #expect(offer.daysSinceActivity == 4)
     #expect(offer.items.contains(key("tener", .yoFuturo)))
 
-    store.snooze(offer, at: now)
+    store.dismissCard(at: now)
     #expect(store.cardOffer(at: now) == nil)
   }
 
   @Test func aRegularVerbsPatternsAreNeverOnTheCard() {
     let store = PracticeStore(getterSetter: GetterSetterFake(), calendar: calendar)
     store.recordAnswer(to: QuizQuestion("hablar", .presenteDeIndicativo, .firstSingular), .wrong, at: daysAgo(10))
-    store.recordLookup("hablar", source: .search, at: daysAgo(10))
+    store.recordLookup("hablar", restarts: true, at: daysAgo(10))
 
     #expect(!store.isEmpty)
     #expect(store.cardOffer(at: now) == nil)
@@ -189,7 +184,7 @@ struct PracticeRecordTests {
   @Test func theRecordSurvivesARelaunch() {
     let getterSetter = GetterSetterFake()
     let store = PracticeStore(getterSetter: getterSetter, calendar: calendar)
-    store.recordLookup("tener", source: .search, at: daysAgo(3))
+    store.recordLookup("tener", restarts: true, at: daysAgo(3))
     store.recordAnswer(to: QuizQuestion("comer", .imperfectoDeIndicativo, .firstSingular), .wrong, at: now)
 
     let reloaded = PracticeStore(getterSetter: getterSetter, calendar: calendar)
