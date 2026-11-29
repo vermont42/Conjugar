@@ -79,10 +79,14 @@ struct ModelPracticeTests {
   }
 
   @Test func everyAskableModelOffersPracticeAndTheRestNone() {
-    #expect(ModelPracticeGroup.all.count == 94)
-    #expect(ModelPracticeGroup.practicedAloneByUse.count == 65)
-    for classNumber in ["1", "2", "3", "3-5", "2-5", "3-6", "2-4", "3-14"] {
+    #expect(ModelPracticeGroup.all.count == 98)
+    #expect(ModelPracticeGroup.practicedAloneByUse.count == 68)
+    for classNumber in ["1", "2", "3", "3-14"] {
       #expect(ModelPracticeGroup.group(classNumber) == nil, "\(classNumber)")
+    }
+    // An ending's i lost after ll or ñ shows in the pretérito's third person (bulló, tañó, gruñó).
+    for classNumber in ["3-5", "2-5", "3-6", "2-4"] {
+      #expect(ModelPracticeGroup.group(classNumber)?.items.allSatisfy { $0.key.hasSuffix(":yo_preterito") } == true, "\(classNumber)")
     }
     // Spelling changes, accent shifts, and irregular participles show in the key conjugations.
     for classNumber in ["1-1", "1-2", "2-2", "1-15", "1-14", "3-9", "3-11"] {
@@ -111,6 +115,9 @@ struct ModelPracticeTests {
     #expect(!tener.items.contains(.keyConjugation(infinitive: "tener", key: .participio)))
     let pensar = try #require(ModelPracticeGroup.group("4A"))
     #expect(pensar.items == pensar.verbs.map { .keyConjugation(infinitive: $0, key: .yoPresente) })
+    // pedí is regular, but pidió, which Verb Essentials asks in its place, is not.
+    let pedir = try #require(ModelPracticeGroup.group("6B"))
+    #expect(pedir.items == pedir.verbs.flatMap { [.keyConjugation(infinitive: $0, key: .yoPresente), .keyConjugation(infinitive: $0, key: .yoPretérito)] })
   }
 
   // Known
@@ -148,7 +155,43 @@ struct ModelPracticeTests {
     var record = PracticeRecord()
     record.recordAnswer(ser.items[0], .right, at: now)
     #expect(ser.items.count == 2)
+    #expect(!ser.isKnown(in: record))
+    record.recordAnswer(ser.items[1], .right, at: now)
     #expect(ser.isKnown(in: record))
+  }
+
+  /// An -ir stem changer's model is known only once its pretérito is, which is what sets it apart
+  /// from pensar's: dormir's model by durmió, and pedir's by half of its verbs' pidió.
+  @Test func anIrStemChangersModelIsNotKnownUntilItsPreteritoIs() throws {
+    let dormir = try #require(ModelPracticeGroup.group("6C"))
+    var record = PracticeRecord()
+    record.recordAnswer(.keyConjugation(infinitive: "dormir", key: .yoPresente), .right, at: now)
+    #expect(!dormir.isKnown(in: record))
+    record.recordAnswer(.keyConjugation(infinitive: "dormir", key: .yoPretérito), .right, at: now)
+    #expect(dormir.isKnown(in: record))
+
+    let pedir = try #require(ModelPracticeGroup.group("6B"))
+    record = PracticeRecord()
+    for verb in pedir.verbs {
+      record.recordAnswer(.keyConjugation(infinitive: verb, key: .yoPresente), .right, at: now)
+    }
+    #expect(!pedir.isKnown(in: record))
+    for verb in pedir.verbs.prefix(pedir.verbs.count / 2) {
+      record.recordAnswer(.keyConjugation(infinitive: verb, key: .yoPretérito), .right, at: now)
+    }
+    #expect(pedir.isKnown(in: record))
+  }
+
+  /// A round of five of pedir's verbs answered right makes the model known, as it does any model
+  /// of ten.
+  @Test func aRoundOfFiveAnsweredRightMakesAnIrStemChangersModelKnown() throws {
+    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let quiz = makeQuiz(practice: practice)
+    #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "6B", mode: .alone))))
+    while quiz.quizState == .inProgress {
+      answerRight(quiz)
+    }
+    #expect(try #require(ModelPracticeGroup.group("6B")).isKnown(in: practice.record))
   }
 
   @Test func aModelsMixPartnersAreTheOtherKnownModelsTheMostUsedFirst() throws {

@@ -7,10 +7,14 @@
 
 import SwiftUI
 
-/// A Name the Form question's prompt, the form to name, its irregular letters in red. The verb and
+/// A Name the Form question's prompt, the form to name. The verb and
 /// its gloss are what the question asks for, so neither is shown.
 struct RecognitionPromptView: View {
   let prompt: String
+  /// Whether the prompt shows the verb page's red letters. Not while the learner answers, since
+  /// they say that the form is irregular and where, which a reader of Spanish never sees, but once
+  /// the answer is checked, as the correction and the results show it.
+  let showsIrregularity: Bool
 
   var body: some View {
     VStack(spacing: 4) {
@@ -19,7 +23,7 @@ struct RecognitionPromptView: View {
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
 
-      ConjugationText(form: prompt)
+      ConjugationText(form: showsIrregularity ? prompt : ConjugationText.plain(prompt))
         .font(.largeTitle.bold())
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

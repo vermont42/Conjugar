@@ -233,10 +233,11 @@ nonisolated struct ChoicePrompt: Equatable, Sendable {
     QuizQuestion.sentence(question.rightSentence, secondSingular: secondSingular)?.choosing(self)
   }
 
-  /// The form of the option at `index`, as the results show it.
-  func form(at index: Int) -> String? {
+  /// The sentence of the option at `index`, its form written in, as the results show both the
+  /// chosen and the right one, since a choice's answer is a sentence and not a form typed.
+  func sentence(at index: Int) -> String? {
     let options = options
-    return options.indices.contains(index) ? options[index].form : nil
+    return options.indices.contains(index) ? options[index].sentence : nil
   }
 
   private func option(_ sentence: GapSentence, isRight: Bool) -> Option? {

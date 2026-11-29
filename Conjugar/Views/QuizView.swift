@@ -40,6 +40,8 @@ struct QuizView: View {
   /// Between the keyboard's did-show and will-hide, when the letter keys sit over it. Before that,
   /// the keyboard toolbar lays them out at the top of the screen, which no padding should follow.
   @State private var isKeyboardShown = false
+  /// Whether the sheet's quiz found nothing to ask, which the sheet then says.
+  @State private var sheetHasNothingToAsk = false
   @AccessibilityFocusState private var correctionHasAccessibilityFocus: Bool
   @AccessibilityFocusState private var choiceReasonHasAccessibilityFocus: Bool
   /// Pages opened from a held correction, pushed over the quiz, which waits beneath them.
@@ -63,6 +65,9 @@ struct QuizView: View {
             startScreen
           } else if quiz.quizState == .finished {
             ResultsView(quiz: quiz, onTenMore: continueSession, onAnotherRound: anotherRound)
+          } else if sheetHasNothingToAsk {
+            ContentUnavailableView(L.CustomQuiz.nothingToAsk, systemImage: "questionmark.square.dashed")
+              .accessibilityIdentifier("quiz_sheet_nothing_to_ask")
           } else {
             // Something must be on screen for `onAppear` to start the sheet's quiz.
             Color.clear
@@ -119,7 +124,7 @@ struct QuizView: View {
       .onAppear {
         if let sheetScope {
           if quiz.quizState == .notStarted {
-            startQuiz(scope: sheetScope)
+            sheetHasNothingToAsk = !startQuiz(scope: sheetScope)
           }
           return
         }
@@ -254,7 +259,7 @@ struct QuizView: View {
     case .myVerbs:
       return !myVerbs.isEmpty
     case .custom:
-      return !customQuiz.isEmpty && !customQuizLacksMyVerbs
+      return !customQuiz.isEmpty && !customQuizLacksMyVerbs && quiz.hasQuestion(in: chosenScope)
     }
   }
 
@@ -580,7 +585,10 @@ struct QuizView: View {
       if customQuiz.isEmpty {
         return L.CustomQuiz.emptyDescription
       }
-      return customQuizLacksMyVerbs ? L.Quiz.myVerbsEmpty : L.CustomQuiz.description
+      if customQuizLacksMyVerbs {
+        return L.Quiz.myVerbsEmpty
+      }
+      return quiz.hasQuestion(in: chosenScope) ? L.CustomQuiz.description : L.CustomQuiz.nothingToAsk
     }
   }
 
@@ -1033,7 +1041,7 @@ struct QuizView: View {
     } else {
       VStack(alignment: .leading, spacing: 4) {
         if let essentialsRows, let currentRowIndex {
-          VerbEssentialsRowLabel(key: essentialsRows[currentRowIndex].key)
+          VerbEssentialsRowLabel(tense: essentialsRows[currentRowIndex].cell.tense)
             .accessibilityHidden(true)
         }
         if quiz.currentQuestion?.recognition != nil {
@@ -1042,7 +1050,7 @@ struct QuizView: View {
             .foregroundStyle(Color.customYellow)
             .accessibilityHidden(true)
         }
-        answerField(spokenPrefix: currentRowIndex.flatMap { essentialsRows?[$0].key.tense.displayName })
+        answerField(spokenPrefix: currentRowIndex.flatMap { essentialsRows?[$0].cell.tense.displayName })
         if let sentence = quiz.currentQuestion?.sentence {
           Text(sentence.en)
             .font(.callout)
@@ -1077,7 +1085,7 @@ struct QuizView: View {
       #endif
 
       if let recognition = quiz.currentQuestion?.recognition {
-        RecognitionPromptView(prompt: recognition.prompt)
+        RecognitionPromptView(prompt: recognition.prompt, showsIrregularity: quiz.isHeld)
       } else {
         Text(ReflexivePronoun.citationForm(of: quiz.verb))
           .font(.largeTitle.bold())
@@ -1347,10 +1355,12 @@ struct QuizView: View {
     .labelStyle(.titleAndIcon)
   }
 
-  private func startQuiz(scope: QuizScope) {
+  /// Returns false, starting nothing, when the scope has nothing to ask.
+  @discardableResult
+  private func startQuiz(scope: QuizScope) -> Bool {
     TryQuizTip().invalidate(reason: .actionPerformed)
     guard quiz.start(scope: scope) else {
-      return
+      return false
     }
     Current.soundPlayer.play(.gun, shouldDebounce: false)
     answer = ""
@@ -1372,6 +1382,7 @@ struct QuizView: View {
       parameters[ParameterKey.customChoice.rawValue] = custom.choiceParameter
     }
     Current.analytics.signal(name: .startQuiz, parameters: parameters)
+    return true
   }
 
   /// The Name the Form answer the screen holds, or nil until the infinitive, the tense, and,

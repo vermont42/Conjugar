@@ -154,9 +154,10 @@ Conjugar/
 │   ├── DailyStreak.swift       # The daily session's streak: finished sessions by calendar day, its status, and the repair of one missed day
 │   ├── DailyReminder.swift     # The Daily Reminder setting, DailyReminderPlan (14 days of worded reminders), and its rescheduling
 │   ├── VerbEssentials.swift    # Verb Essentials: QuizScope.verbEssentials, five irregular verbs of the band (one prefixed compound at most) asked their
-│   │                           #   key conjugations as one step each; Quiz.essentialsRows, currentStepRange, and reaskPlacement (a missed blank after the next verb)
-│   ├── ModelPractice.swift     # Verb Models: ModelPracticeGroup (a model's ten most frequent verbs with an irregular key conjugation, its items, known at half
-│   │                           #   past the first box), ModelPracticeSession (alone or mixed), QuizScope.modelPractice, and the draws (three own verbs and two of known models)
+│   │                           #   key conjugations as one step each (blanks: a key regular for the verb asks its tense's irregular cell, pedí as él pidió);
+│   │                           #   Quiz.essentialsRows, currentStepRange, and reaskPlacement (a missed blank after the next verb)
+│   ├── ModelPractice.swift     # Verb Models: ModelPracticeGroup (a model's ten most frequent verbs with an irregular blank, its stored items, known at half
+│   │                           #   of each key's past the first box), ModelPracticeSession (alone or mixed), QuizScope.modelPractice, and the draws (three own verbs and two of known models)
 │   ├── Recognition.swift       # Name the Form: QuizScope.recognition, RecognitionQuestion (a prompt, every cell of every verb that writes it, the level's
 │   │                           #   tenses and persons), grading by part (infinitive, tense, person) and the lines to check, RecognitionMood's chip groups
 │   ├── GapSentence.swift       # Complete the Sentence: QuizScope.sentences, GapSentence (its frame, with a command's "no" split out and
@@ -310,12 +311,12 @@ Conjugar/
     ├── QuizSheet.swift         # A quiz in a sheet with a Quiz of its own over a QuizScope: Test Me, a collection's Quiz, a model's practice, and a practice set's Start; holds links in AppRouter while up, and quits its quiz if it goes away mid-question
     ├── QuizView.swift          # The Quiz tab's start screen, the practice hub (scope symbol, All Verbs / My Verbs / Custom picker, the questions, minutes, and level-menu tiles or the custom summary, chips, Start, the From Your Practice rows for Review, My Mistakes, Mastery, and Last Quiz, the Exercises rows for Verb Essentials, Verb Models, Name the Form, Complete the Sentence, and Speed Round, the level's personal best under Start, small View Leaderboard and View Achievements buttons) and gameplay: prompt, framed answer field, a Verb Essentials verb's rows around the field, Name the Form's prompt, chips, and Check, a sentence's English and Draft pill, a choice in the field's place with its region pill, held correction, a re-ask's pill, score, the time while the quiz clock shows it, Ten More; pushes a correction's links; a sheet mode for QuizSheet
     ├── CustomQuizView.swift    # The Custom segment's editor of tenses and verbs, its Models list, and the summary card on the start screen and a practice set's sheet
-    ├── PracticeSetView.swift   # A shared practice set's sheet (Start, Keep as My Custom Quiz, "Practice Set Not Found") and its full-screen QR code
+    ├── PracticeSetView.swift   # A shared practice set's sheet (Start, disabled with a line for a set that asks nothing; Keep as My Custom Quiz; "Practice Set Not Found") and its full-screen QR code
     ├── QuizCorrectionView.swift # A wrong answer's held correction: the two answers with their differing letters marked (a Name the Form answer's wrong parts, and
     │                           #   every right reading; a sentence completed), links to the verb's and model's pages, Continue; isBeneathQuiz
     ├── ChoiceQuestionView.swift # A choice question's two sentences (the form in bold yellow, its tense beneath), and once chosen the marks,
     │                           #   the English, the reason, and Continue
-    ├── RecognitionChoicesView.swift # Name the Form's prompt (RecognitionPromptView) and its chips: the level's tenses under their moods, then the tense's persons
+    ├── RecognitionChoicesView.swift # Name the Form's prompt (RecognitionPromptView, its red letters only once checked) and its chips: the level's tenses under their moods, then the tense's persons
     ├── ReviewCardHost.swift    # The verb list's review card, if offered: VerbBrowseReviewCard drawn as a ReviewCardView, 560 points at most on iPad
     ├── ReviewCardView.swift    # The review card above the verb list: an irregular verb looked up days ago, its key conjugations hidden until tapped; one Button, the ✕ beside it
     ├── ResultsView.swift       # Quiz results for a given Quiz: the hero score numeral, the counts (re-asks among them), level/region/time pills (no level for a model's practice), Ten More (Five More Verbs, Another Round), a Speed Round's right answers, best, and Another Round, and each answer, with Example Use on each verb's first right row
@@ -328,7 +329,7 @@ Conjugar/
     ├── SpanishLetterKeyRow.swift  # á é í ó ú ü ñ keys with an insert closure; replaces the Verbs sort picker while search is focused
     ├── VerbCollectionView.swift  # A featured collection's page; VerbCollectionBar (progress, Quiz, Share; also on every model's page);
     │                           #   the Models tab's VerbCollectionRowLabel (a row, or a card on iPad) and CollectionProgressBar
-    ├── VerbEssentialsRowView.swift  # A Verb Essentials row other than the field's: its tense, yo, and the answered form with how it went, a given form, or a
+    ├── VerbEssentialsRowView.swift  # A Verb Essentials row other than the field's: its tense, its person (yo, or él for pidió), and the answered form with how it went, a given form, or a
     │                           #   dashed blank to come; VerbEssentialsRowLabel
     ├── ListHeading.swift       # The small-caps line that names or counts a list (the Verbs and Models tabs, My Verbs, a model's and a collection's page)
     ├── SortPicker.swift        # The segmented order picker over any PickerOption, with its animation and selection haptic
@@ -472,7 +473,7 @@ ConjugarTests/
 │   ├── DistinctQuestionsTests.swift    # No round of any scope repeats a question; a one-verb model's short round and no Ten More; Ten More's unasked
 │   │                                   #   questions first; the ranked round half irregular, choice included, with no due item; the same second attempt unspent
 │   ├── QuizScopeTests.swift            # The scoped quiz: My Verbs and Test Me draws, defective verbs, region and vos, ranking, and every scope the app starts pinned for ranking, sheet, and Live Activity
-│   ├── CustomQuizTests.swift           # The custom quiz: the stored form and its keys, the scope, never ranked, and sessions over chosen tenses, verbs, or both
+│   ├── CustomQuizTests.swift           # The custom quiz: the stored form and its keys, the scope, never ranked, a choice that asks nothing, and sessions over chosen tenses, verbs, or both
 │   ├── PracticeSetTests.swift          # Practice sets: the pinned link, every set's round trip, links that name nothing, My Verbs as a capped list, the level that travels, the scope and its session, the share text, the QR code read back; the quiz/set route (in AppRouterTests)
 │   ├── QuizGradingTests.swift          # Accepted answers (pronouns, spacing, each standard variant), the 2010 spelling, per-tense person rotation
 │   ├── QuizCorrectionTests.swift       # The held correction's state machine: hold, clock, Continue, the last question
@@ -480,14 +481,15 @@ ConjugarTests/
 │   ├── AnswerSlipTests.swift           # Which near misses are slips, and which are another cell of the verb (hablo for habló, comio for comí)
 │   ├── NearMissTests.swift             # A slip counted on the blank's letters, a grave accent, a final period, dijieron, hablastes, oies, a reflexive-only command's pronoun, dice for di, a dropped accent outside the session's tenses, vayamos, and a leading que
 │   ├── VerbEssentialsTests.swift       # Verb Essentials: each blank's answers for -go, strong-pretérito, irregular-future, irregular-participle, and prefixed verbs,
-│   │                                   #   the draw (band, compound limit, asked verbs last), the rows, re-ask placement, each blank recorded, Five More Verbs
-│   ├── ModelPracticeTests.swift        # Verb Models: which models and verbs, items, known and unknown, mix partners, the mixed draw (three and two, one model at a time,
+│   │                                   #   a regular key's irregular cell (pidió, oyó), the draw (band, compound limit, asked verbs last), the rows, re-ask placement,
+│   │                                   #   each blank recorded, Five More Verbs
+│   ├── ModelPracticeTests.swift        # Verb Models: which models and verbs, items, known and unknown (key by key), mix partners, the mixed draw (three and two, one model at a time,
 │   │                                   #   a short side, asked verbs last), the scopes, and sessions (a round making a model known, Another Round, the last result)
 │   ├── RecognitionTests.swift          # Name the Form: the cells of fuera, hablamos, hable, sé, ve, compounds, commands, and a gerundio; grading by part; the lines;
 │   │                                   #   the correction's lines; the scope; and a round (no record, a second try, a re-ask, the last result, Ten More)
 │   ├── GapSentenceTests.swift          # Complete the Sentence: the machine check (every blank the engine's in tú and vos, no vosotros, no tú
 │   │                                   #   named, no tú form around the blank, asked at some level) and its breaking; the top 300's counts;
-│   │                                   #   frames, tokens, grading, -ra and -se; drafts; the draw; the scope; and rounds
+│   │                                   #   frames, tokens, grading, -ra and -se (only after que, si, or ojalá); drafts; the draw; the scope; and rounds
 │   ├── ChoiceQuestionTests.swift       # Choice questions: the machine check (both sentences the engine's in tú and vos, differing only in their
 │   │                                   #   braces, asked from their own level, a region only for today's events, each reason naming its tenses)
 │   │                                   #   and its breaking; regions, levels, drafts; the prompt; the draw; and rounds (one choice never first,
@@ -707,6 +709,7 @@ plans/                          # What Claude writes to get another session to d
 │                                          #   the letter keys covering the quiz's answer field. Three phases. Not started
 ├── voice_memo_bugs/                       # His six screenshots at half size, screenshot_1.jpg to screenshot_6.jpg
 ├── gap_sentences_batch_1.md               # The review sheet of the first 118 sentences (the 25 most frequent verbs), from gap_sentences.py
+├── gap_sentences_next_batch.md            # The next batch of sentences and choices: two drafts to approve, hiding a tense the context forces (D17), the thin pools
 ├── choice_questions_batch_1.md            # The review sheet of the first 45 choice questions (which tense a speaker would use), from choice_questions.py
 ├── pedagogy_variant_audit.md              # Which alternate Spanish forms the quiz accepts (rio/rió, frito, satisface,
 │                                          #   adecúo, vos hablés…), with RAE sources per row and Josh's rulings

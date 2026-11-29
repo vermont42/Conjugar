@@ -21,6 +21,28 @@ struct ModelPracticeGroup: Identifiable {
   /// The most frequent first. Only verbs whose default sense follows the model, since the
   /// exercise conjugates that sense, and only those with an irregular key conjugation.
   let verbs: [String]
+  /// The items the group's answers move: the key conjugation each verb's blanks record
+  /// (`VerbEssentials.blanks(for:allows:)`). pedir's pidió moves its yo pretérito, built on pedí,
+  /// as pido moves its yo presente. pensar's
+  /// pensé is regular and nothing irregular is built on it, so its answer moves the -ar pretérito's
+  /// pattern, which every regular verb shares and no model owns. Stored, since a model's verbs do
+  /// not change and `isKnown(in:)` reads them for every model on the hub.
+  let items: [PracticeItem]
+
+  init(classNumber: String, exemplar: String, verbs: [String]) {
+    self.classNumber = classNumber
+    self.exemplar = exemplar
+    self.verbs = verbs
+    items = verbs.flatMap { verb in
+      VerbEssentials.blanks(for: verb).compactMap { blank -> PracticeItem? in
+        let item = PracticeItem.exercised(by: verb, tense: blank.cell.tense, personNumber: blank.cell.personNumber)
+        guard case .keyConjugation? = item else {
+          return nil
+        }
+        return item
+      }
+    }
+  }
 
   var id: String {
     classNumber
@@ -32,36 +54,28 @@ struct ModelPracticeGroup: Identifiable {
     verbs.count > 1
   }
 
-  /// The items the group's answers move: each verb's irregular key conjugations, which are what
-  /// Verb Essentials records as key conjugations. pensar's pensé is regular, so its answer moves
-  /// the -ar pretérito's pattern, which every regular verb shares and no model owns.
-  var items: [PracticeItem] {
-    verbs.flatMap { verb in
-      KeyConjugation.allCases.compactMap { key -> PracticeItem? in
-        let item = PracticeItem.exercised(by: verb, tense: key.tense, personNumber: key.personNumber)
-        guard case .keyConjugation? = item else {
-          return nil
-        }
-        return item
-      }
-    }
-  }
-
-  /// A model is known once at least half of its items have moved past the first box. For a model
-  /// of ten verbs with one irregular key conjugation each, that is one round of five answered
-  /// right. A wrong answer sends an item back to the first box, so a model can stop being known.
+  /// A model is known once at least half of its items of each key conjugation have moved past the
+  /// first box. For a model of ten verbs, that is one round of five answered right. Counted key by
+  /// key, so that pedir's model is not known by its pido, pides, … alone, nor dormir's by its
+  /// duermo, without the pidió and durmió that set those models apart from pensar's. A wrong answer
+  /// sends an item back to the first box, so a model can stop being known.
   func isKnown(in record: PracticeRecord) -> Bool {
-    let items = items
     guard !items.isEmpty else {
       return false
     }
-    let climbed = items.filter(record.isPastFirstBox).count
-    return 2 * climbed >= items.count
+    let byKey = Dictionary(grouping: items) { item -> PracticeItem.Key? in
+      guard case let .keyConjugation(_, key) = item else {
+        return nil
+      }
+      return key
+    }
+    return byKey.values.allSatisfy { items in 2 * items.filter(record.isPastFirstBox).count >= items.count }
   }
 
   /// Every model with a verb the exercise can ask, in no particular order. The regular models
-  /// are not patterns to practice, and five models (bullir, tañer, abolir) have no irregular key
-  /// conjugation to ask.
+  /// are not patterns to practice, and a few models (abolir's) have no irregular cell to ask. Those
+  /// whose only change is an ending's i lost after ll or ñ (bullir, tañer) ask it in the pretérito
+  /// (bulló, tañó).
   static let all: [ModelPracticeGroup] = ModelInfo.all.compactMap { row in
     guard !VerbMapEntry.isRegularClass(row.classNumber) else {
       return nil

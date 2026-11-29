@@ -31,6 +31,31 @@ import Testing
     }
   }
 
+  /// abolir's model (agredir, abolir, transgredir, balbucir) has no presente de subjuntivo, so a
+  /// custom quiz of that tense over it asks nothing. The tab disables Start, the tab and a practice
+  /// set say why, and a start changes nothing.
+  @Test func aChoiceThatAsksNothingCannotBeStarted() throws {
+    let classNumber = try #require(ModelInfo.row(for: "abolir")?.classNumber)
+    let custom = CustomQuiz(tenses: [.presenteDeSubjuntivo], verbSet: .collection(.model(classNumber)))
+    let quiz = makeQuiz(level: .beginner)
+    let scope = QuizScope.custom(custom, myVerbs: [])
+    #expect(!quiz.hasQuestion(in: scope))
+    #expect(!quiz.start(scope: scope))
+    #expect(quiz.quizState == .notStarted)
+    #expect(quiz.questions.isEmpty)
+    #expect(!quiz.hasQuestion(in: PracticeSet(custom: custom, level: nil).scope(source: .sharedLink)))
+    #expect(!L.CustomQuiz.nothingToAsk.isEmpty)
+
+    // Its presente de indicativo asks abolimos, and another model's subjunctive asks its verbs.
+    let presente = QuizScope.custom(CustomQuiz(tenses: [.presenteDeIndicativo], verbSet: custom.verbSet), myVerbs: [])
+    #expect(quiz.hasQuestion(in: presente))
+    #expect(quiz.start(scope: presente))
+    let tener = QuizScope.custom(CustomQuiz(tenses: [.presenteDeSubjuntivo], verbSet: .collection(.model("31"))), myVerbs: [])
+    #expect(quiz.hasQuestion(in: tener))
+    // A choice whose verbs are a band's always asks something.
+    #expect(quiz.hasQuestion(in: .custom(CustomQuiz(tenses: [.presenteDeSubjuntivo]), myVerbs: [])))
+  }
+
   /// A choice is kept between launches in this form, so its keys never change.
   @Test func theStoredFormIsPinned() {
     let custom = CustomQuiz(tenses: [.pretérito, .presenteDeIndicativo], verbSet: .collection(.goVerbs))

@@ -92,10 +92,20 @@ struct PracticeSetView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
 
-        startButton
+        let hasQuestion = Current.quiz.hasQuestion(in: practiceSet.scope(source: request.source))
+        startButton(isEnabled: hasQuestion)
           // `PrimaryButtonStyle` fixes its own font, so a scale is the way to enlarge it.
           .scaleEffect(isLarge ? 1.4 : 1)
           .padding(.vertical, isLarge ? Layout.defaultSpacing : 0)
+
+        if !hasQuestion {
+          Text(L.CustomQuiz.nothingToAsk)
+            .font(isLarge ? .title3 : .subheadline)
+            .foregroundStyle(Color.customForeground)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("practice_set_nothing_to_ask")
+        }
 
         CustomQuizSummaryCard(
           custom: practiceSet.custom,
@@ -117,14 +127,17 @@ struct PracticeSetView: View {
     }
   }
 
+  /// Start, disabled and still for a set that asks nothing.
   @ViewBuilder
-  private var startButton: some View {
+  private func startButton(isEnabled: Bool) -> some View {
     let base = Button(L.Quiz.start) { isQuizzing = true }
       .buttonStyle(PrimaryButtonStyle())
-      .accessibilityHint(L.PracticeSet.startHint)
+      .disabled(!isEnabled)
+      .opacity(isEnabled ? 1 : 0.4)
+      .accessibilityHint(isEnabled ? L.PracticeSet.startHint : L.CustomQuiz.nothingToAsk)
       .accessibilityIdentifier("practice_set_start_button")
 
-    if reduceMotion {
+    if reduceMotion || !isEnabled {
       base
     } else {
       base.phaseAnimator([1.0, 1.1]) { content, scale in

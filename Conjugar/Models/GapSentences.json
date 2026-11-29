@@ -517,9 +517,9 @@
     "verb": "querer",
     "tense": "imperfectoDeSubjuntivo1",
     "person": "fs",
-    "es": "Buenas noches, {quisiera} una mesa para dos, por favor.",
-    "en": "Good evening, I'd like a table for two, please.",
-    "reviewed": true
+    "es": "Si {quisiera} salir esta noche, te llamaría, pero estoy muy cansado.",
+    "en": "If I wanted to go out tonight, I'd call you, but I'm very tired.",
+    "reviewed": false
   },
   {
     "id": "deber.presenteDeIndicativo.1",
@@ -5026,9 +5026,9 @@
     "verb": "pretender",
     "tense": "pluscuamperfectoDeIndicativo",
     "person": "fs",
-    "es": "Yo {había pretendido} llegar temprano, pero había mucho tráfico.",
-    "en": "I had intended to arrive early, but there was a lot of traffic.",
-    "reviewed": true
+    "es": "Le expliqué que yo nunca {había pretendido} ofenderla.",
+    "en": "I explained to her that I had never meant to offend her.",
+    "reviewed": false
   },
   {
     "id": "advertir.pretérito.1",

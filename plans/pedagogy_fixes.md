@@ -37,8 +37,8 @@ decisions a phase builds.
 | 3 | Done | 2026-11-28 | `87901d4` | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
 | 4 | Done | 2026-11-28 | `b7de87d` | L10, L11, L12, L13, and from G5 row 13 | D8, D9, D10 |
 | 5 | Done | 2026-11-28 | `5accf50` | L7, L8, L19 | D11, D12, D13 |
-| 6 | Awaiting Josh | 2026-11-28 | | L14, L15, and from S4 what a level asks | D14, D15 |
-| 7 | Not started | | | L9, L18, L21, C6 | D16, D17 |
+| 6 | Done | 2026-11-28 | `04909a4` | L14, L15, and from S4 what a level asks | D14, D15 |
+| 7 | Awaiting Josh | 2026-11-28 | | L9, L18, L21, C6 | D16, D17 |
 | 8 | Not started | | | L16, and from T2 the challenge's pins | D18 |
 | 9 | Not started | | | L17, L20, C3, C7, C8 | D19 |
 | 10 | Not started | | | P1, P2, P3, P4, P6 | D20, D21, D22 |
@@ -423,6 +423,15 @@ cell is regular for the verb and an irregular cell is built on the key, ask the 
 (él pidió), with the row naming the person, and count that item in the model's group. See
 [D16](#d16).
 
+**Fixed on `master` (2026-11-28, Phase 7).** `VerbEssentials.blanks(for:allows:)` asks, for a key
+whose own cell is regular, the irregular cell of the key's own tense, the third person singular
+first, in a person the settings allow: pidió, durmió, construyó, and oyó (not oíste, the first
+irregular cell in the table's order, which is only an accent). The search stays in the key's own
+tense, so buscar's busco is not traded for busque. `ModelPracticeGroup.items` counts that item and
+is stored, and a model is known at half of each key's items, so pedir's and dormir's are not known
+by their presente alone. The verbs whose only change is a lost i (bulló) now have something to
+ask, which brings four models into Verb Models.
+
 <a id="l10"></a>
 ### L10. The slip rule calls some grammatical errors typing slips (Run, Medium)
 
@@ -659,6 +668,11 @@ or anunciará), so it needs a flag or alternates per sentence.
 
 **Fix.** See [D17](#d17).
 
+**Recorded on `master` (2026-11-28, Phase 7), not built, as D17 says.**
+[`plans/gap_sentences_next_batch.md`](gap_sentences_next_batch.md) asks the next batch to flag the
+sentences whose context forces their tense, hide the tense there, move the English to after the
+answer, and read each flagged sentence for a second answer.
+
 <a id="l19"></a>
 ### L19. Advanced draws nearly half its verbs from beyond the 1,000 most frequent (Run, Low)
 
@@ -714,6 +728,16 @@ the 1,000.
   and at Elementary 199 of 299. A level and region have about fifteen choices. The next batch
   should lean there.
 - **Phase 18's note** says three choice items are second person. Four are.
+
+**Fixed on `master` (2026-11-28, Phase 7)**, but for the pools and Phase 18's count, which
+[`plans/gap_sentences_next_batch.md`](gap_sentences_next_batch.md) carries. querer's sentence is
+now a si clause, so either imperfect subjunctive is right in it, and a test requires que, si, or
+ojalá before every imperfect subjunctive's blank. pretender's pluperfect is now reported speech.
+Both are drafts until Josh approves them. The negative command's reason now says why: "A negative
+command, the imperativo negativo, is built on the subjunctive, never on the presente de
+indicativo." A choice's results row shows the chosen and the right sentence, and a sentence's row
+names its tense as the card did. **Name the Form's red letters:** Josh chose on 2026-11-28 that the
+prompt is plain while the learner answers and shows its red letters once the answer is checked.
 
 ## Correctness
 
@@ -861,6 +885,11 @@ opens on `Color.clear` and a Done button (`QuizView.swift:57-62`).
 
 **Fix.** Disable Start with a line that says why, decided by a cheap "has an askable cell" check,
 and show the same line in the sheet when a start fails.
+
+**Fixed on `master` (2026-11-28, Phase 7)** as suggested: `Quiz.hasQuestion(in:)` stops at the
+first question it finds; the Custom segment and a practice set disable Start and say "The quiz has
+nothing to ask of these verbs in these tenses." (El test no tiene nada que preguntar de estos
+verbos en estos tiempos.), and a sheet whose start fails says it too.
 
 <a id="c7"></a>
 ### C7. The reminder's reschedules can overtake one another (Suspected, Medium)
@@ -2935,6 +2964,88 @@ of the presente de subjuntivo over abolir's model cannot be started and says why
 presente de subjuntivo over abolir's model.
 
 **How it differed:**
+
+- **The cell is the third person of the key's own tense, not the first irregular cell built on
+  the key.** A probe showed the first irregular cell in the table's order is oíste for oír, leíste
+  for leer, and caíste for caer, an accent and not the y of oyó, leyó, and cayó. Searching every
+  cell built on the key also traded buscar's busco for busque, a presente de subjuntivo, and cost
+  about a hundred conjugations a verb. `VerbEssentials.blanks(for:allows:)` searches only the key's
+  own tense, él first, then the other persons the settings allow. For the -ir stem changers and
+  construir's model it is él either way. The participio and the futuro have nothing irregular in
+  their tense when yo is regular, so in practice only the pretérito changes.
+- **Known is counted key by key.** Counting pidió among half of all items, as D16 said, still let
+  dormir's model (two items) be known by duermo alone, which the phase's **Done when** forbids. A
+  model is now known at half of each key's items. A round of five of a model of ten still makes it
+  known. ser's model, two items of different keys, now needs both soy and fui, and
+  `ModelPracticeTests.aSingleVerbModelIsKnownThroughItsVerb` answers both.
+- **Beyond the phase: four more models.** `hasIrregularKeyConjugation` now asks whether a blank
+  asks an irregular cell, so the 13 verbs whose only change is an ending's i lost after ll or ñ
+  (bullir, tañer, gruñir, empeller) are asked bulló, tañó, and gruñó and join Verb Essentials'
+  Advanced pool. Verb Models has 98 models, 68 practiced alone (3-5 bullir, 2-5 tañer, and 3-6
+  bruñir are new), and empeller joins the single-verb models. The check tries the key
+  conjugations' own red letters first, so the pool's cost is unchanged for every other verb.
+- **`ModelPracticeGroup.items` is stored** (from S6), computed in an `init`. Building every group
+  took about 0.84 seconds in a debug build in the simulator, against about 0.68 for the old groups
+  without items, and the hub no longer recomputes each model's items on every `isKnown`.
+- **A row carries its cell.** `VerbEssentialsRow.cell` names the person (`pronoun`), the label's
+  tense, and a given row's form, which is the cell asked (él pidió), so a re-ask gives the row as it
+  was asked. `VerbEssentialsRowLabel` takes a tense, and `KeyConjugation.pronoun` is gone. Rows
+  match a step's questions by key (`PracticeItem.Key(tense:)`), not by tense alone.
+  `Quiz.sessionAllows(_:)` lost its `private`, since the rows and the draw pass it.
+- **A choice's results row** stores the chosen and right sentences in `proposedAnswers` and
+  `correctAnswers` (`ChoicePrompt.sentence(at:)` replaced `form(at:)`), and `ResultsView` shows
+  them as written, not lowercased, with no red letters, since a sentence's capital would read as an
+  irregular letter. A sentence's row, a choice's included, uses `sentenceDisplayName`.
+- **The two rewritten sentences are drafts** (`"reviewed": false`), since `GapSentence`'s rule is
+  that Claude drafts and Josh approves. A release build skips them until he does, which
+  `docs/release.md` step 13 now checks.
+  [`plans/gap_sentences_next_batch.md`](gap_sentences_next_batch.md) holds them, D17's (b), and
+  L21's pools and count, as the place the next batch will be planned.
+- **The reason line** became "A negative command, the %1$@, is built on the subjunctive, never on
+  the %2$@." (Un mandato negativo, el %1$@, se forma con el subjuntivo, nunca con el %2$@.), which
+  keeps the key and both names.
+- **C6.** `Quiz.hasQuestion(in:)` answers only for a custom quiz or a practice set over chosen
+  verbs; a choice whose verbs are a band's always has a question. The tab's line replaces the
+  Custom description, the practice set's sits under its disabled Start (which stops pulsing), and
+  `QuizView`'s sheet shows a `ContentUnavailableView` with the line where it showed `Color.clear`.
+  With Start disabled, that sheet is reachable only if the check and the draw disagree.
+- **Name the Form's red letters.** Asked of Josh as the phase said; he chose on 2026-11-28 that the
+  prompt is plain while the learner answers and red once checked (`RecognitionPromptView`'s
+  `showsIrregularity`, `quiz.isHeld`). A right answer advances at once, so its red letters show in
+  the results row.
+- **Tests.** New: `VerbEssentialsTests.aKeyRegularForTheVerbAsksTheIrregularCellOfItsTense` (pedir,
+  dormir, construir, sentir, oír, leer, bullir), `aKeyIrregularInItsOwnCellOrRegularThroughoutItsTenseAsksItsOwnCell`,
+  `anIrStemChangersPreteritoIsAskedAndRecordedAsTheVerbs` (pedir, dormir, construir: él, the row,
+  and `key:…:yo_preterito` past the first box), and `aReaskGivesARegularKeysRowAsItWasAsked`;
+  `ModelPracticeTests.anIrStemChangersModelIsNotKnownUntilItsPreteritoIs` and
+  `aRoundOfFiveAnsweredRightMakesAnIrStemChangersModelKnown`;
+  `CustomQuizTests.aChoiceThatAsksNothingCannotBeStarted`; and
+  `GapSentenceTests.everyImperfectSubjunctiveSentenceIsASubordinateClause` (quisiera and quisiese
+  both right). Changed: `aVerbWithoutAnIrregularKeyConjugationIsNeverDrawn` (abolir in bullir's
+  place), `aModelsItemsAreItsVerbsIrregularKeyConjugations` (pedir's twenty),
+  `aSingleVerbModelIsKnownThroughItsVerb`, `everyAskableModelOffersPracticeAndTheRestNone` (98 and
+  68, the lost-i models' items), and `ChoiceQuestionTests.aWrongChoiceHoldsAndIsNotAskedAgain` (the
+  sentences). Against the old rules put back inside the new code (blanks always the key's own cell,
+  known at half of all items, no `hasQuestion` check, a choice stored as a form, querer's old
+  sentence), 11 tests failed with 63 issues; the two that passed are guards that hold either way
+  (busco stays busco; a round of five makes pedir's model known).
+- **The run.** 1,600 Swift Testing tests in 101 suites and 11 XCTest tests passed, in about 226
+  seconds, in English. SwiftLint reports 0 violations in 366 files.
+- **In the simulator.** On "Conjugar iPhone 17", in English: a practice-set link of the presente de
+  subjuntivo over abolir's model showed Start disabled with the line; kept, the Custom segment
+  disabled Start and showed the line in place of its description. seguir's model alone asked "yo
+  sigo", then "él" for the pretérito, and "siguió" answered right showed "él siguió" with its red
+  i, while the hub's line stayed "sigo · seguí · seguiré · seguido". Name the Form's fixture showed
+  "fuera" all white; a wrong answer turned "fu" red. The choices fixture, choosing the first option
+  each time, showed rows such as "Your Answer: Yo leía un libro cuando sonaba el teléfono. Correct
+  Answer: Yo leía un libro cuando sonó el teléfono." On "Conjugar iPad Pro 11", in Spanish: the
+  abolir set's Comenzar disabled with "El test no tiene nada que preguntar de estos verbos en estos
+  tiempos.", and leer's model alone asked its pretérito as "él" (the round drew sobreseer). The iPad
+  was shut down.
+- **Left on the iPhone simulator:** its custom quiz is the abolir set, and seguir's, Name the Form's,
+  and the choices fixture's rounds were played or quit.
+- **Seen and left alone.** Verb Models' card still says a model is known "once you have answered
+  half of its practice right", which a round of five still makes true.
 
 ## Phase 8: The Daily Challenge
 

@@ -124,6 +124,12 @@ material for the release notes in `docs/release_notes.txt`.
     and the entry for `PracticeStore.swift` in `docs/project_structure.md`. A simulator that has
     launched since the practice record arrived already stores one, so the migration no longer runs
     there either, and deleting it changes nothing on Josh's simulators.
+13. **Leave no sentence a draft.** A release build asks only reviewed sentences and choices
+    (`GapSentences.includesDrafts`), so a draft left in `GapSentences.json` or
+    `ChoiceQuestions.json` silently drops out of the release. `python3 scripts/gap_sentences.py
+    status` counts the sentences' drafts, and a choice's is its `"reviewed": false`; review the
+    sentences' with `python3 scripts/gap_sentences.py review` and approve or rewrite each. [`plans/gap_sentences_next_batch.md`](../plans/gap_sentences_next_batch.md)
+    names the two that were drafted on 2026-11-28.
 
 ## On Release Day
 

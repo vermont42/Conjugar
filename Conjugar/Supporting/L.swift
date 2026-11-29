@@ -770,6 +770,10 @@ nonisolated enum L {
       String(localized: "CustomQuiz.emptyDescription")
     }
 
+    static var nothingToAsk: String {
+      String(localized: "CustomQuiz.nothingToAsk")
+    }
+
     static var choose: String {
       String(localized: "CustomQuiz.choose")
     }

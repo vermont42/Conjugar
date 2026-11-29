@@ -38,6 +38,8 @@ class Quiz {
   private(set) var roundCount = 0
   private(set) var lastRegion: Region = .spain
   private(set) var lastLevel: QuizLevel = .initial
+  /// What each answer gave and what was right, as the results show them: a typed form, Name the
+  /// Form's summary and prompt, or a choice's chosen and right sentences.
   private(set) var proposedAnswers: [String] = []
   private(set) var correctAnswers: [String] = []
   /// Each answered question's grade, as `process(proposedAnswer:)` gave it. The results screen
@@ -433,7 +435,7 @@ class Quiz {
     }
     if let session = scope.modelPractice {
       let verbs = ModelPractice.verbs(for: session, record: practice.record, asked: Set(prior.map(\.verb)), using: &generator)
-      return VerbEssentials.steps(for: verbs, after: prior)
+      return VerbEssentials.steps(for: verbs, after: prior, allows: sessionAllows)
     }
     if scope.isVerbEssentials {
       let verbs = VerbEssentials.verbs(
@@ -443,7 +445,7 @@ class Quiz {
         limitsCompounds: scope.verbs == nil,
         using: &generator
       )
-      return VerbEssentials.steps(for: verbs, after: prior)
+      return VerbEssentials.steps(for: verbs, after: prior, allows: sessionAllows)
     }
     if let session = scope.recordSession {
       return QuizDraw.sessionQuestions(
@@ -672,6 +674,23 @@ class Quiz {
     return round
   }
 
+  /// Whether a custom quiz or a practice set would ask anything, at the level and in the region
+  /// it would start in, so that Start is disabled with a line that says why rather than doing
+  /// nothing: the presente de subjuntivo over abolir's model asks nothing, since none of its four
+  /// verbs has a form there. A choice that leaves the verbs to a band always has a question. Stops
+  /// at the first question it finds.
+  func hasQuestion(in scope: QuizScope) -> Bool {
+    guard scope.custom != nil, let verbs = scope.verbs else {
+      return true
+    }
+    let level = scope.level ?? settings.quizLevel
+    return scope.pool(level: level).contains { entry in
+      Self.personNumbers(in: entry.tense, secondSingular: secondSingular, region: settings.region)
+        .filter(entry.asks)
+        .contains { personNumber in verbs.contains { Quiz.canAsk($0, entry.tense, personNumber) } }
+    }
+  }
+
   /// Whether a scope of chosen verbs has a question in its tenses that the session has not asked,
   /// which Ten More needs.
   private func hasUnaskedQuestion(verbs: [String], pool: [QuizPoolEntry], asked: Set<QuizQuestion.Key>) -> Bool {
@@ -691,7 +710,7 @@ class Quiz {
 
   /// Whether the settings let a quiz ask the cell, whatever the level: a record session asks what
   /// the learner practiced, but in the learner's tú or vos and the session's region.
-  private func sessionAllows(_ cell: ConjugationCell) -> Bool {
+  func sessionAllows(_ cell: ConjugationCell) -> Bool {
     personNumbers(in: cell.tense, region: lastRegion).contains(cell.personNumber)
   }
 
@@ -1027,8 +1046,8 @@ class Quiz {
       !isHeld,
       let question = currentQuestion,
       let choice = question.choice,
-      let chosen = choice.form(at: index),
-      let right = choice.form(at: choice.rightIndex)
+      let chosen = choice.sentence(at: index),
+      let right = choice.sentence(at: choice.rightIndex)
     else {
       return nil
     }
@@ -1036,7 +1055,7 @@ class Quiz {
     timer?.invalidate()
     lastCurrentSpelling = nil
     proposedAnswers.append(chosen)
-    correctAnswers.append(question.writtenAnswer ?? right)
+    correctAnswers.append(right)
     results.append(result)
     firstAttempts.append(nil)
     chosenOption = index

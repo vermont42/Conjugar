@@ -49,6 +49,38 @@ struct VerbEssentialsTests {
     ])
   }
 
+  /// pedí, dormí, construí, oí, and leí are regular, so the pretérito's blank asks the third
+  /// person, where the stem changes. Each is asked as él on its row.
+  @Test(arguments: [
+    ("pedir", "pidió"),
+    ("dormir", "durmió"),
+    ("construir", "construyó"),
+    ("sentir", "sintió"),
+    ("oír", "oyó"),
+    ("leer", "leyó"),
+    ("bullir", "bulló")
+  ])
+  func aKeyRegularForTheVerbAsksTheIrregularCellOfItsTense(verb: String, form: String) throws {
+    let blank = try #require(VerbEssentials.blanks(for: verb).first { $0.key == .yoPretérito })
+    #expect(blank.cell == ConjugationCell(tense: .pretérito, personNumber: .thirdSingular))
+    let question = QuizQuestion(verb, blank.cell.tense, blank.cell.personNumber)
+    #expect(question.writtenAnswer?.lowercased() == form)
+    #expect(question.grade(question.answer(filling: form)) == .totalMatch)
+    #expect(PracticeItem.exercised(by: question) == .keyConjugation(infinitive: verb, key: .yoPretérito))
+  }
+
+  /// A key irregular in its own cell, or regular with nothing irregular in its tense, asks its own
+  /// cell. buscar's busco is not traded for the spelling change of busque, which another tense holds.
+  @Test func aKeyIrregularInItsOwnCellOrRegularThroughoutItsTenseAsksItsOwnCell() {
+    let own = KeyConjugation.allCases.map { ConjugationCell(tense: $0.tense, personNumber: $0.personNumber) }
+    for verb in ["tener", "pensar", "buscar", "llegar", "hacer"] {
+      #expect(VerbEssentials.blanks(for: verb).map(\.cell) == own, "\(verb)")
+    }
+    let pedir = VerbEssentials.blanks(for: "pedir").map(\.cell)
+    #expect(pedir[0] == own[0])
+    #expect(pedir[2...] == own[2...])
+  }
+
   @Test func aKeyConjugationTheEngineDoesNotGiveIsNotAsked() {
     #expect(VerbEssentials.questions(for: "abolir").map(\.tense) == [.pretérito, .futuroDeIndicativo, .participio])
   }
@@ -117,10 +149,12 @@ struct VerbEssentialsTests {
   }
 
   @Test func aVerbWithoutAnIrregularKeyConjugationIsNeverDrawn() {
-    #expect(!VerbEssentials.hasIrregularKeyConjugation("bullir"))
+    #expect(!VerbEssentials.hasIrregularKeyConjugation("abolir"))
     #expect(!VerbEssentials.hasIrregularKeyConjugation("hablar"))
     #expect(VerbEssentials.hasIrregularKeyConjugation("pensar"))
-    #expect(VerbEssentials.verbs(from: ["bullir", "hablar", "pensar"], count: 5, limitsCompounds: false, using: &Self.generator) == ["pensar"])
+    // bullí is regular and bulló is not, so bullir is drawn for its pretérito.
+    #expect(VerbEssentials.hasIrregularKeyConjugation("bullir"))
+    #expect(VerbEssentials.verbs(from: ["abolir", "hablar", "pensar"], count: 5, limitsCompounds: false, using: &Self.generator) == ["pensar"])
   }
 
   @Test func aBandsRoundHoldsAtMostOneCompoundWhileBaseVerbsRemain() {
@@ -211,6 +245,42 @@ struct VerbEssentialsTests {
     #expect(quiz.isMidStep)
     #expect(quiz.essentialsRows?.map(\.content) == [.answered(form: "tenGo", result: .totalMatch), .current, .pending, .pending])
     #expect(quiz.essentialsRows?.map(\.key) == KeyConjugation.allCases)
+  }
+
+  /// The pretérito's blank of an -ir stem changer is él pidió, its row names él, and its right
+  /// answer moves the verb's yo pretérito past the first box, not the -ir pretérito's pattern.
+  @Test(arguments: ["pedir", "dormir", "construir"])
+  func anIrStemChangersPreteritoIsAskedAndRecordedAsTheVerbs(verb: String) throws {
+    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let quiz = makeQuiz(practice: practice)
+    #expect(quiz.start(scope: .verbEssentials([verb])))
+    #expect(quiz.questions[1].tense == .pretérito)
+    #expect(quiz.questions[1].personNumber == .thirdSingular)
+    #expect(quiz.questions[1].frame.segments.first == .pronoun("él"))
+
+    answerRight(quiz)
+    answerRight(quiz)
+    let row = try #require(quiz.essentialsRows?[1])
+    #expect(row.key == .yoPretérito)
+    #expect(row.pronoun == "él")
+    #expect(row.content == .answered(form: try #require(quiz.questions[1].writtenAnswer), result: .totalMatch))
+    #expect(practice.record.isPastFirstBox(.keyConjugation(infinitive: verb, key: .yoPretérito)))
+    #expect(practice.record.entry(for: .pattern(tenseKey: "preterito", person: "fs", ending: "ir")) == nil)
+  }
+
+  /// A re-ask gives the other rows as they were asked, so pedir's pretérito is given as él pidió.
+  @Test func aReaskGivesARegularKeysRowAsItWasAsked() throws {
+    let quiz = makeQuiz()
+    #expect(quiz.start(scope: .verbEssentials(["pedir"])))
+    answerWrong(quiz)
+    answerRight(quiz)
+    answerRight(quiz)
+    answerRight(quiz)
+    #expect(quiz.currentQuestion?.isReask == true)
+    let rows = try #require(quiz.essentialsRows)
+    #expect(rows[0].content == .current)
+    #expect(rows[1].content == .given(form: "pIdió"))
+    #expect(rows[1].pronoun == "él")
   }
 
   @Test func anotherQuizHasNoRows() {

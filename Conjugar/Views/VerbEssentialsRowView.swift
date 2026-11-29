@@ -16,10 +16,10 @@ struct VerbEssentialsRowView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      VerbEssentialsRowLabel(key: row.key)
+      VerbEssentialsRowLabel(tense: row.cell.tense)
 
       HStack(spacing: Layout.defaultSpacing) {
-        if let pronoun = row.key.pronoun {
+        if let pronoun = row.pronoun {
           Text(spanish: pronoun)
             .fontWeight(.semibold)
             .foregroundStyle(Color.customForeground)
@@ -68,11 +68,11 @@ struct VerbEssentialsRowView: View {
     }
   }
 
-  /// "pretérito, yo tuve, right", or for a row to come, "participio, not yet asked", the Spanish
+  /// "pretérito, yo tuve, right" or "pretérito, él pidió, right", or for a row to come, "participio, not yet asked", the Spanish
   /// read in Spanish.
   private var spokenRow: Text {
-    let name = Text(spanish: row.key.tense.displayName)
-    let lead = row.key.pronoun.map { $0 + " " } ?? ""
+    let name = Text(spanish: row.cell.tense.displayName)
+    let lead = row.pronoun.map { $0 + " " } ?? ""
     switch row.content {
     case .answered(let form, let result):
       return name + Text(verbatim: ", ") + Text(spanish: lead + form.lowercased()) + Text(verbatim: ", ") + Text(Self.spokenResult(result))
@@ -99,19 +99,12 @@ struct VerbEssentialsRowView: View {
 
 /// The tense a row asks, above its conjugation.
 struct VerbEssentialsRowLabel: View {
-  let key: KeyConjugation
+  let tense: DisplayTense
 
   var body: some View {
-    Text(spanish: key.tense.displayName)
+    Text(spanish: tense.displayName)
       .font(.subheadline.weight(.semibold))
       .fontDesign(.serif)
       .foregroundStyle(Color.customYellow)
-  }
-}
-
-extension KeyConjugation {
-  /// The subject pronoun a row shows before its conjugation, yo, or nil for the participio.
-  var pronoun: String? {
-    personNumber == .none ? nil : personNumber.pronoun
   }
 }

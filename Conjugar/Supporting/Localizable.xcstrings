@@ -997,13 +997,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A negative command takes the %1$@, never the %2$@."
+            "value" : "A negative command, the %1$@, is built on the subjunctive, never on the %2$@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un mandato negativo lleva el %1$@, nunca el %2$@."
+            "value" : "Un mandato negativo, el %1$@, se forma con el subjuntivo, nunca con el %2$@."
           }
         }
       }
@@ -1308,6 +1308,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelos"
+          }
+        }
+      }
+    },
+    "CustomQuiz.nothingToAsk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The quiz has nothing to ask of these verbs in these tenses."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El test no tiene nada que preguntar de estos verbos en estos tiempos."
           }
         }
       }

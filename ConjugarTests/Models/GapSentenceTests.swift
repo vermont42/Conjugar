@@ -243,6 +243,24 @@ struct GapSentenceTests {
     #expect(DisplayTense.presenteDeSubjuntivo.sentenceDisplayName == "presente de subjuntivo")
   }
 
+  /// A sentence takes either imperfect subjunctive, which holds only after a trigger. The courtesy
+  /// quisiera of a main clause ("Buenas noches, quisiera una mesa") takes no -se, so every such
+  /// sentence has que, si, or ojalá before its blank, and querer's is a si clause.
+  @Test func everyImperfectSubjunctiveSentenceIsASubordinateClause() throws {
+    let tenses: Set<DisplayTense> = [.imperfectoDeSubjuntivo1, .imperfectoDeSubjuntivo2, .pluscuamperfectoDeSubjuntivo1, .pluscuamperfectoDeSubjuntivo2]
+    let triggers = try Regex("(?i)\\b(que|si|ojalá)\\b")
+    let sentences = GapSentences.all.filter { $0.displayTense.map(tenses.contains) == true }
+    #expect(sentences.count >= 50)
+    for sentence in sentences {
+      let before = sentence.es.prefix { $0 != "{" }
+      #expect(before.contains(triggers), "\(sentence.id)")
+    }
+    let quisiera = try #require(QuizQuestion.sentence(try sentence("querer.imperfectoDeSubjuntivo1.1"), secondSingular: .secondSingularTú))
+    #expect(try sentence("querer.imperfectoDeSubjuntivo1.1").es.hasPrefix("Si {quisiera}"))
+    #expect(quisiera.grade(quisiera.answer(filling: "quisiera")) == .totalMatch)
+    #expect(quisiera.grade(quisiera.answer(filling: "quisiese")) == .totalMatch)
+  }
+
   @Test func theCompletedSentenceCapitalizesABlankThatOpensIt() throws {
     #expect(try sentence("tener.imperativoPositivo.1").completed(with: "tené") == "Tené cuidado con el perro.")
     #expect(try sentence("poder.presenteDeIndicativo.2").completed(with: "podés") == "¿Podés cerrar la ventana, por favor?")

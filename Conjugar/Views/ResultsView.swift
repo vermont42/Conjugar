@@ -318,7 +318,9 @@ struct ResultsView: View {
             .font(.headline)
             .fontDesign(.serif)
             .foregroundStyle(Color.customYellow)
-          Text(verbatim: person == .none ? tense.displayName : "\(tense.displayName), \(person.shortDisplayName)")
+          // A sentence's row names the tense as its card did, either imperfect subjunctive taken.
+          let tenseName = question.sentence == nil ? tense.displayName : tense.sentenceDisplayName
+          Text(verbatim: person == .none ? tenseName : "\(tenseName), \(person.shortDisplayName)")
             .font(.caption)
             .foregroundStyle(.secondary)
         }
@@ -330,10 +332,12 @@ struct ResultsView: View {
             .accessibilityLabel(L.Quiz.askedAgain)
         }
 
-        HStack(spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
           Text(L.Quiz.yourAnswer + ":").font(.caption).foregroundStyle(.secondary)
-          // A recognition answer keeps its tense's capitals: "ser · Pretérito (yo)".
-          Text(spanish: question.recognition == nil ? proposed.lowercased() : proposed)
+          // A recognition answer keeps its tense's capitals, "ser · Pretérito (yo)", and a choice its
+          // sentence's.
+          Text(spanish: question.recognition == nil && question.choice == nil ? proposed.lowercased() : proposed)
+            .fixedSize(horizontal: false, vertical: true)
             .font(.callout)
             .foregroundStyle(isRight ? Color.customForeground : Color.customBlue)
         }
@@ -356,6 +360,14 @@ struct ResultsView: View {
             }
           }
           .accessibilityElement(children: .combine)
+        } else if !isRight, question.choice != nil {
+          // The right sentence, as the chosen one is shown: a choice was of sentences, not forms.
+          HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(L.Quiz.correctAnswer + ":").font(.caption).foregroundStyle(.secondary)
+            Text(spanish: correct)
+              .font(.callout)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         } else if !isRight {
           HStack(spacing: 4) {
             Text(L.Quiz.correctAnswer + ":").font(.caption).foregroundStyle(.secondary)

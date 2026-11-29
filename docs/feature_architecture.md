@@ -1309,7 +1309,10 @@ by Your Level" and one row per tense in the order the levels add them, each sayi
 adds it ("From Intermediate"); its Verbs section is "Set by Your Level", the three bands, All
 Verbs, My Verbs (only while it has verbs or is the stored choice), the four pattern lists, and
 Models, a further push of the Models tab's rows. Empty, the segment says what to choose and Start
-is disabled, as it is when the choice names an empty My Verbs. The choice is `CustomQuiz`
+is disabled, as it is when the choice names an empty My Verbs, and when it asks nothing
+(`Quiz.hasQuestion(in:)`), such as the presente de subjuntivo over abolir's model, whose four
+verbs have no form there; the segment then says "The quiz has nothing to ask of these verbs in
+these tenses." The choice is `CustomQuiz`
 (`Models/CustomQuiz.swift`, `nonisolated`): a set of tenses and an optional `QuizVerbSet` (`all`, a
 `band`, a `collection`, or `myVerbs`). The tab still opens on All Verbs, so Custom is one tap from
 Start and never the default.
@@ -1353,7 +1356,8 @@ Image, made on the device).
   learner's setting.
 - **The length does not travel.** Every set is a round of ten, then Ten More.
 - **Opening a set** shows `PracticeSetView` in a sheet over whatever tab is open, page-sized on
-  iPad. It never starts a quiz unasked. Start runs the quiz in a `QuizSheet` over it, never ranked
+  iPad. It never starts a quiz unasked. A set that asks nothing disables Start and says so, with
+  the Custom segment's line, which a sheet whose start fails shows too. Start runs the quiz in a `QuizSheet` over it, never ranked
   and with no Live Activity (the `practiceSet` kind, which `QuizScope.Kind.runsInSheet` names). Keep as My Custom Quiz replaces the
   learner's custom quiz, only when tapped; a kept set asks the learner's own level for any part left
   to the level. A list's verbs show as chips, as My Verbs' do.
@@ -1447,11 +1451,19 @@ Sentence" at large text sizes.
 
 **What it asks** (`Models/VerbEssentials.swift`, `QuizScope.verbEssentials(_:)`). Given an
 irregular verb, the learner types its key conjugations (`KeyConjugation`): "tener: tengo · tuve ·
-tendré · tenido". A round is five verbs, twenty blanks. The verbs are the irregular verbs of the
-level's band (`VerbMapEntry.isIrregular`) with at least one irregular key conjugation
-(`VerbEssentials.hasIrregularKeyConjugation`), which leaves out only a few defective verbs and
-those whose only change is an ending's i lost after ll or ñ (bullir, tañer): 57 at Beginner, 150 at
-Elementary, 389 at Intermediate, and 1,613 at Advanced (measured 2026-11-23). They are drawn at
+tendré · tenido". A round is five verbs, twenty blanks. **A key whose own cell is regular for the
+verb asks the irregular cell of its tense in its place** (`VerbEssentials.blanks(for:allows:)`),
+the third person singular first, in a person the settings allow: pedí, dormí, construí, and oí are
+regular, so the pretérito's blank asks él pidió, durmió, construyó, and oyó, where the stem
+changes and what the subjunctives are built on. Asked as yo, it would record the -ir pretérito's
+pattern and never the verb. Only the key's own tense is searched, so buscar's busco is asked as
+busco and not traded for busque. The row names the person (él), and the four-form line shown and
+shared elsewhere stays yo's. The verbs are the irregular verbs of the level's band
+(`VerbMapEntry.isIrregular`) with at least one blank that asks an irregular cell
+(`VerbEssentials.hasIrregularKeyConjugation`), which leaves out only a few defective verbs
+(abolir): 57 at Beginner, 150 at Elementary, 389 at Intermediate, and 1,613 at Advanced (measured
+2026-11-23, before the 13 verbs whose only change is an ending's i lost after ll or ñ, as in bulló
+and tañó, joined them). They are drawn at
 random, with at most one prefixed compound (detener, componer) a round while base verbs remain
 (`VerbEssentials.compoundLimit`). The level's tenses do not apply. A key conjugation the engine
 does not give (abolir's yo presente) is not asked. Five More Verbs draws verbs the session has not
@@ -1462,9 +1474,9 @@ limit.
 mechanism applies per blank unchanged: a slip or a diagnosed error earns one more attempt at half
 points, a wrong answer holds its correction under its row, and each answer records its own
 practice item (`PracticeItem.exercised`): tengo, tuve, and tendré their key conjugations, and
-tenido, which is regular, the -er participio's pattern. `Quiz.essentialsRows` gives the current
-verb's rows: answered (the engine's form, with its red letters, and how it went), current, given,
-or pending. `QuizView` draws the rows before the answer field and the rows after it as separate
+tenido, which is regular, the -er participio's pattern; pidió pedir's yo pretérito. `Quiz.essentialsRows` gives the current
+verb's rows, each with the cell it asks: answered (the engine's form, with its red letters, and
+how it went), current, given (as asked, so pidió), or pending. `QuizView` draws the rows before the answer field and the rows after it as separate
 children around it, so that the field keeps its identity, and the keyboard its focus, as it moves
 down a row. Each row is labeled with its tense, and the right-answer check under the field is not
 shown, since the rows show it.
@@ -1490,18 +1502,22 @@ escribir, detener, and arrepentir.
 verbs alone, then mixed with the models the learner knows, after Pan et al. (2019) on
 blocked-then-mixed practice; for verb models as such there is no study. A model
 (`ModelPracticeGroup`) is its ten most frequent verbs whose default sense follows it
-(`ModelInfo.row(for:)`) and that have an irregular key conjugation. Every model of the Models tab
-offers it but the three regular ones and the five whose key conjugations are all regular (bullir,
-bruñir, tañer, empeller, abolir): 94 models, 65 practiced alone and 29 single-verb models (ser,
-ir, dar, dormir), which have no practice of their own, since one verb is not a pattern, and join
-mixes once known. Spelling changes (toqué, cojo), accent shifts (envío), and irregular participles
-(escrito) count, since they show in the key conjugations.
+(`ModelInfo.row(for:)`) and that Verb Essentials can ask something irregular of. Every model of
+the Models tab offers it but the three regular ones and abolir's: 98 models, 68 practiced alone
+and 30 single-verb models (ser, ir, dar, dormir, empeller), which have no practice of their own,
+since one verb is not a pattern, and join mixes once known. Spelling changes (toqué, cojo), accent
+shifts (envío), and irregular participles (escrito) count, since they show in the key
+conjugations, and so does an ending's i lost after ll or ñ (bulló, tañó, gruñó), asked in the
+pretérito's third person.
 
 **Known** (`isKnown(in:)`), computed from the practice record and never stored: at least half of
-the model's items past the first box. A model's items are its verbs' irregular key conjugations,
-the ones a Verb Essentials answer records as key conjugations (`PracticeItem.exercised`); a
-regular key conjugation (pensé) moves a pattern that no model owns. So pensar's ten verbs have ten
-items and tener's thirty, and one perfect round of five makes a model of ten known. A wrong answer
+the model's items of each key conjugation past the first box. A model's items
+(`ModelPracticeGroup.items`, stored once) are the key conjugations its verbs' blanks record
+(`PracticeItem.exercised`): pidió records pedir's yo pretérito, and a regular key conjugation with
+nothing irregular in its tense (pensé) moves a pattern that no model owns. So pensar's ten verbs
+have ten items, pedir's twenty, and tener's thirty, and one perfect round of five makes a model of
+ten known. Counted key by key, pedir's and dormir's models are not known by their presente alone,
+without the pretérito that sets them apart from pensar's. A wrong answer
 can make it unknown again. Since the ladder moves an item up only when it is due, a verb first
 opened today and answered right today stays in the first box.
 
@@ -1514,7 +1530,7 @@ whether or not this one is.
 
 **Where it starts.** `ModelPracticeCard` on each model's page below the collection bar, and the
 Quiz hub's Verb Models row (Modelos de verbos) in Exercises, which pushes `ModelPracticeListView`:
-the 65 models, the most used first (tener, hacer, pagar), each with its exemplar's key
+the 68 models, the most used first (tener, hacer, pagar), each with its exemplar's key
 conjugations in red and a seal once known, expanding to the same card. The card hides beneath a
 quiz in progress. A session runs in a `QuizSheet` over `QuizScope.modelPractice(_:)`, titled
 "Verbs Like pensar" or "Mixed: pensar" (Mezcla: pensar). Never ranked, no due items, no level tip,
@@ -1528,8 +1544,10 @@ keeps the kind `modelAlone` or `modelMixed` with the class number and no level. 
 **What it asks** (`Models/Recognition.swift`, `QuizScope.recognition()`). The quiz shows a form,
 such as fuera, and the learner types its infinitive and chooses its tense and person, the
 direction reading needs. A round is the default quiz's draw (ten cells of the level's tenses and
-band, the persons rotated, no due items), each cell's form the prompt as the engine writes it,
-irregular letters red, a reflexive-only verb's pronoun included (me arrepiento). A form already
+band, the persons rotated, no due items), each cell's form the prompt as the engine writes it, a
+reflexive-only verb's pronoun included (me arrepiento). The prompt is all one color while the
+learner answers, since the red letters would say that the form is irregular and where, which a
+reader never sees; they appear once the answer is checked, in the correction and the results. A form already
 shown in the session is drawn again, so that no prompt repeats while others remain. The verb and
 its gloss are not shown.
 
@@ -1695,8 +1713,10 @@ Magic Tap, and the next question's field takes the keyboard again once it is on 
 **Scoring** (`Quiz.submitChoice`). 10 points if right and none if wrong, with no second attempt and
 no re-ask, since either would ask a choice of two whose answer is now known. Choosing is not
 producing a form, so the practice record is untouched. The choice is one of the round's ten, so a
-ranked round still scores out of 100. Its results row is an ordinary row: the right cell, the chosen
-form, and the right form when the choice was wrong.
+ranked round still scores out of 100. Its results row names the right cell, then the chosen
+sentence as Your Answer and, when the choice was wrong, the right sentence as Correct Answer, each
+with its form written in, so that both read the same way. A sentence's row, a choice's included,
+names the tense as its card did, with no number on an imperfect subjunctive.
 
 **The draw** (`QuizDraw.choice`, `Quiz.drawRound`). The level's items in the session's region, the
 session's unasked ones first; the typed draw makes nine questions, and the choice goes anywhere but

@@ -13572,3 +13572,61 @@ On the iPhone, ser's model at Beginner in the Latin America region asked its eig
 five presentes and three commands, and its results offered only Done. On the iPad, in Spanish, a
 second Return after "dice" for decir's tú command left the regular-form line where it was, and
 "di" then scored its five.
+
+## Pidió, Not Pedí, and a Quiz That Says When It Has Nothing to Ask (2026-11-28)
+
+Phase 7 of the pedagogy fixes began with a fact the browse review had already set down: for
+pedir, dormir, sentir, and the other -ir stem changers, the yo pretérito is regular. pedí, dormí.
+Verb Essentials asks a verb's four key conjugations as yo, so it asked pedir for pedí, recorded the
+answer against the -ir pretérito's pattern, and never once asked pidió, the form where the stem
+changes and the one the subjunctives are built on. Verb Models had the same blind spot, so a model
+of -ir stem changers counted as known on its presente alone and could not be told from pensar's.
+Josh's answer to the decision was to keep the four-form line where it is shown and shared, and to
+have the exercises ask the irregular cell instead, with the row naming the person.
+
+The decision said to ask "the first irregular cell built on the key", and a probe showed that
+reading it literally was wrong in two ways. For oír, leer, and caer, the first irregular cell in
+the table's order is the tú form, oíste, whose only irregularity is an accent; the y of oyó is two
+rows further down. And searching every cell built on the yo presente traded buscar's regular busco
+for busque, a presente de subjuntivo whose qu is just spelling. So the search stays inside the
+key's own tense and tries él first. That gives pidió, durmió, construyó, and oyó, and it leaves
+every verb whose key conjugations were already irregular exactly as it was.
+
+Counting pidió among a model's items was not enough on its own. A model is known once half its
+items have climbed, and dormir's model has one verb and two items, so duermo alone was half. The
+rule now counts key by key: half of each kind of item. A round of five verbs of a ten-verb model
+still makes it known, which was the original intent.
+
+One consequence I had not planned on. Thirteen rare verbs whose only change is an ending's i lost
+after ll or ñ (bulló, tañó, gruñó) had been left out of the exercises as having nothing irregular
+to ask. Now they do, and four more models appear in Verb Models. It seemed right to let them in
+rather than special-case them out, and I noted it for Josh.
+
+The smaller fixes cleaned up content. One sentence, "Buenas noches, quisiera una mesa", accepted
+quisiese, because a sentence accepts either imperfect subjunctive, but the courtesy quisiera of a
+main clause never alternates. It is now a si clause, and a new test requires que, si, or ojalá
+before every imperfect subjunctive's blank; all 72 already had one. A pluperfect no speaker would
+use became reported speech. Both rewrites are drafts until Josh approves them, and the release
+checklist now says to leave no draft behind, since a release build silently skips them. A choice's
+results row used to compare "hablas" with "no hables", a bare form against a framed one; it now
+shows the two sentences. The negative command's reason stopped explaining itself with its own name
+and says the command is built on the subjunctive.
+
+A custom quiz of the presente de subjuntivo over abolir's model asks nothing, since none of its
+four verbs has a form there. Start used to stay live and do nothing; now it is disabled, on the tab
+and in a shared practice set, with a line that says why.
+
+The phase also asked me to put one question to Josh: Name the Form shows its prompt with the verb
+page's red letters, which tell the learner that the form is irregular and where. He chose to keep
+the prompt plain while the learner answers and show the red once the answer is checked.
+
+The deferred part is D17. Complete the Sentence names the tense under a sentence whose context
+already forces it, so the sentence need not be read. Josh decided to fix that with the next batch
+of sentences, when someone is reading them anyway, so this phase only wrote the instructions down
+in a plan for that batch.
+
+Against the old rules put back inside the new code, eleven of the new and changed tests failed.
+On the iPhone, seguir's model asked "él" for its pretérito and showed "él siguió" with its red i,
+while the list above still read "sigo · seguí · seguiré · seguido". On the iPad, in Spanish, the
+abolir set's Comenzar sat disabled above "El test no tiene nada que preguntar de estos verbos en
+estos tiempos."
