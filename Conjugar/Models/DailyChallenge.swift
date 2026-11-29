@@ -164,13 +164,14 @@ nonisolated enum DailyChallenge {
 
   /// `questions(for:)` without the cache. The default quiz's draw over the level's tenses and
   /// band: each cell's tense drawn by weight, its person from those the level asks in the key's
-  /// region, then the verbs balanced as a round of ten is (`QuizDraw`). It is seeded by the key
-  /// alone, so that nothing on the device (the practice record, My Verbs, the quiz's person
-  /// rotation, the settings) enters it. Two devices agree while they run the same build and
-  /// verb list: `QuizDraw` uses the standard library's random functions, whose use of the
-  /// generator a new toolchain could change, so the tests pin the seed and the draw's
-  /// determinism rather than a list of questions.
-  static func draw(for key: Key) -> [QuizQuestion] {
+  /// region, then the verbs balanced as a round of ten is (`QuizDraw`), none asked a tú cell in
+  /// which a vos learner would meet a different kind of question (`asksAlikeInTúAndVos`). It is
+  /// seeded by the key alone, so that nothing on the device (the practice record, My Verbs, the
+  /// quiz's person rotation, the settings) enters it, and every pick it makes is `SeededSampling`'s,
+  /// so that no toolchain moves it. Two devices agree while they share the verb list, the engine,
+  /// and the draw, which `contentVersion` names. `verbs` replaces the level's band, so that a test
+  /// can pin a draw that a verb import does not move.
+  static func draw(for key: Key, verbs: [VerbMapEntry]? = nil) -> [QuizQuestion] {
     let level = key.level
     let pool = level.pool
     var generator = SplitMix64(seed: key.seed)
@@ -179,18 +180,70 @@ nonisolated enum DailyChallenge {
       var cells: [ConjugationCell] = []
       while cells.count < questionCount, let entry = pool.weightedRandomElement(using: &generator) {
         let personNumbers = Quiz.personNumbers(in: entry.tense, secondSingular: .secondSingularTú, region: key.region).filter(entry.asks)
-        guard let personNumber = personNumbers.randomElement(using: &generator) else {
+        guard let personNumber = personNumbers.seededRandomElement(using: &generator) else {
           break
         }
         cells.append(ConjugationCell(tense: entry.tense, personNumber: personNumber))
       }
-      drawn = QuizDraw.questions(cells: cells, band: level.band, using: &generator)
+      if let verbs {
+        drawn = QuizDraw.round(cells: cells, verbs: verbs, admitting: asksAlikeInTúAndVos, using: &generator)
+      } else {
+        drawn = QuizDraw.round(cells: cells, band: level.band, admitting: asksAlikeInTúAndVos, using: &generator)
+      }
       if drawn.count == questionCount, Set(drawn.map(\.verb)).count == drawn.count {
         break
       }
     }
     return drawn
   }
+
+  /// Whether a verb's tú form in the cell and its vos form are alike in irregularity, which any
+  /// cell but tú's is. A challenge asks a vos learner its tú questions in vos, and vos is regular
+  /// where tú changes its stem (piensas, pensás) or shortens a command (haz, hacé), so without this
+  /// a vos learner's challenge would be easier than a friend's in tú.
+  static let asksAlikeInTúAndVos: QuizDraw.Admission = { verb, cell in
+    guard cell.personNumber == .secondSingularTú else {
+      return true
+    }
+    let vos = ConjugationCell(tense: cell.tense, personNumber: .secondSingularVos)
+    guard let túIsIrregular = QuizDraw.isIrregular(verb, in: cell), let vosIsIrregular = QuizDraw.isIrregular(verb, in: vos) else {
+      return false
+    }
+    return túIsIrregular == vosIsIrregular
+  }
+
+  /// The day whose challenges `contentVersion` draws.
+  static let referenceDay = "2026-11-24"
+
+  /// Eight hex digits that a challenge's link carries, so that the app can say when a friend's link
+  /// comes from a version whose challenge may differ. It folds what the draw reads (each level's
+  /// tenses, persons, and weights, the core and uncommanded verbs, and every verb's infinitive,
+  /// class, and compound in frequency order) with the challenge of `referenceDay` at every level and
+  /// region, which a change to the engine or the draw would move.
+  static let contentVersion: String = {
+    var text = ""
+    for level in QuizLevel.allCases {
+      text += "|\(level.rawValue)"
+      for entry in level.pool {
+        text += ";\(entry.tense.rawValue):\(entry.weight):\(entry.excludedPersons.map(\.rawValue).sorted().joined(separator: ","))"
+      }
+    }
+    text += "|" + QuizDraw.coreVerbs.sorted().joined(separator: ",")
+    text += "|" + QuizDraw.uncommandedVerbs.sorted().joined(separator: ",")
+    for entry in VerbMap.shared.entriesByFrequency {
+      text += "|\(entry.infinitive):\(entry.classNumber):\(entry.isCompound ? 1 : 0)"
+    }
+    for level in QuizLevel.allCases {
+      for region in Region.allCases {
+        for question in questions(for: Key(day: referenceDay, level: level, region: region)) {
+          text += "|\(question.verb):\(question.tense.rawValue):\(question.personNumber.rawValue)"
+        }
+      }
+    }
+    let hash = stableSeed(for: text)
+    let folded = String(UInt32(truncatingIfNeeded: hash ^ (hash >> 32)), radix: 16)
+    return String(repeating: "0", count: 8 - folded.count) + folded
+  }()
 }
 
 nonisolated extension Region {
@@ -212,12 +265,14 @@ nonisolated extension Region {
   }
 }
 
-/// A finished challenge, kept on the device and sent nowhere, so that the Quiz tab can show the
-/// day's result and share it, and so that a challenge is taken once.
+/// A challenge's result, kept on the device from its first answer and sent nowhere, so that the
+/// Quiz tab can show the day's result and share it, and so that a challenge is taken once.
 nonisolated struct DailyChallengeResult: Codable, Equatable, Sendable {
   static let storageKey = "dailyChallengeResults"
-  /// Enough for a week's challenges, and a few opened from links.
-  static let keptCount = 12
+  /// Far more than a learner's own challenges and any links they open would fill in months. The
+  /// earliest days go first, and no link names a day after today, so today's result is never the
+  /// one dropped.
+  static let keptCount = 400
 
   let key: DailyChallenge.Key
   let outcomes: [DailyChallenge.Outcome]
@@ -227,14 +282,15 @@ nonisolated struct DailyChallengeResult: Codable, Equatable, Sendable {
     self.outcomes = outcomes
   }
 
-  /// The challenge's questions as first asked, a slip's second attempt included. A challenge asks
-  /// no re-ask, but one would not count.
+  /// The challenge's questions as first asked, a slip's second attempt included, and each question
+  /// not yet answered counted wrong, so that a challenge left after its first answer is taken with
+  /// the rest missed. A challenge asks no re-ask, but one would not count.
   init(key: DailyChallenge.Key, questions: [QuizQuestion], results: [ConjugationResult]) {
     self.key = key
-    outcomes = zip(questions, results)
-      .filter { !$0.0.isReask }
-      .prefix(DailyChallenge.questionCount)
-      .map { DailyChallenge.Outcome($0.1) }
+    let asked = questions.enumerated().filter { !$0.element.isReask }.prefix(DailyChallenge.questionCount)
+    outcomes = asked.map { index, _ in
+      index < results.count ? DailyChallenge.Outcome(results[index]) : .wrong
+    }
   }
 
   var score: Int {
@@ -260,14 +316,8 @@ nonisolated struct DailyChallengeResult: Codable, Equatable, Sendable {
   /// The title, the date in the app's language and the level, the dots and the points, a link that
   /// opens the same challenge, and the App Store.
   func shareText(locale: Locale = DailyChallenge.appLocale) -> String {
-    let formatter = DateFormatter()
-    formatter.calendar = DailyChallenge.calendar
-    formatter.timeZone = DailyChallenge.calendar.timeZone
-    formatter.locale = locale
-    formatter.dateStyle = .long
-    formatter.timeStyle = .none
-    return L.DailyChallenge.shareText(
-      date: formatter.string(from: key.date),
+    L.DailyChallenge.shareText(
+      date: key.longDate(locale: locale),
       level: key.level.localizedName,
       dots: dots,
       score: score,
@@ -304,6 +354,25 @@ nonisolated extension DailyChallenge {
   }
 }
 
+nonisolated extension DailyChallenge.Key {
+  /// "November 24, 2026", the day in the language given.
+  func longDate(locale: Locale = DailyChallenge.appLocale) -> String {
+    let formatter = DateFormatter()
+    formatter.calendar = DailyChallenge.calendar
+    formatter.timeZone = DailyChallenge.calendar.timeZone
+    formatter.locale = locale
+    formatter.dateStyle = .long
+    formatter.timeStyle = .none
+    return formatter.string(from: date)
+  }
+
+  /// Whether the key's day comes after `now`'s, the learner's today. No link opens such a
+  /// challenge, since it would let a learner see a day's questions before the day.
+  func isAfterToday(now: Date) -> Bool {
+    day > DailyChallenge.dayString(for: now)
+  }
+}
+
 nonisolated extension QuizScope {
   /// A day's challenge, at the key's level and region whatever the learner's, since a challenge
   /// opened from a friend's link must ask the friend's questions. Never ranked, continued, or
@@ -316,17 +385,20 @@ nonisolated extension QuizScope {
 
 /// A request, from a shared link or the quiz widget, that the Quiz tab start a challenge. A part the
 /// link leaves out, or names wrongly, is the learner's own: today, their level, their region.
+/// `version` is the content version of the app that shared the link, nil when the link names none.
 struct DailyChallengeRequest: Equatable {
   let id = UUID()
   let day: String?
   let level: QuizLevel?
   let region: Region?
+  let version: String?
   let source: AnalyticsSource
 
-  init(day: String? = nil, level: QuizLevel? = nil, region: Region? = nil, source: AnalyticsSource) {
+  init(day: String? = nil, level: QuizLevel? = nil, region: Region? = nil, version: String? = nil, source: AnalyticsSource) {
     self.day = day.flatMap { DailyChallenge.date(fromDayString: $0) == nil ? nil : $0 }
     self.level = level
     self.region = region
+    self.version = version
     self.source = source
   }
 
@@ -335,8 +407,15 @@ struct DailyChallengeRequest: Equatable {
       day: url.deeplinkQueryValue(named: URL.dateQueryName),
       level: url.deeplinkQueryValue(named: URL.levelQueryName).flatMap(QuizLevel.init(rawValue:)),
       region: url.deeplinkQueryValue(named: URL.regionQueryName).flatMap(Region.init(linkKey:)),
+      version: url.deeplinkQueryValue(named: URL.versionQueryName),
       source: source
     )
+  }
+
+  /// Whether the link was shared from a version whose challenge may differ from this one's. A link
+  /// that names no version, as the quiz widget's, is this version's.
+  func isFromAnotherVersion(than current: String = DailyChallenge.contentVersion) -> Bool {
+    version.map { $0 != current } ?? false
   }
 
   func key(now: Date, level learnerLevel: QuizLevel, region learnerRegion: Region) -> DailyChallenge.Key {

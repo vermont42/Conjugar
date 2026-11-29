@@ -485,7 +485,7 @@ conjugar://<route>[/<target>][?<item>=<value>&…]
 | `quiz` | `tab` | None | The Quiz tab alone, starting nothing: the quiz under way, or the results of one just finished. The Live Activity's link, since the activity lingers on the Lock Screen after its round |
 | `quiz` | `set` | A custom quiz's stored form (`tenses`, and `verbs` or `infinitives`); `level`, while a part is left to it; `source`, `sharedLink` or `qrCode` | A practice set in a sheet over whatever tab is open, with Start (see [Practice sets](#practice-sets)). A link that names nothing this version knows shows "Practice Set Not Found" |
 | `quiz` | `daily` | `source`; the reminder sends `reminder` | The Quiz tab, starting a daily session unless a quiz is under way. Results on screen give way to it (see [Daily Session and Streak](#daily-session-and-streak)) |
-| `quiz` | `challenge` | `date` (`yyyy-MM-dd`), `level`, `region` (`spain` or `latinAmerica`), `source`; shared text sends `challengeLink`, the quiz widget `challengeWidget` with no key | The Quiz tab, starting that day's challenge unless a quiz is under way. A part left out or not understood is the learner's own: today, their level, their region. A challenge already taken opens the hub, which shows today's result (see [Daily Challenge](#daily-challenge)) |
+| `quiz` | `challenge` | `date` (`yyyy-MM-dd`), `level`, `region` (`spain` or `latinAmerica`), `version` (`DailyChallenge.contentVersion`), `source`; shared text sends `challengeLink`, the quiz widget `challengeWidget` with no key and no version | The Quiz tab, starting that day's challenge unless a quiz is under way. A part left out or not understood is the learner's own: today, their level, their region. A challenge already taken opens the hub with a note giving its result; a day after today starts nothing, with a note; a link from another version notes that the questions may differ before it starts (see [Daily Challenge](#daily-challenge)) |
 | `game` | None, `boss`, or `end` | None | The game, full screen over any tab (see `docs/game.md`) |
 | `list` | A collection's key (`top100`, `goVerbs`, `model-31`, `model-4B`; see [Collections](#collections)) | `source`; a shared collection sends `sharedLink` | The Models tab, with the collection's page pushed, or for a model the model's page. An unknown key, or an alias class's (`model-31-1`), is ignored |
 
@@ -1238,11 +1238,15 @@ go away mid-quiz all the same, `QuizSheet`'s `onDisappear` quits its quiz throug
 the clock. So every quiz the sheet starts ends with `quitQuiz` or `completeQuiz`. It skips
 `viewQuizView`, the Game Center prompt, and the router's quiz links.
 
-**What the tab does with a quiz link.** `QuizLinkAction.action(for:isQuizInProgress:isShowingResults:isChallengeTaken:)`
+**What the tab does with a quiz link.** `QuizLinkAction.action(for:isQuizInProgress:isShowingResults:isChallengeTaken:now:)`
 decides it for `quiz/start`, `quiz/daily`, and `quiz/challenge` alike: a quiz under way is returned
-to and the request dropped; a challenge already taken shows the hub; otherwise the quiz starts,
-popping the results first when they are up, since they are pushed with
-`navigationDestination(isPresented:)`, apart from the tab's path, and would stay over the new quiz.
+to and the request dropped; a challenge already taken shows the hub with a note giving that
+challenge's result (`showChallengeResult`); a challenge of a day after the learner's today starts
+nothing and says so (`challengeNotYet`); otherwise the quiz starts, popping the results first when
+they are up, since they are pushed with `navigationDestination(isPresented:)`, apart from the tab's
+path, and would stay over the new quiz. A challenge whose link came from another content version
+starts only after a note says so (`notesAnotherVersion`). `QuizView` shows the three notes as one
+alert over `ChallengeNote`.
 
 **The model keeps its own order.** `Quiz.process(proposedAnswer:)` takes an answer only while
 `acceptsTypedAnswer`: the quiz under way, nothing held, and the question neither a choice nor Name
@@ -1969,25 +1973,48 @@ tú; then `QuizDraw`'s balanced verbs from the level's band (two irregular, two 
 compound). It draws again with the same generator until no verb repeats, at most twenty times.
 Nothing on the device enters it: not the practice record, My Verbs, the quiz's person rotation, its
 random source, or a choice question. A learner whose setting is vos is asked a tú question in vos
-(`questions(for:secondSingular:)`), the same verb and tense. **"The same for everyone" holds within
-a build and a verb list**, since `QuizDraw` uses the standard library's random functions and the
-bands come from the verb list, so the tests pin determinism and the seed rather than a list of
-questions. `DailyChallenge.questions(for:)` caches each key's draw behind a `Mutex`.
+(`questions(for:secondSingular:)`), the same verb and tense, so the draw asks no tú cell whose tú and
+vos forms differ in irregularity (`asksAlikeInTúAndVos`, passed to `QuizDraw` as an `Admission`):
+pensar's piensas is irregular and its pensás regular, and hacer's haz is irregular and its hacé
+regular, so without it a vos learner's challenge was easier on about half of Beginner's days.
+
+**The same within a content version.** Every pick on the challenge's path, in `DailyChallenge`,
+`QuizDraw`, and `QuizLevel.weightedRandomElement`, is `SeededSampling`'s (`seededIndex(below:)`,
+`seededInt(in:)`, `seededRandomElement(using:)`, `seededShuffled(using:)`), made from the generator's
+`next()` alone, since the standard library's sampling does not document how it uses a generator and
+a toolchain could change it. `SeededSamplingTests` pins their outputs for a seed. What can still
+move a challenge between two builds is the verb list, the engine, or the draw's code, so a link
+carries `version`, `DailyChallenge.contentVersion`: eight hex digits folding each level's tenses,
+persons, and weights, the core and uncommanded verbs, every verb's infinitive, class, and compound in
+frequency order, and the challenge of `referenceDay` at every level and region. It costs about half
+a second cold in a debug build, so `QuizView` warms it off the main thread when the tab appears.
+`DailyChallengeTests.oneChallengesDrawIsPinned` pins two challenges drawn over a made-up list of 22
+verbs (`draw(for:verbs:)`, through `QuizDraw.round(cells:verbs:admitting:using:)`), so a verb import
+leaves it alone and a change to the draw fails it. `DailyChallenge.questions(for:)` caches each
+key's draw behind a `Mutex`.
 
 **In the quiz.** `QuizScope.isChallenge` turns off ranking, Ten More, the shuffle, the Live
 Activity (five questions), choice questions, and due items, and the quiz asks at the key's level and
 in its region whatever the learner's. **No re-ask**: a wrong answer is held with its correction,
 which promises nothing, and a slip still earns its second attempt at half points. Answers move the
-practice record as in any quiz. `Quiz.finish()` keeps a `DailyChallengeResult` (the key and an
-`Outcome` per question: right, second try, wrong) through `PracticeStore.recordChallenge(_:)`, which
-keeps the first result for a key and returns it, so a challenge is taken once; a quit keeps nothing.
-The last 12 are kept, as JSON under `dailyChallengeResults` in the App Group. **Reset Practice keeps
-them**, since forgetting one would reopen its challenge. The last result's kind is `challenge`.
+practice record as in any quiz. **A challenge is taken from its first answer.** Each answer keeps a
+`DailyChallengeResult` (the key and an `Outcome` per question: right, second try, wrong) as it
+stands, the questions not yet answered counted wrong (`Quiz.keepChallengeResult()`, through
+`PracticeStore.recordChallenge(_:)`, which replaces the result kept for the key). So a quit, or the
+app left during the challenge, leaves it taken with the rest missed, and that result shows on the
+hub and can be shared; a challenge quit before any answer is not taken. `Quiz.start(scope:)`
+refuses a challenge already taken. The store keeps one result a key, the earliest day first, up to
+`DailyChallengeResult.keptCount` (400), dropping the earliest days beyond it; since no link opens a
+day after today, today's result is never the one dropped, however many links are opened. They are
+JSON under `dailyChallengeResults` in the App Group. **Reset Practice keeps them**, since forgetting
+one would reopen its challenge. The last result's kind is `challenge`.
 
 **The results and the hub.** The results show the dots under the score (`ChallengeDots`: circles in
 the results' green, yellow, and red, not the shared emoji, which the iOS 26 simulator draws as empty
 boxes) and Share Result in Ten More's place. Once today's challenge is taken, the hub's row says
-"Done today: 35 / 50" over the dots, and a tap shares it, with a share symbol at its end.
+"Done today: 35 / 50" over the dots, and a tap shares it, with a share symbol at its end. The row
+reads today's key when it is tapped, not when it was drawn, so a hub left open across midnight
+starts today's challenge.
 
 **The shared text** (`DailyChallengeResult.shareText(locale:)`), the date in the app's language:
 
@@ -1997,7 +2024,7 @@ November 24, 2026 · Elementary
 🟢🟢🟡🔴🟢  35 / 50
 
 Take this challenge in Conjugar:
-conjugar://quiz/challenge?date=2026-11-24&level=elementary&region=spain&source=challengeLink
+conjugar://quiz/challenge?date=2026-11-24&level=elementary&region=spain&version=1a2b3c4d&source=challengeLink
 
 Get Conjugar on the App Store:
 https://apps.apple.com/app/conjugar/id1236500467
@@ -2008,7 +2035,13 @@ desafío en Conjugar:", and "Descarga Conjugar en el App Store:".
 
 **The link.** `AppRouter` sets `pendingChallenge`, a `DailyChallengeRequest`, which `QuizView`
 resolves against today and the settings, then starts unless a quiz is under way; results on screen
-give way to it. A link to a challenge already taken opens the hub.
+give way to it. A link to a challenge already taken opens the hub with a note giving its result and
+Share Result, since the hub's row shows only today's at the learner's level. A link dated after the
+learner's today starts nothing, with a note naming the day, so that no one sees a day's questions
+before it; a friend in a time zone ahead shares a day that has not begun here, and the note asks
+for the link again on that day. A link whose `version` differs from this build's opens a note that
+the questions may differ, with Take the Challenge and Not Now; a link with no version, as the quiz
+widget's, is this build's.
 
 **The quiz widget** asks the first question of the day's challenge at the learner's level and
 region, in their tú or vos (`WidgetSnapshotWriter.challengeQuizQuestion(on:challenge:)`), no longer a
@@ -2070,9 +2103,9 @@ current time zone, and counted from 2026-01-01 in that calendar, so that a Buddh
 calendar setting cannot shift them. The file keeps the shape one day had: the first day's keys sit
 at the top level and the rest under `laterDays`, so a reader of either shape reads the other.
 
-**Stable through the day.** A frequent day seeds `SplitMix64` (`Models/Game/GameModels.swift`,
+**Stable through the day.** A frequent day seeds `SplitMix64` (`Models/SplitMix64.swift`,
 `nonisolated` so that the draw can use it) with the day number, so its verb is a function of the
-day. Its sequence must not change; `VerbDrawTests` pins its first outputs. A My Verbs day depends on
+day. Its sequence must not change; `VerbDrawTests` and `SeededSamplingTests` pin its first outputs. A My Verbs day depends on
 the list and on the turns before it. A rewrite keeps the verb of a day the previous week already
 held for today, so opening the app never changes the verb the widget has shown since midnight, and
 plans the later days afresh. The week also records, for the app alone, the My Verbs it was planned

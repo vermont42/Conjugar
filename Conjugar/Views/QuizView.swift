@@ -32,6 +32,8 @@ struct QuizView: View {
   @State private var shareButtonFrame = CGRect.zero
   /// The challenge row's frame, which the popover of a taken challenge's share anchors to.
   @State private var challengeRowFrame = CGRect.zero
+  /// What a challenge's link needs said before, or in place of, a challenge.
+  @State private var challengeNote: ChallengeNote?
   @FocusState private var fieldFocused: Bool
   /// The top of the letter keys over the keyboard, and the bottom of the in-progress scroll view,
   /// in global coordinates. See `letterKeysPadding`.
@@ -130,9 +132,11 @@ struct QuizView: View {
         }
         Current.analytics.signal(name: .viewQuizView)
         maybePromptGameCenter()
-        // Name the Form finds a prompt's verbs in the map, which takes a moment to load.
+        // Name the Form finds a prompt's verbs in the map, and a challenge's link carries the
+        // content version, which draws a challenge at every level. Each takes a moment.
         Task.detached(priority: .utility) {
           _ = ConjugationMap.bundled
+          _ = DailyChallenge.contentVersion
         }
       }
       // The tab's view handles the quiz links, never a sheet's. See `QuizLinkAction`.
@@ -152,7 +156,25 @@ struct QuizView: View {
         guard let request, sheetScope == nil else { return }
         router.pendingChallenge = nil
         let key = request.key(now: .now, level: Current.settings.quizLevel, region: Current.settings.region)
-        handleQuizLink(.challenge(key, source: request.source))
+        handleQuizLink(.challenge(key, source: request.source, isFromAnotherVersion: request.isFromAnotherVersion()))
+      }
+      .alert(L.DailyChallenge.title, isPresented: isShowingChallengeNote, presenting: challengeNote) { note in
+        switch note {
+        case .anotherVersion(let scope, let popsResults):
+          Button(L.DailyChallenge.takeIt) {
+            start(scope, popsResults: popsResults)
+          }
+          Button(L.DailyChallenge.notNow, role: .cancel) {}
+        case .notYet:
+          Button(L.Quiz.done, role: .cancel) {}
+        case .taken(let result):
+          Button(L.DailyChallenge.share) {
+            result.share(anchorRect: challengeRowFrame)
+          }
+          Button(L.Quiz.done, role: .cancel) {}
+        }
+      } message: { note in
+        Text(note.message)
       }
       .alert(L.Quiz.gameCenter, isPresented: $showingGameCenterPrompt) {
         Button(L.Quiz.no, role: .destructive) {
@@ -668,7 +690,10 @@ struct QuizView: View {
       accessibilityDetail: result.map { L.DailyChallenge.doneToday($0.spokenSummary) },
       trailingSystemImage: result == nil ? nil : "arrowshape.turn.up.right.circle.fill",
       start: {
-        if let result {
+        // The key of the tap, not of the render, so that a hub left open across midnight starts
+        // today's challenge rather than yesterday's.
+        let key = todaysChallengeKey
+        if let result = Current.practice.challengeResult(for: key) {
           result.share(anchorRect: challengeRowFrame)
         } else {
           startQuiz(scope: .challenge(key))
@@ -689,7 +714,7 @@ struct QuizView: View {
   /// A quiz link's request, as `QuizLinkAction` decides it.
   private func handleQuizLink(_ request: QuizLinkAction.Request) {
     var isChallengeTaken = false
-    if case .challenge(let key, _) = request {
+    if case .challenge(let key, _, _) = request {
       isChallengeTaken = Current.practice.challengeResult(for: key) != nil
     }
     let action = QuizLinkAction.action(
@@ -701,14 +726,35 @@ struct QuizView: View {
     switch action {
     case .returnToQuiz:
       break
-    case .showHub:
+    case .showChallengeResult(let key):
       showingResults = false
       navigationPath = NavigationPath()
-    case .start(let scope, let popsResults):
-      if popsResults {
-        startFromResults(scope: scope)
+      challengeNote = Current.practice.challengeResult(for: key).map(ChallengeNote.taken)
+    case .challengeNotYet(let key):
+      challengeNote = .notYet(key)
+    case .start(let scope, let popsResults, let notesAnotherVersion):
+      if notesAnotherVersion {
+        challengeNote = .anotherVersion(scope, popsResults: popsResults)
       } else {
-        startQuiz(scope: scope)
+        start(scope, popsResults: popsResults)
+      }
+    }
+  }
+
+  private func start(_ scope: QuizScope, popsResults: Bool) {
+    if popsResults {
+      startFromResults(scope: scope)
+    } else {
+      startQuiz(scope: scope)
+    }
+  }
+
+  private var isShowingChallengeNote: Binding<Bool> {
+    Binding {
+      challengeNote != nil
+    } set: { isShown in
+      if !isShown {
+        challengeNote = nil
       }
     }
   }
@@ -1961,6 +2007,25 @@ enum TabQuizScope: CaseIterable {
       return L.MyVerbs.title
     case .custom:
       return L.CustomQuiz.segment
+    }
+  }
+}
+
+/// What the Quiz tab says about a challenge's link: that it came from another version, before the
+/// challenge starts; that its day has not begun here; or that it was taken, with its result.
+private enum ChallengeNote {
+  case anotherVersion(QuizScope, popsResults: Bool)
+  case notYet(DailyChallenge.Key)
+  case taken(DailyChallengeResult)
+
+  var message: String {
+    switch self {
+    case .anotherVersion:
+      return L.DailyChallenge.anotherVersion
+    case .notYet(let key):
+      return L.DailyChallenge.notYet(date: key.longDate())
+    case .taken(let result):
+      return L.DailyChallenge.taken(date: result.key.longDate(), level: result.key.level.localizedName, result: result.pointsLine)
     }
   }
 }

@@ -4,7 +4,7 @@
 //
 //  The daily challenge: its seed and day, the draw every device makes from them, the result and
 //  the text it shares, the quiz widget's question, the challenge in a quiz, its store, and its
-//  link.
+//  link and version.
 //
 
 import Foundation
@@ -129,6 +129,53 @@ struct DailyChallengeTests {
     #expect(sawTú)
   }
 
+  /// A tú learner and a vos learner answer questions of the same kind: over sixty days at every
+  /// level and in both regions, the same count of irregular questions, question by question.
+  @Test(arguments: QuizLevel.allCases)
+  func aTúLearnerAndAVosLearnerMeetTheSameIrregularity(level: QuizLevel) {
+    func isIrregular(_ question: QuizQuestion) -> Bool {
+      QuizDraw.isIrregular(question.verb, in: question.cell) == true
+    }
+    for region in Region.allCases {
+      for offset in 0..<60 {
+        let key = key(offset, level: level, region: region)
+        let asTú = DailyChallenge.questions(for: key)
+        let asVos = DailyChallenge.questions(for: key, secondSingular: .secondSingularVos)
+        #expect(asTú.map(isIrregular) == asVos.map(isIrregular), "\(key.day) \(region): \(asTú.map(signature)) / \(asVos.map(signature))")
+      }
+    }
+  }
+
+  /// A small made-up verb list in frequency order, so that the pinned draw below depends on the
+  /// draw's code and the engine, never on a verb import.
+  private static let pinnedVerbs: [VerbMapEntry] = [
+    ("ser", "19"), ("estar", "20"), ("tener", "31"), ("hacer", "29"), ("ir", "24"), ("haber", "21"),
+    ("decir", "28"), ("poner", "30"), ("hablar", "1"), ("pensar", "4A"), ("volver", "5B-4"), ("salir", "11"),
+    ("venir", "32"), ("vivir", "3"), ("trabajar", "1"), ("mantener", "31-1"), ("pedir", "6B"),
+    ("escribir", "3-11"), ("comer", "2"), ("dormir", "6C"), ("beber", "2"), ("componer", "30-1")
+  ].enumerated().map { index, verb in
+    VerbMapEntry(
+      infinitive: verb.0,
+      classNumbers: [verb.1],
+      glosses: [""],
+      isReflexive: false,
+      hits: 1_000 - index,
+      bookHits: nil,
+      hitsAreProvisional: false,
+      frequencyRank: index + 1
+    )
+  }
+
+  /// One challenge's draw, pinned. A failure means a change to the draw, its sampling, the level's
+  /// tenses, or the engine moved every device's challenge, and `DailyChallenge.contentVersion` now
+  /// differs from the last build's, so that links between the two say so.
+  @Test func oneChallengesDrawIsPinned() {
+    let beginner = DailyChallenge.draw(for: DailyChallenge.Key(day: "2026-11-24", level: .beginner, region: .latinAmerica), verbs: Self.pinnedVerbs)
+    #expect(beginner.map(signature) == ["mantener pr fp", "ser pr fs", "trabajar pr ss", "ir pr ts", "beber io ss"])
+    let elementary = DailyChallenge.draw(for: DailyChallenge.Key(day: "2026-11-24", level: .elementary, region: .spain), verbs: Self.pinnedVerbs)
+    #expect(elementary.map(signature) == ["ir pi ts", "trabajar ii sp", "componer pr sp", "decir pr fs", "estar pt fp"])
+  }
+
   @Test func aResultCountsItsQuestionsAsFirstAsked() {
     let key = key(0, level: .intermediate)
     let questions = DailyChallenge.questions(for: key)
@@ -151,7 +198,7 @@ struct DailyChallengeTests {
       🟢🟢🟡🔴🟢  35 / 50
 
       Take this challenge in Conjugar:
-      conjugar://quiz/challenge?date=2026-11-24&level=elementary&region=spain&source=challengeLink
+      conjugar://quiz/challenge?date=2026-11-24&level=elementary&region=spain&version=\(DailyChallenge.contentVersion)&source=challengeLink
 
       Get Conjugar on the App Store:
       https://apps.apple.com/app/conjugar/id1236500467
@@ -302,9 +349,8 @@ struct DailyChallengeTests {
     #expect(practice.levelBest(at: .elementary) == nil)
 
     let again = makeQuiz(practice: practice, gameCenter: gameCenter)
-    #expect(again.start(scope: .challenge(key)))
-    finish(again)
-    #expect(again.challengeResult == quiz.challengeResult)
+    #expect(!again.start(scope: .challenge(key)))
+    #expect(again.quizState == .notStarted)
     #expect(practice.challengeResults.count == 1)
   }
 
@@ -318,7 +364,9 @@ struct DailyChallengeTests {
     quiz.quit()
   }
 
-  @Test func aQuitChallengeKeepsNothing() {
+  /// A quit after one answer, its correction seen or not, leaves the challenge taken with the four
+  /// unanswered questions wrong, so that it cannot be taken again with its answers known.
+  @Test func aChallengeQuitAfterOneAnswerIsTakenWithTheRestWrong() {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     let key = key(0, level: .beginner)
     let quiz = makeQuiz(practice: practice)
@@ -326,18 +374,93 @@ struct DailyChallengeTests {
     quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
     quiz.quit()
 
-    #expect(practice.challengeResult(for: key) == nil)
-    #expect(quiz.challengeResult == nil)
+    let expected: [DailyChallenge.Outcome] = [.right, .wrong, .wrong, .wrong, .wrong]
+    #expect(practice.challengeResult(for: key)?.outcomes == expected)
+    #expect(practice.challengeResult(for: key)?.pointsLine == "10 / 50")
+    #expect(quiz.challengeResult?.outcomes == expected)
+    let again = makeQuiz(practice: practice)
+    #expect(!again.start(scope: .challenge(key)))
   }
 
-  @Test func theStoreKeepsTheLatestResults() {
+  /// A wrong first answer counts as wrong too: the challenge left on its correction is taken.
+  @Test func aChallengeLeftOnACorrectionIsTaken() {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
-    for offset in 0..<(DailyChallengeResult.keptCount + 3) {
+    let key = key(1, level: .intermediate)
+    let quiz = makeQuiz(practice: practice)
+    #expect(quiz.start(scope: .challenge(key)))
+    #expect(quiz.process(proposedAnswer: "zzzzzzzz") == .noMatch)
+    quiz.quit()
+    #expect(practice.challengeResult(for: key)?.outcomes == Array(repeating: .wrong, count: DailyChallenge.questionCount))
+  }
+
+  /// The app left during a challenge, its quiz never quit or finished: the next launch reads the
+  /// result its answers so far kept.
+  @Test func aChallengeLeftWithTheAppIsTakenAtTheNextLaunch() {
+    let getterSetter = GetterSetterFake()
+    let key = key(2, level: .elementary)
+    let quiz = makeQuiz(practice: PracticeStore(getterSetter: getterSetter))
+    #expect(quiz.start(scope: .challenge(key)))
+    quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
+    quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
+
+    let relaunched = PracticeStore(getterSetter: getterSetter)
+    #expect(relaunched.challengeResult(for: key)?.outcomes == [.right, .right, .wrong, .wrong, .wrong])
+    #expect(!makeQuiz(practice: relaunched).start(scope: .challenge(key)))
+    quiz.quit()
+  }
+
+  /// Started and quit before any answer, nothing was taken, and the challenge starts again.
+  @Test func aChallengeQuitBeforeAnyAnswerIsNotTaken() {
+    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let key = key(0, level: .advanced)
+    let quiz = makeQuiz(practice: practice)
+    #expect(quiz.start(scope: .challenge(key)))
+    quiz.quit()
+
+    #expect(practice.challengeResult(for: key) == nil)
+    #expect(quiz.challengeResult == nil)
+    let again = makeQuiz(practice: practice)
+    #expect(again.start(scope: .challenge(key)))
+    again.quit()
+  }
+
+  /// Twelve challenges opened from links, earlier days and other levels, once pushed today's out of
+  /// a store of twelve, which let it be taken again.
+  @Test func twelveChallengesFromLinksDoNotReopenTodays() {
+    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let today = key(30, level: .beginner)
+    practice.recordChallenge(DailyChallengeResult(key: today, outcomes: [.right]))
+    for offset in 0..<12 {
+      practice.recordChallenge(DailyChallengeResult(key: key(offset, level: offset.isMultiple(of: 2) ? .advanced : .elementary, region: .spain), outcomes: [.wrong]))
+    }
+    #expect(practice.challengeResult(for: today) != nil)
+    #expect(!makeQuiz(practice: practice).start(scope: .challenge(today)))
+  }
+
+  /// Beyond the cap, the earliest days go, whatever order they were taken in, so the latest day,
+  /// which is today's, stays.
+  @Test func theStoreDropsTheEarliestDaysBeyondItsCap() {
+    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let latest = key(DailyChallengeResult.keptCount + 2, level: .beginner)
+    practice.recordChallenge(DailyChallengeResult(key: latest, outcomes: [.right]))
+    for offset in 0..<(DailyChallengeResult.keptCount + 2) {
       practice.recordChallenge(DailyChallengeResult(key: key(offset, level: .beginner), outcomes: [.right]))
     }
     #expect(practice.challengeResults.count == DailyChallengeResult.keptCount)
-    #expect(practice.challengeResult(for: key(0, level: .beginner)) == nil)
-    #expect(practice.challengeResult(for: key(DailyChallengeResult.keptCount + 2, level: .beginner)) != nil)
+    #expect(practice.challengeResult(for: latest) != nil)
+    #expect(practice.challengeResult(for: key(2, level: .beginner)) == nil)
+    #expect(practice.challengeResult(for: key(3, level: .beginner)) != nil)
+    #expect(practice.challengeResults.map(\.key.day) == practice.challengeResults.map(\.key.day).sorted())
+  }
+
+  /// A quiz's later answers replace the result its first kept, and only one result is kept a key.
+  @Test func aChallengesResultIsReplacedAsItGoes() {
+    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let key = key(3, level: .beginner)
+    practice.recordChallenge(DailyChallengeResult(key: key, outcomes: [.right, .wrong]))
+    practice.recordChallenge(DailyChallengeResult(key: key, outcomes: [.right, .right]))
+    #expect(practice.challengeResults.count == 1)
+    #expect(practice.challengeResult(for: key)?.outcomes == [.right, .right])
   }
 
   /// A launch reads the results back, and Reset Practice keeps them, since forgetting one would
@@ -367,7 +490,7 @@ struct DailyChallengeTests {
   @Test func aLinkNamesItsChallengeAndOpensIt() throws {
     let key = DailyChallenge.Key(day: "2026-11-24", level: .intermediate, region: .spain)
     let link = try #require(URL.challengeDeeplink(key, source: .challengeLink))
-    #expect(link.absoluteString == "conjugar://quiz/challenge?date=2026-11-24&level=intermediate&region=spain&source=challengeLink")
+    #expect(link.absoluteString == "conjugar://quiz/challenge?date=2026-11-24&level=intermediate&region=spain&version=\(DailyChallenge.contentVersion)&source=challengeLink")
 
     let router = AppRouter()
     router.handle(url: link)
@@ -377,6 +500,31 @@ struct DailyChallengeTests {
     let request = try #require(router.pendingChallenge)
     #expect(request.source == .challengeLink)
     #expect(request.key(now: .now, level: .beginner, region: .latinAmerica) == key)
+    #expect(request.version == DailyChallenge.contentVersion)
+    #expect(!request.isFromAnotherVersion())
+  }
+
+  /// A link carries the content version of the app that shared it, and one from another version
+  /// is recognized. A link with no version, as the quiz widget's, is this version's.
+  @Test func aLinkWithAnotherContentVersionIsRecognized() throws {
+    let version = DailyChallenge.contentVersion
+    #expect(version.count == 8)
+    #expect(version.allSatisfy { $0.isHexDigit })
+    let key = DailyChallenge.Key(day: "2026-11-24", level: .beginner, region: .spain)
+    let other = version == "00000000" ? "00000001" : "00000000"
+    let link = try #require(URL.challengeDeeplink(key, source: .challengeLink, version: other))
+    let router = AppRouter()
+    router.handle(url: link)
+    let request = try #require(router.pendingChallenge)
+    #expect(request.version == other)
+    #expect(request.isFromAnotherVersion())
+    #expect(request.key(now: .now, level: .advanced, region: .latinAmerica) == key)
+
+    let widget = AppRouter()
+    widget.handle(url: try #require(URL.challengeDeeplink(nil, source: .challengeWidget)))
+    let unversioned = try #require(widget.pendingChallenge)
+    #expect(unversioned.version == nil)
+    #expect(!unversioned.isFromAnotherVersion())
   }
 
   /// A part the link leaves out or names wrongly is the learner's own: today, their level, their

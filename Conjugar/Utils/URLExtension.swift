@@ -115,13 +115,15 @@ extension URL {
   }
 
   /// `conjugar://quiz/daily?source=reminder`, which a tapped reminder opens.
-  /// `conjugar://quiz/challenge?date=2026-11-24&level=elementary&region=spain&source=challengeLink`,
-  /// a day's challenge. Without the key, the day's challenge at the learner's level and region.
-  nonisolated static func challengeDeeplink(_ key: DailyChallenge.Key?, source: AnalyticsSource) -> URL? {
+  /// `conjugar://quiz/challenge?date=2026-11-24&level=elementary&region=spain&version=1a2b3c4d&source=challengeLink`,
+  /// a day's challenge and the content version that drew it (`DailyChallenge.contentVersion`).
+  /// Without the key, the day's challenge at the learner's level and region, and no version.
+  nonisolated static func challengeDeeplink(_ key: DailyChallenge.Key?, source: AnalyticsSource, version: String? = nil) -> URL? {
     deeplink(host: quizHost, target: challengeTarget, queryItems: [
       key.map { URLQueryItem(name: dateQueryName, value: $0.day) },
       key.map { URLQueryItem(name: levelQueryName, value: $0.levelKey) },
       key.map { URLQueryItem(name: regionQueryName, value: $0.regionKey) },
+      key.map { _ in URLQueryItem(name: versionQueryName, value: version ?? DailyChallenge.contentVersion) },
       URLQueryItem(name: sourceQueryName, value: source.rawValue)
     ])
   }

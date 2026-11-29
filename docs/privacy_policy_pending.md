@@ -1341,3 +1341,24 @@ No change. The bullet stays as the no-quiz-score section gives it.
 ### Spanish
 
 Sin cambios. El punto queda como lo da la sección sobre la puntuación del cuestionario.
+
+## The daily challenge's link and result (pedagogy fixes plan, Phase 8, 2026-11-29)
+
+A shared challenge's link gains `version`, eight hex digits naming the content of the app version
+that drew the challenge (its verb list, levels, and draw), so that the app can say when a friend's
+link comes from another version. The link travels only in text the learner shares, and the version
+says nothing about the learner or the result, so it sends nothing to the developer. No signal,
+parameter, or value changes. A challenge is now kept from its first answer, a quit one with its
+unanswered questions counted wrong, and the device keeps up to 400 results rather than the last
+twelve. The paragraph after the list, as the daily-challenge section rewrote it, already says "the
+results of your last daily challenges" and that a result "leaves your device only if you share it
+yourself", which cover both, so no wording changes in either language. Apply nothing for this
+section beyond that section's text.
+
+### English
+
+No change. The paragraph stays as the daily-challenge section gives it.
+
+### Spanish
+
+Sin cambios. El párrafo queda como lo da la sección sobre el desafío diario.

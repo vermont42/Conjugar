@@ -149,7 +149,9 @@ Conjugar/
 │   │                           #   and day's dismissal, the last quiz's results, the Speed Round's best, each level's best ranked score, the daily streak, Reset Practice, and the migration of LearnerVerbs' old review schedules
 │   ├── SpeedRound.swift        # The Speed Round: its constants, the mastered items it may ask, QuizScope.speedRound, and QuizDraw.speedRoundQuestions
 │   │                           #   (each item in turn, never twice running) with speedRoundCells (the irregular cells a mastered key conjugation asks)
-│   ├── DailyChallenge.swift    # The daily challenge: its key (day, level, region) and seed, the draw every device makes, the result and its shared text, QuizScope.challenge, and the link's request
+│   ├── DailyChallenge.swift    # The daily challenge: its key (day, level, region) and seed, the draw every device makes (no tú cell unlike its vos), the content version a link carries, the result and its shared text, QuizScope.challenge, and the link's request
+│   ├── SplitMix64.swift        # The seedable generator the challenge, the verb of the day, and tests draw from; its sequence must never change
+│   ├── SeededSampling.swift    # A bounded pick, an element pick, and a shuffle made from a generator's next() alone, so no toolchain moves a challenge
 │   ├── DailySession.swift      # The daily session: QuizScope.daily, the streak's bands, and what the hub's row and the results say
 │   ├── DailyStreak.swift       # The daily session's streak: finished sessions by calendar day, its status, and the repair of one missed day
 │   ├── DailyReminder.swift     # The Daily Reminder setting, DailyReminderPlan (14 days of worded reminders), and its rescheduling
@@ -175,7 +177,7 @@ Conjugar/
 │   ├── CustomQuiz.swift        # The Quiz tab's Custom choice: chosen tenses and a QuizVerbSet (all, a band, a collection, a shared list of infinitives, My Verbs), each the level's when unchosen; stored as tenses=…&verbs=… (or infinitives=…); QuizScope.custom
 │   ├── PracticeSet.swift       # A custom quiz shared as a link or a QR code: the conjugar://quiz/set link both ways, My Verbs shared as a list (at most 100), the level that travels, the scope its quiz asks, the share text; PracticeSetRequest
 │   ├── QuizState.swift         # notStarted / inProgress / finished / quit
-│   ├── QuizLinkAction.swift    # What the Quiz tab does with a quiz/start, quiz/daily, or quiz/challenge request: return to the quiz under way, show the hub for a taken challenge, or start, popping the results
+│   ├── QuizLinkAction.swift    # What the Quiz tab does with a quiz/start, quiz/daily, or quiz/challenge request: return to the quiz under way, show a taken challenge's result, refuse a day after today, or start, popping the results and noting a link from another version
 │   ├── ConjugationResult.swift # What an answered question earned: totalMatch (10) / secondAttemptMatch (5) / noMatch
 │   ├── AnswerSlip.swift        # Whether a wrong answer is a slip that earns one more attempt (accents only, a grave included, or one edit in a blank of four letters or more), and never another cell of the verb in a tense the session asks; QuizQuestion.isSlip(_:askedTenses:)
 │   ├── AnswerDiagnosis.swift   # The one line that names a wrong answer's error, from exact constructions over the verb's model (a negative command, a spelling or stem change left out, an ending by analogy such as dijieron, hablastes, or oies, the regular form, another cell); QuizQuestion.diagnosis(of:askedTenses:)
@@ -433,6 +435,7 @@ ConjugarTests/
 │   ├── LearnerVerbsTests.swift         # The learner's record (opens, stars, recents, Clear, Remove, Reset Practice's forget, older JSON), its store and its backup of a corrupt record, the list modes
 │   ├── VerbDrawTests.swift             # The verb of the day and random verbs: weights, My Verbs every third day in turn over a list that
 │   │                                   #   grows, is reordered, or loses a verb, the band, one in three on demand, the seeded generator's sequence
+│   ├── SeededSamplingTests.swift       # SplitMix64's first outputs and SeededSampling's picks and shuffle for a seed, pinned, and an even bounded pick
 │   ├── WidgetWeekTests.swift           # The widgets' week: seven dated days of VerbDraw's verbs, today kept on a rewrite, turns across odd
 │   │                                   #   openings, the gate, the file read both ways, the timeline, the eighth day, an answer's own day
 │   ├── ReviewScheduleTests.swift       # The ladder alone: a start, reviews, a reveal stopping at the second box, a new item, answers moving an item only when due
@@ -498,7 +501,8 @@ ConjugarTests/
 │   │                                   #   conjugation's cells by level), the scope, the best, and rounds (a miss moving on, nothing recorded, batches, sixty ticks)
 │   ├── DailyChallengeTests.swift       # The daily challenge: the pinned seed, days, the same draw from the same key, five balanced
 │   │                                   #   questions by level and region, vos, the result and the agreed text, the widget's question and its
-│   │                                   #   wrong answers' shape, a challenge in a quiz (whatever the device, no re-ask, kept once), the store, the link
+│   │                                   #   wrong answers' shape, tú and vos alike, a draw over a made-up verb list pinned, a challenge in a quiz
+│   │                                   #   (whatever the device, no re-ask, taken from its first answer), the store and its cap, the link and its version
 │   ├── DailySessionTests.swift         # The streak under a fixed calendar (repair, a 25-hour day, pruning, bands), the session's draw and
 │   │                                   #   flags, quizzes finished on chosen days, the reminder plan and rescheduling, the setting, the link
 │   ├── AnswerDiagnosisTests.swift      # Each diagnosis for real verbs, the answers that get none, the lines in English, and a diagnosed error's second attempt in a quiz

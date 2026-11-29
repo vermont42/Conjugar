@@ -25,9 +25,10 @@ final class PracticeStore {
   private(set) var levelBests: [String: Int] = [:]
   /// The days a daily session was finished, kept on the device and sent nowhere but as a band.
   private(set) var dailyStreak = DailyStreak()
-  /// The challenges finished lately, the newest last, kept on the device and sent nowhere. Reset
-  /// Practice keeps them, since each is a day's result rather than part of the record, and
-  /// forgetting one would let its challenge be taken again.
+  /// The challenges taken, one result for each key, the earliest day first, kept on the device and
+  /// sent nowhere. Reset Practice keeps them, since each is a day's result rather than part of the
+  /// record. Forgetting one would let its challenge be taken again, so only the earliest days are
+  /// dropped, and only beyond `DailyChallengeResult.keptCount`.
   private(set) var challengeResults: [DailyChallengeResult] = []
   /// When the review card was last dismissed before its reveal, which hides the card for the rest
   /// of that day and leaves its items due. Kept apart from the record, whose due dates Review and
@@ -143,18 +144,19 @@ final class PracticeStore {
     challengeResults.last { $0.key == key }
   }
 
-  /// A finished challenge, kept unless its key was finished before, since a challenge is taken
-  /// once. Returns the result the challenge keeps.
-  @discardableResult
-  func recordChallenge(_ result: DailyChallengeResult) -> DailyChallengeResult {
-    if let kept = challengeResult(for: result.key) {
-      return kept
-    }
-    challengeResults = Array((challengeResults + [result]).suffix(DailyChallengeResult.keptCount))
+  /// A challenge's result as it stands, which replaces the result kept for its key. Only the quiz
+  /// that took the challenge records it, from its first answer on, since `Quiz.start` refuses a
+  /// challenge already taken.
+  func recordChallenge(_ result: DailyChallengeResult) {
+    var results = challengeResults.filter { $0.key != result.key } + [result]
+    // A stable sort, so that results of one day keep the order they were taken in.
+    results = results.enumerated()
+      .sorted { ($0.element.key.day, $0.offset) < ($1.element.key.day, $1.offset) }
+      .map(\.element)
+    challengeResults = Array(results.suffix(DailyChallengeResult.keptCount))
     if let data = try? JSONEncoder().encode(challengeResults), let json = String(data: data, encoding: .utf8) {
       getterSetter.set(key: DailyChallengeResult.storageKey, value: json)
     }
-    return result
   }
 
   /// A quiz's final answer to a question, and how it was reached (`PracticeRecord.Answer`): a

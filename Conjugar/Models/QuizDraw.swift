@@ -104,20 +104,40 @@ nonisolated enum QuizDraw {
   /// earlier one is dropped.
   ///
   /// No drawn question is one of `excluding`, a session's earlier rounds, while another fits its
-  /// slot.
+  /// slot. A verb that `admitting` refuses for a cell is never drawn for it.
   static func round(
     cells: [ConjugationCell],
     band frequencyBand: FrequencyBand?,
     placing placed: [QuizQuestion] = [],
     excluding excluded: Set<QuizQuestion.Key> = [],
+    admitting admits: Admission? = nil,
     using generator: inout some RandomNumberGenerator
   ) -> [QuizQuestion] {
     guard let band = bands[frequencyBand], !cells.isEmpty else {
       return []
     }
-    var draw = Draw(band: band)
+    var draw = Draw(band: band, admits: admits)
     return draw.questions(cells: cells, placing: placed, excluding: excluded, using: &generator)
   }
+
+  /// A round as `round(cells:band:placing:excluding:admitting:using:)` draws it, from `verbs`, the
+  /// most frequent first, in place of a band, so that a test can pin a draw that no change to the
+  /// verb list moves.
+  static func round(
+    cells: [ConjugationCell],
+    verbs: [VerbMapEntry],
+    admitting admits: Admission? = nil,
+    using generator: inout some RandomNumberGenerator
+  ) -> [QuizQuestion] {
+    guard !verbs.isEmpty, !cells.isEmpty else {
+      return []
+    }
+    var draw = Draw(band: Band(frequencyBand: nil, verbs: verbs, isShared: false), admits: admits)
+    return draw.questions(cells: cells, placing: [], excluding: [], using: &generator)
+  }
+
+  /// Whether a verb may be asked a cell, beyond what the draw itself requires.
+  typealias Admission = @Sendable (String, ConjugationCell) -> Bool
 
   private enum Kind: Int, CaseIterable {
     case core
@@ -142,15 +162,19 @@ nonisolated enum QuizDraw {
   private struct Band {
     let frequencyBand: FrequencyBand?
     let verbs: [VerbMapEntry]
+    /// One of `bands`, whose classes in a cell are kept for the next draw. Any other band's are
+    /// not, since they would be kept under a shared band's name.
+    let isShared: Bool
     let reachesRareCompounds: Bool
     let reachesBeyondFrequent: Bool
     /// The band's infinitives by class number, then by kind (`Kind.rawValue`), each list by
     /// frequency.
     let verbsByClass: [String: [[String]]]
 
-    init(frequencyBand: FrequencyBand?, verbs: [VerbMapEntry]) {
+    init(frequencyBand: FrequencyBand?, verbs: [VerbMapEntry], isShared: Bool = true) {
       self.frequencyBand = frequencyBand
       self.verbs = verbs
+      self.isShared = isShared
       reachesRareCompounds = verbs.contains(where: QuizDraw.isRareCompound)
       reachesBeyondFrequent = verbs.contains { !$0.isIn(QuizDraw.frequentBand) }
       var verbsByClass: [String: [[String]]] = [:]
@@ -250,13 +274,15 @@ nonisolated enum QuizDraw {
   /// same quiz in every process.
   private static func classes(of band: Band, in cell: ConjugationCell) -> [ClassInCell] {
     let key = BandCell(frequencyBand: band.frequencyBand, cell: cell)
-    if let known = classesByBandCell.withLock({ $0[key] }) {
+    if band.isShared, let known = classesByBandCell.withLock({ $0[key] }) {
       return known
     }
     let computed = classIrregularity(in: cell).compactMap { classNumber, isIrregular in
       band.verbsByClass[classNumber].map { ClassInCell(isIrregular: isIrregular, ending: endingsByClass[classNumber], verbsByKind: $0, cell: cell) }
     }
-    classesByBandCell.withLock { $0[key] = computed }
+    if band.isShared {
+      classesByBandCell.withLock { $0[key] = computed }
+    }
     return computed
   }
 
@@ -329,10 +355,12 @@ nonisolated enum QuizDraw {
 
   private struct Draw {
     let band: Band
+    let admits: Admission?
     private var candidatesByKey: [CandidateKey: Candidates] = [:]
 
-    init(band: Band) {
+    init(band: Band, admits: Admission?) {
       self.band = band
+      self.admits = admits
     }
 
     mutating func questions(
@@ -345,13 +373,13 @@ nonisolated enum QuizDraw {
 
       var roleNeeds: [(role: Role, count: Int)] = [(.core, QuizDraw.minimumCoreQuestions)]
       if band.reachesRareCompounds {
-        roleNeeds.append((.rareCompound, Int.random(in: QuizDraw.rareCompoundRange, using: &generator)))
+        roleNeeds.append((.rareCompound, generator.seededInt(in: QuizDraw.rareCompoundRange)))
       } else {
         roleNeeds.append((.compound, 1))
       }
       // A role goes to different cells where it can, since a cell may hold only one core verb
       // of the irregularity it is given (haces alone is regular among the core verbs' tú forms).
-      var unassigned = slots.indices.shuffled(using: &generator)
+      var unassigned = slots.indices.seededShuffled(using: &generator)
       for (role, needed) in roleNeeds {
         var cellsGiven: Set<ConjugationCell> = []
         for _ in 0..<needed {
@@ -371,7 +399,7 @@ nonisolated enum QuizDraw {
       // The core verbs are all frequent, so the reach goes to the other slots.
       if band.reachesBeyondFrequent {
         var beyondNeeded = QuizDraw.beyondFrequentCount(of: cells.count) - slots.filter { $0.placed != nil && $0.reach == .beyond }.count
-        for index in slots.indices.shuffled(using: &generator) where slots[index].role != .core && slots[index].placed == nil {
+        for index in slots.indices.seededShuffled(using: &generator) where slots[index].role != .core && slots[index].placed == nil {
           let cell = slots[index].cell
           let role = slots[index].role
           if beyondNeeded > 0, hasCandidate(cell, role, isIrregular: nil, reach: .beyond) {
@@ -400,7 +428,7 @@ nonisolated enum QuizDraw {
       for slot in slots where slot.placed != nil && slot.isIrregular == true {
         irregularWhereFew[slot.cell.tense, default: 0] += 1
       }
-      for index in flexible.shuffled(using: &generator) {
+      for index in flexible.seededShuffled(using: &generator) {
         let tense = slots[index].cell.tense
         if fewTenses.contains(tense) {
           let taken = irregularWhereFew[tense, default: 0]
@@ -634,6 +662,9 @@ nonisolated enum QuizDraw {
         guard !askedKeys.contains(QuizQuestion.Key(verb: verb, cell: slot.cell)) else {
           return false
         }
+        guard admits?(verb, slot.cell) ?? true else {
+          return false
+        }
         guard let isIrregular = QuizDraw.isIrregular(verb, in: slot.cell) else {
           return false
         }
@@ -655,7 +686,7 @@ nonisolated enum QuizDraw {
           continue
         }
         for attempt in 0..<Self.attempts {
-          let verb = pool[Int.random(in: 0..<pool.count, using: &generator)]
+          let verb = pool[generator.seededIndex(below: pool.count)]
           if fits(verb, isIrregular: key.isIrregular, allowingAskedVerb: attempt >= Self.attempts / 2) {
             return QuizQuestion(verb, slot.cell.tense, slot.cell.personNumber)
           }

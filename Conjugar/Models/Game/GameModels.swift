@@ -378,23 +378,3 @@ struct JaleoPop: Identifiable {
   /// readable before it drifts off.
   var hold: Double = 0
 }
-
-/// A tiny seedable RNG (SplitMix64) so boss tests can script exact dance phrases.
-/// Production uses `SystemRandomNumberGenerator`; tests inject this with a seed. `VerbDraw` seeds
-/// one with a day number, so it is `nonisolated` and its sequence must never change: a change would
-/// change which verb a day names.
-nonisolated struct SplitMix64: RandomNumberGenerator {
-  private var state: UInt64
-
-  init(seed: UInt64) {
-    state = seed
-  }
-
-  mutating func next() -> UInt64 {
-    state &+= 0x9E3779B97F4A7C15
-    var z = state
-    z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
-    z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
-    return z ^ (z >> 31)
-  }
-}

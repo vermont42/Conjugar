@@ -13630,3 +13630,55 @@ On the iPhone, seguir's model asked "él" for its pretérito and showed "él sig
 while the list above still read "sigo · seguí · seguiré · seguido". On the iPad, in Spanish, the
 abolir set's Comenzar sat disabled above "El test no tiene nada que preguntar de estos verbos en
 estos tiempos."
+
+## The Daily Challenge, Taken Once and the Same for Everyone (2026-11-29)
+
+Phase 8 of the pedagogy fixes was about the daily challenge, which promised two things it did not
+deliver: that you take it once, and that it is the same for everyone today.
+
+"Take it once" failed at the quit. A challenge's result was kept only when the fifth question was
+answered, so a learner could answer four wrong, see each correction, quit, and start again with the
+answers known. Josh ruled that a challenge is taken from its first answer, with the unanswered
+questions counted wrong. I first pictured closing a challenge at the quit and again at the next
+launch, for an app killed mid-challenge. Then it was simpler to keep the result after every answer,
+padded with wrong answers for the questions still ahead. A quit, a crash, and an app swiped away
+then all leave the same record, and there is nothing to close. The quiz refuses to start a
+challenge that has a result, which is now the whole of "taken once".
+
+The store had its own way of reopening a challenge. It kept the last twelve results, so opening
+twelve friends' links pushed today's result out and today's challenge came back. It now keeps one
+result per key, sorted by day, and drops the earliest days past a cap of 400. Since no link may name
+a day after today, today's result is always among the latest and never the one dropped.
+
+That rule, no day after today, has a cost I flagged for Josh. A friend in Tokyo shares their
+challenge on the morning of the 30th; for a learner in California it is still the 29th, and the
+link waits a day. The alternative, accepting any day that has begun somewhere on Earth, would let
+anyone preview tomorrow's challenge from two in the morning Pacific time. The link now at least
+says why it did nothing.
+
+"The same for everyone" failed in two ways. A vos learner was asked the tú questions in vos, and vos
+is regular exactly where tú is most irregular: piensas against pensás, haz against hacé. On about
+half of Beginner's days the vos challenge had fewer irregular questions. The draw now refuses any
+tú question whose vos form differs in irregularity, passed to the shared draw as a predicate, and a
+test walks sixty days at every level to check that both learners meet the same irregularity
+question by question.
+
+The other way was the toolchain. The draw used the standard library's `Int.random(in:using:)` and
+`shuffled(using:)`, which do not promise how they consume a generator. I wrote a bounded pick, an
+element pick, and a Fisher and Yates shuffle over the generator's `next()` and pinned their outputs.
+That changed every seeded quiz's draw, not just the challenge's. Nothing pinned a list of
+questions, but one chance-based test had been passing on its seed's luck and needed more rounds.
+
+What can still move a challenge between builds is real change: a verb import, an engine fix, a
+new rule in the draw. So a shared link now carries a content version, eight hex digits folded from
+everything the draw reads plus the challenges it draws on a reference day. Folding in actual draws
+means nobody has to remember to bump a number when the engine changes. A link from another version
+opens a note that the questions may differ. It costs about half a second cold in a debug build, so
+the Quiz tab computes it in the background. To pin a challenge without a verb import breaking the
+pin, a test draws over a made-up list of 22 verbs.
+
+Against the old rules put back inside the new code, twelve tests failed with 77 issues. In the
+simulator, a Beginner challenge missed once and quit left the hub at "Done today: 0 / 50" over five
+red dots, and its link answered with that result and a Share button rather than a fresh start. On the
+iPad, in Spanish, the same note read "Ya hiciste el desafío de nivel Avanzado del 29 de noviembre de
+2026: 0 / 50."

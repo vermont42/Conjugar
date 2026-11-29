@@ -56,6 +56,8 @@ extension URL {
   nonisolated static let dateQueryName = "date"
   /// A daily challenge's region, `spain` or `latinAmerica`.
   nonisolated static let regionQueryName = "region"
+  /// The content version of the app that shared a daily challenge (`DailyChallenge.contentVersion`).
+  nonisolated static let versionQueryName = "version"
 
   /// Whether this is a `conjugar://` link. iOS opens the app for the scheme in any case, so the
   /// app compares it without regard to case too.

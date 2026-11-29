@@ -77,8 +77,8 @@ class Quiz {
   private(set) var isNewSpeedRoundBest = false
   /// The streak a finished daily session left, which its results show. Nil for any other quiz.
   private(set) var dailyStreakStatus: DailyStreak.Status?
-  /// A finished challenge's result, which its results show and share: the one kept, should the
-  /// challenge have been taken before. Nil for any other quiz.
+  /// A challenge's result as it stands, kept from its first answer, which its results show and
+  /// share. Nil before that answer and for any other quiz.
   private(set) var challengeResult: DailyChallengeResult?
   /// The best at its level that a ranked session's first round had to beat, read as the round
   /// finished. Nil when there was none, or the round was not ranked.
@@ -289,9 +289,13 @@ class Quiz {
   /// Build the scope's questions at the learner's level, or at a practice set's, and start the
   /// clock. The default scope, every verb, is the Quiz tab's quiz. A scope whose verbs give no
   /// question (an empty My Verbs, or chosen tenses that none of its verbs has) starts nothing,
-  /// leaves the quiz as it was, and returns false.
+  /// leaves the quiz as it was, and returns false. So does a challenge already taken, since a
+  /// challenge is taken once.
   @discardableResult
   func start(scope: QuizScope = .allVerbs) -> Bool {
+    if let challenge = scope.challenge, practice.challengeResult(for: challenge) != nil {
+      return false
+    }
     let region = scope.challenge?.region ?? settings.region
     let level = scope.level ?? settings.quizLevel
     #if DEBUG
@@ -914,6 +918,7 @@ class Quiz {
     if !correctAnswer.isEmpty {
       practice.recordAnswer(to: question, answer, at: now())
     }
+    keepChallengeResult()
     switch result {
     case .totalMatch, .secondAttemptMatch:
       advance()
@@ -1010,6 +1015,7 @@ class Quiz {
     firstAttempt = nil
     firstAttemptDiagnosis = nil
     firstAttemptRecognition = nil
+    keepChallengeResult()
     switch result {
     case .totalMatch, .secondAttemptMatch:
       advance()
@@ -1059,6 +1065,7 @@ class Quiz {
     results.append(result)
     firstAttempts.append(nil)
     chosenOption = index
+    keepChallengeResult()
     return result
   }
 
@@ -1122,9 +1129,6 @@ class Quiz {
       dailyStreakStatus = practice.recordDailySession(at: now())
       DailyReminderPlan.reschedule(with: reminderScheduler, settings: settings, practice: practice, now: now())
     }
-    if let challenge = scope.challenge {
-      challengeResult = practice.recordChallenge(DailyChallengeResult(key: challenge, questions: questions, results: results))
-    }
     endLiveActivity()
     if isRankedRound {
       levelPreviousBest = practice.levelBest(at: lastLevel)
@@ -1133,6 +1137,19 @@ class Quiz {
     }
     practice.recordResult(LastQuizResult(quiz: self, date: now()))
     gameCenter.reportAchievements(record: practice.record, settings: settings)
+  }
+
+  /// A challenge is taken from its first answer: each answer keeps its result as it stands, the
+  /// questions not yet answered counted wrong, so that a quit, or the app left during the
+  /// challenge, leaves it taken with the rest missed. A challenge quit before any answer is not
+  /// taken.
+  private func keepChallengeResult() {
+    guard let challenge = scope.challenge else {
+      return
+    }
+    let result = DailyChallengeResult(key: challenge, questions: questions, results: results)
+    practice.recordChallenge(result)
+    challengeResult = result
   }
 
   /// Ends a quiz under way before its results: the clock stops, its `QuizAbandonment` entry goes,

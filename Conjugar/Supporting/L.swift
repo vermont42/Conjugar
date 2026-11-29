@@ -1152,6 +1152,30 @@ nonisolated enum L {
     static func shareText(date: String, level: String, dots: String, score: Int, maximum: Int, link: String, appStoreLink: String) -> String {
       String(localized: "DailyChallenge.shareText \(date) \(level) \(dots) \(score) \(maximum) \(link) \(appStoreLink)")
     }
+
+    /// The note before a challenge whose link came from another version of the app.
+    static var anotherVersion: String {
+      String(localized: "DailyChallenge.anotherVersion")
+    }
+
+    /// The note's button that starts the challenge anyway.
+    static var takeIt: String {
+      String(localized: "DailyChallenge.takeIt")
+    }
+
+    static var notNow: String {
+      String(localized: "DailyChallenge.notNow")
+    }
+
+    /// The note for a link to a day that has not begun where the learner is.
+    static func notYet(date: String) -> String {
+      String(localized: "DailyChallenge.notYet \(date)")
+    }
+
+    /// The note for a link to a challenge the learner has taken: "35 / 50".
+    static func taken(date: String, level: String, result: String) -> String {
+      String(localized: "DailyChallenge.taken \(date) \(level) \(result)")
+    }
   }
 
   enum DailySession {

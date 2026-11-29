@@ -38,8 +38,8 @@ decisions a phase builds.
 | 4 | Done | 2026-11-28 | `b7de87d` | L10, L11, L12, L13, and from G5 row 13 | D8, D9, D10 |
 | 5 | Done | 2026-11-28 | `5accf50` | L7, L8, L19 | D11, D12, D13 |
 | 6 | Done | 2026-11-28 | `04909a4` | L14, L15, and from S4 what a level asks | D14, D15 |
-| 7 | Awaiting Josh | 2026-11-28 | | L9, L18, L21, C6 | D16, D17 |
-| 8 | Not started | | | L16, and from T2 the challenge's pins | D18 |
+| 7 | Done | 2026-11-28 | `b6d77ed` | L9, L18, L21, C6 | D16, D17 |
+| 8 | Awaiting Josh | 2026-11-29 | | L16, and from T2 the challenge's pins | D18 |
 | 9 | Not started | | | L17, L20, C3, C7, C8 | D19 |
 | 10 | Not started | | | P1, P2, P3, P4, P6 | D20, D21, D22 |
 | 11 | Not started | | | P5, G1, G2, G3, G4, G5 | None; Josh reads the staged text |
@@ -627,6 +627,15 @@ five irregular questions of ten, the choice included, and Advanced exactly two v
   for everyone today".
 
 **Fix.** See [D18](#d18).
+
+**Fixed on `master` (2026-11-29, Phase 8)** as D18 rules. Each answer keeps the challenge's
+result as it stands, the unanswered questions counted wrong, so a quit or an app left during one
+leaves it taken, and `Quiz.start` refuses a taken challenge. The draw admits no tú cell whose vos
+form differs in irregularity. A link carries `version`, `DailyChallenge.contentVersion`, and a link
+from another version opens a note before its challenge. The store keeps one result a key, up to
+400, dropping the earliest days; a link dated after today starts nothing and says so; the hub's row
+reads its key at the tap; and a taken challenge's link shows its result with Share Result. The
+challenge's path samples through `SeededSampling`, not the standard library.
 
 <a id="l17"></a>
 ### L17. The Speed Round's clock counts ticks, not time (Read; the scrolling part Suspected, Medium)
@@ -1533,6 +1542,12 @@ draw, so adding one item to `ChoiceQuestions.json` reshuffles every seeded defau
 
 **Fix.** Pin the sampling's outputs, and one challenge's draw over a small made-up verb list, so
 that a verb import does not break it. Phase 8 takes these.
+
+**The challenge's pins fixed on `master` (2026-11-29, Phase 8)** as suggested:
+`SeededSamplingTests` pins `SplitMix64`'s first four outputs for seed 42 and `SeededSampling`'s
+bounded pick, element pick, and shuffle, and `DailyChallengeTests.oneChallengesDrawIsPinned` pins
+two challenges over a made-up list of 22 verbs. The rest of T2 (`QuizLevelTests.aSeedDrawsTheSameQuiz`,
+the dictionary-order sort, the choice drawn before the mix) is Phase 16's.
 
 <a id="t3"></a>
 ### T3. Single-seed tests that chance would usually pass (Medium)
@@ -3079,6 +3094,92 @@ learner's and a vos learner's challenges have the same count of irregular questi
 quiz to vos and compare a challenge with a friend's in tú.
 
 **How it differed:**
+
+- **Taken from the first answer, kept as it goes.** Rather than closing a challenge at a quit or at
+  the next launch, `Quiz.keepChallengeResult()` records the result after every answer, typed, Name
+  the Form, or choice, with the questions not yet answered counted wrong
+  (`DailyChallengeResult.init(key:questions:results:)` pads them). A quit, a crash, and an app left
+  for good all leave the same result with nothing more to do, and the next launch needs no step of
+  its own. `PracticeStore.recordChallenge(_:)` now replaces the result kept for its key and returns
+  nothing, and `Quiz.start(scope:)` refuses a challenge already taken, so only the quiz that took a
+  challenge ever writes it. The old "kept once, the first result wins" lives on as that refusal.
+- **The store.** One result a key, sorted by day, cap 400 (`DailyChallengeResult.keptCount`), the
+  earliest days dropped. Because no link opens a day after today, today's result is never the one
+  dropped, so the cap is a size limit and not the thing that keeps a challenge taken.
+- **A date after today.** Refused as the phase says, and beyond it with a note naming the day
+  ("This challenge is for November 30, 2026, which has not begun here yet. Open the link again on
+  that day."), since starting nothing in silence reads as a broken link. **For Josh:** this refuses
+  a real case. A friend in Tokyo who shares their challenge on the morning of the 30th sends a
+  learner in California, still on the 29th, a link that will not open until the 30th there. The
+  alternative is to refuse only a day that has not begun anywhere (the date at UTC+14), which lets
+  that link through but lets a hand-made link open tomorrow's challenge from about 2 a.m. Pacific.
+  The test pins the phase's rule; say if you want the other.
+- **A taken challenge's link.** `QuizLinkAction.showHub` became `showChallengeResult(key)`: the
+  hub, with a note giving that challenge's date, level, and points and a Share Result button, since
+  the hub's row shows only today's at the learner's level and a friend's link is often another
+  level's. `challengeNotYet(key)` and `start(_:popsResults:notesAnotherVersion:)` are the other new
+  cases, and `QuizView` shows all three notes as one alert over a private `ChallengeNote`.
+- **The content version** is folded from the inputs (each level's tenses, persons, and weights, the
+  core and uncommanded verbs, every verb's infinitive, class, and compound in frequency order) and
+  from outputs (the challenge of 2026-11-24 at every level and region), so that a change to the
+  engine or the draw moves it without anyone remembering to bump a number. It is eight hex digits in
+  a `version` query item, after `region` and before `source`. A probe measured it at about 0.54
+  seconds cold in a debug build in the simulator, so `QuizView` warms it in the detached task that
+  already warms the conjugation map. A link without `version` (the quiz widget's, an old one) is
+  treated as this version's. The note's buttons are Take the Challenge and Not Now, and Take starts
+  the link's challenge, the learner's own drawing of that day, level, and region.
+- **The sampling** is replaced throughout `QuizDraw` and in `QuizLevel.weightedRandomElement`, which
+  the default quiz shares, so every seeded default quiz now draws differently than before. No test
+  pinned a list of questions, and one chance test, `QuizPersonRotationTests.aScopedQuizAsksANegativeTuCommand`,
+  failed under the new sequence because its five rounds asked no negative tú command; it now allows
+  twenty, which a third of rounds with a negative command and tú every fourth person make certain in
+  practice. `Quiz`'s own shuffles (a round's order, the first person of a rotation) still use the
+  standard library, since no challenge reaches them. The bounded pick rejects the top of the
+  generator's range that a whole number of bounds does not fill, and a test checks it is even.
+- **tú and vos** is an `Admission`, `(String, ConjugationCell) -> Bool`, that `QuizDraw.round`
+  takes and checks in its `fits`, so a refused verb is never drawn; the slot counts are unchanged,
+  so a slot whose irregular verbs vos refuses falls back as any crowded slot does.
+  `aChallengeIsFiveBalancedQuestionsAtItsLevel` still finds two irregular questions in every
+  challenge it checks.
+- **The pinned draw** goes through `DailyChallenge.draw(for:verbs:)` and
+  `QuizDraw.round(cells:verbs:admitting:using:)`, a band built from the given entries whose classes
+  are not cached. The list's entries are literals, but a class's irregularity is still judged by the
+  real map's most frequent verb of the class, so an import that changed a class's representative
+  could move it.
+- **The hub's string** stays "the same for everyone today": within a version it now is, tú and vos
+  included, and the note covers a link from another.
+- `SplitMix64` moved to `Models/SplitMix64.swift`, and `SeededSampling.swift` is new.
+- **Tests.** New: `SeededSamplingTests` (5); in `DailyChallengeTests`,
+  `aTúLearnerAndAVosLearnerMeetTheSameIrregularity` (60 days, every level, both regions),
+  `oneChallengesDrawIsPinned`, `aChallengeQuitAfterOneAnswerIsTakenWithTheRestWrong`,
+  `aChallengeLeftOnACorrectionIsTaken`, `aChallengeLeftWithTheAppIsTakenAtTheNextLaunch`,
+  `aChallengeQuitBeforeAnyAnswerIsNotTaken`, `twelveChallengesFromLinksDoNotReopenTodays`,
+  `theStoreDropsTheEarliestDaysBeyondItsCap`, `aChallengesResultIsReplacedAsItGoes`, and
+  `aLinkWithAnotherContentVersionIsRecognized`; in `QuizLinkActionTests`,
+  `aLinkDatedTomorrowStartsNothing` and `aLinkFromAnotherVersionNotesItBeforeStarting`. Changed:
+  `finishingKeepsTheResultOnceAndPostsNoScore` (a second start is refused),
+  `theSharedTextIsTheAgreedText` and `aLinkNamesItsChallengeAndOpensIt` (the version),
+  `everyRequestInEveryState`, and `aQuitChallengeKeepsNothing` and `theStoreKeepsTheLatestResults`,
+  which the new tests replace. Against the old rules put back inside the new code (a result kept
+  only at the finish, no refusal at start, the first result kept and the last twelve by insertion,
+  no date check, no vos admission, no version in the link), 12 tests failed with 77 issues. The new
+  test that passed either way is `aChallengeQuitBeforeAnyAnswerIsNotTaken`, a guard.
+- **The run.** 1,615 Swift Testing tests in 102 suites and 11 XCTest tests passed, in about 159
+  seconds, in English. SwiftLint reports 0 violations in 369 files.
+- **In the simulator.** On "Conjugar iPhone 17", in English: today's Beginner challenge, missed on
+  its first question and quit, left the hub's row at "Done today: 0 / 50" over five red dots; its
+  link then showed the taken note with Done and Share Result; a link dated 2026-11-30 showed the
+  not-yet note; a link with `version=00000000` showed the version note, and Take the Challenge
+  started Spain's Elementary challenge of the 28th (corresponder, vosotros), quit before an answer.
+  Quitting a challenge and opening its link 1.5 seconds later showed the note. On "Conjugar iPad Pro
+  11", in Spanish: the Advanced challenge, missed and quit, showed "Hecho hoy: 0 / 50", and its
+  link the note "Ya hiciste el desafío de nivel Avanzado del 29 de noviembre de 2026: 0 / 50." with
+  Compartir resultado, which opened the share popover. The iPad was shut down. The
+  iPhone's run used the note's first wording ("You took the challenge of … at the Beginner level
+  already"), reworded afterward to "You have already taken the Beginner challenge of …".
+- **Left on the simulators:** on the iPhone, today's Beginner challenge and the Beginner challenge
+  of 2026-11-27 are taken at 0 / 50; on the iPad, today's Advanced challenge is taken, and a
+  challenge of 2026-11-26 was left under way, which the next launch reports as abandoned.
 
 ## Phase 9: Clocks, Calendars, and the Reminder
 

@@ -194,7 +194,7 @@ nonisolated extension Array where Element == QuizPoolEntry {
     guard total > 0 else {
       return nil
     }
-    var roll = Int.random(in: 0..<total, using: &generator)
+    var roll = generator.seededIndex(below: total)
     for entry in self {
       if roll < entry.weight {
         return entry

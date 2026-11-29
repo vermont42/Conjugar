@@ -247,9 +247,10 @@ import Testing
   @Test func aScopedQuizAsksANegativeTuCommand() {
     let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: QuizLevel.intermediate.rawValue]))
     let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
-    // A command weighs 1 of Intermediate's 20, so a round need not ask one; five rounds do.
+    // A command weighs 1 of Intermediate's 20, and tú is one of its persons in turn, so a round
+    // need not ask one; twenty rounds do, whatever the seed.
     var asksOne = false
-    for _ in 0..<5 where !asksOne {
+    for _ in 0..<20 where !asksOne {
       quiz.start(scope: .myVerbs(["hablar", "comer", "vivir", "tener", "poner", "decir", "hacer", "salir", "venir", "ir"]))
       asksOne = quiz.questions.contains { $0.tense == .imperativoNegativo && $0.personNumber == .secondSingularTú }
       quiz.quit()
