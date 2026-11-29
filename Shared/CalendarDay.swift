@@ -14,8 +14,13 @@ import Foundation
 /// does, and the widget and the app agree on which day an entry is for.
 nonisolated enum CalendarDay {
   static var calendar: Calendar {
+    calendar(in: .current)
+  }
+
+  /// The Gregorian calendar in `timeZone`, whatever calendar the learner's settings name.
+  static func calendar(in timeZone: TimeZone) -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = .current
+    calendar.timeZone = timeZone
     return calendar
   }
 
@@ -25,9 +30,7 @@ nonisolated enum CalendarDay {
 
   /// The day of `date` as the Gregorian calendar names it in `timeZone`.
   static func string(for date: Date, in timeZone: TimeZone) -> String {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = timeZone
-    let components = calendar.dateComponents([.year, .month, .day], from: date)
+    let components = calendar(in: timeZone).dateComponents([.year, .month, .day], from: date)
     return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
   }
 

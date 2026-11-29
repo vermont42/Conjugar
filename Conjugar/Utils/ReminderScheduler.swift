@@ -15,4 +15,7 @@ protocol ReminderScheduler {
   func isAuthorized() async -> Bool
   /// Replaces every scheduled reminder with these.
   func schedule(_ reminders: [ScheduledReminder])
+  /// Takes reminders already shown out of Notification Center, as a finished session does with
+  /// its day's.
+  func removeDelivered(_ identifiers: [String])
 }

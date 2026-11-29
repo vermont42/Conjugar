@@ -273,9 +273,13 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
       .compactMap { PracticeItem(key: $0.key) }
   }
 
-  /// The earliest due date after `date`, for saying when a review will next have something to ask.
-  func nextDue(after date: Date) -> Date? {
-    entries.values.map(\.schedule.due).filter { $0 > date }.min()
+  /// The earliest due date after `date` of the items `included` takes, for saying when a review
+  /// will next have something to ask.
+  func nextDue(after date: Date, of included: (PracticeItem) -> Bool = { _ in true }) -> Date? {
+    entries
+      .filter { $0.value.schedule.due > date && PracticeItem(key: $0.key).map(included) == true }
+      .map(\.value.schedule.due)
+      .min()
   }
 
   /// Whole days from `earlier` to `date`, counted by the calendar: 1 for yesterday.

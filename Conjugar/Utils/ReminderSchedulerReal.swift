@@ -13,6 +13,18 @@ import UserNotifications
 final class ReminderSchedulerReal: ReminderScheduler {
   nonisolated static let deeplinkKey = "deeplink"
 
+  private let center: ReminderCenter
+  /// The last call's work. Each call's waits for the one before, since a call awaits the center
+  /// between fetching, removing, and adding, and two at once could interleave, an older plan's
+  /// reminders landing after a newer plan removed them.
+  private var scheduling: Task<Void, Never>?
+  /// Counts the calls, so that a call superseded before its turn does nothing.
+  private var generation = 0
+
+  init(center: ReminderCenter = ReminderCenterReal()) {
+    self.center = center
+  }
+
   func requestAuthorization() async -> Bool {
     (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
   }
@@ -44,15 +56,31 @@ final class ReminderSchedulerReal: ReminderScheduler {
         trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
       )
     }
-    Task {
-      let center = UNUserNotificationCenter.current()
-      let pending = await center.pendingNotificationRequests()
-        .map(\.identifier)
+    generation += 1
+    let call = generation
+    let previous = scheduling
+    let center = center
+    scheduling = Task {
+      await previous?.value
+      // A newer call replaces everything this one would schedule.
+      guard call == generation else {
+        return
+      }
+      let pending = await center.pendingIdentifiers()
         .filter { $0.hasPrefix(DailyReminderPlan.identifierPrefix) }
-      center.removePendingNotificationRequests(withIdentifiers: pending)
+      center.removePending(pending)
       for request in requests {
-        try? await center.add(request)
+        await center.add(request)
       }
     }
+  }
+
+  func removeDelivered(_ identifiers: [String]) {
+    center.removeDelivered(identifiers)
+  }
+
+  /// Returns once every call so far has reached the center, for tests.
+  func finishScheduling() async {
+    await scheduling?.value
   }
 }

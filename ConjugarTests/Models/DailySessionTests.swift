@@ -313,7 +313,73 @@ struct DailySessionTests {
     #expect(quiz.dailyStreakStatus == .active(length: 3, isDoneToday: true))
   }
 
+  /// A session begun at 23:58 and finished at 00:02 counts for the day it began, so that it keeps
+  /// the streak of the day before rather than leaving its own day missed. Its day's reminder, once
+  /// shown, is taken out of Notification Center.
+  @Test func aSessionAcrossMidnightCountsForTheDayItBegan() {
+    let clock = TestClock(Self.local(22))
+    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let scheduler = ReminderSchedulerSpy()
+    let quiz = makeQuiz(practice: practice, scheduler: scheduler, clock: clock)
+    quiz.start(scope: .daily())
+    finishRight(quiz)
+
+    let begun = Self.date(11, 23, hour: 23, minute: 58, calendar: .current)
+    clock.now = begun
+    quiz.start(scope: .daily())
+    clock.now = Self.date(11, 24, hour: 0, minute: 2, calendar: .current)
+    finishRight(quiz)
+
+    #expect(quiz.dailyStreakStatus == .active(length: 2, isDoneToday: true))
+    #expect(practice.streakStatus(at: clock.now) == .active(length: 2, isDoneToday: false))
+    #expect(scheduler.removedDelivered.last == DailyReminderPlan.identifier(for: begun))
+  }
+
+  /// The streak's days are named as `CalendarDay` names them, so a learner whose calendar setting
+  /// is Japanese keeps the streak when the setting changes.
+  @Test func aStreakRecordedUnderAJapaneseCalendarReadsTheSameUnderAGregorianOne() {
+    var japanese = Calendar(identifier: .japanese)
+    japanese.timeZone = Self.madrid.timeZone
+    var streak = DailyStreak()
+    streak.recordSession(at: Self.november(22), calendar: japanese)
+    streak.recordSession(at: Self.november(23), calendar: japanese)
+
+    #expect(streak.sessions.keys.sorted() == ["2026-11-22", "2026-11-23"])
+    #expect(streak.status(at: Self.november(24), calendar: Self.madrid) == .active(length: 2, isDoneToday: false))
+    #expect(streak.status(at: Self.november(24), calendar: japanese) == .active(length: 2, isDoneToday: false))
+  }
+
   // The reminder.
+
+  /// The due items a Beginner's daily session would ask at `date`, counted by starting one.
+  private func dueItemsASessionAsks(practice: PracticeStore, settings: Settings, at date: Date) -> Int {
+    let quiz = makeQuiz(practice: practice, settings: settings, clock: TestClock(date))
+    quiz.start(scope: .daily())
+    let due = Set(practice.dueItems(at: date).map(\.key))
+    let count = quiz.questions.filter { PracticeItem.exercised(by: $0).map { due.contains($0.key) } ?? false }.count
+    quiz.quit()
+    return count
+  }
+
+  /// The reminder counts what the day's session will ask: of tener's and ser's key conjugations,
+  /// only the yo presente a Beginner is asked, and of twelve verbs' no more than a round holds.
+  @Test func theReminderSaysWhatABeginnersSessionWillAsk() {
+    let now = Self.local(24, hour: 10)
+    let reminderTime = Self.local(24, hour: 18)
+    let settings = Self.settings(reminder: .on)
+
+    for verbs in [["tener", "ser"], ["ser", "estar", "tener", "hacer", "ir", "poder", "decir", "querer", "venir", "poner", "saber", "salir"]] {
+      let practice = Self.practice(lookingUp: verbs, before: now)
+      let scheduler = ReminderSchedulerSpy()
+      DailyReminderPlan.reschedule(with: scheduler, settings: settings, practice: practice, now: now, calendar: .current)
+
+      let asked = dueItemsASessionAsks(practice: practice, settings: settings, at: reminderTime)
+      #expect(asked > 0)
+      #expect(asked < practice.dueItems(at: reminderTime).count)
+      #expect(scheduler.scheduled.first?.date == reminderTime)
+      #expect(scheduler.scheduled.first?.body == L.DailyReminder.bodyDue(asked))
+    }
+  }
 
   @Test func aReminderComesEachDayAtTheChosenTime() {
     let reminders = DailyReminderPlan.reminders(

@@ -73,15 +73,11 @@ nonisolated extension QuizDraw {
         guard isInBand(infinitive) else {
           continue
         }
-        if let cell = missed?.conjugationCell, asks(cell), QuizDraw.asks(infinitive, in: cell),
-           PracticeItem.exercised(by: infinitive, tense: cell.tense, personNumber: cell.personNumber) == item {
+        if let cell = missedCellAsked(missed, of: item, infinitive: infinitive, asks: asks) {
           drawn.append((item, QuizQuestion(infinitive, cell.tense, cell.personNumber)))
           continue
         }
-        let showing = PracticeItem.irregularCells(of: infinitive, builtOn: key).filter { cell in
-          asks(cell) && QuizDraw.asks(infinitive, in: cell) && PracticeItem.mayRaise(key, of: infinitive, in: cell)
-        }
-        guard let cell = showing.randomElement(using: &generator) else {
+        guard let cell = cellsShowing(key, of: infinitive, asks: asks).randomElement(using: &generator) else {
           continue
         }
         drawn.append((item, QuizQuestion(infinitive, cell.tense, cell.personNumber)))
@@ -122,4 +118,53 @@ nonisolated extension QuizDraw {
   }
 
   private static let attemptsPerPattern = 8
+
+  /// Whether `recordQuestions` would ask the item, given room: a key conjugation of a verb in
+  /// `recordedVerbBand`, nil for every verb, whose standing miss can be asked again or that has a
+  /// cell showing it; or a pattern whose cell `asks` allows. A line that counts what a session will
+  /// ask, or says when it next has something, counts with this, so that it promises nothing the
+  /// session leaves out.
+  static func recordAsks(
+    _ item: PracticeItem,
+    asks: (ConjugationCell) -> Bool,
+    recordedVerbBand: FrequencyBand?,
+    missedCell: PracticeRecord.Cell?
+  ) -> Bool {
+    switch item {
+    case let .keyConjugation(infinitive, key):
+      guard let entry = VerbMap.shared.entry(for: infinitive), recordedVerbBand.map(entry.isIn) ?? true else {
+        return false
+      }
+      return missedCellAsked(missedCell, of: item, infinitive: infinitive, asks: asks) != nil
+        || !cellsShowing(key, of: infinitive, asks: asks).isEmpty
+    case .pattern:
+      guard let cell = item.cell, item.ending != nil else {
+        return false
+      }
+      return asks(cell)
+    }
+  }
+
+  /// The cell of a key conjugation's standing miss, when `asks` allows it, the quiz asks it of the
+  /// verb, and it still exercises the item.
+  private static func missedCellAsked(
+    _ missed: PracticeRecord.Cell?,
+    of item: PracticeItem,
+    infinitive: String,
+    asks: (ConjugationCell) -> Bool
+  ) -> ConjugationCell? {
+    guard let cell = missed?.conjugationCell, asks(cell), QuizDraw.asks(infinitive, in: cell),
+          PracticeItem.exercised(by: infinitive, tense: cell.tense, personNumber: cell.personNumber) == item else {
+      return nil
+    }
+    return cell
+  }
+
+  /// The irregular cells built on a key conjugation that `asks` allows, the quiz asks of the verb,
+  /// and that show the key (`PracticeItem.mayRaise(_:of:in:)`).
+  private static func cellsShowing(_ key: PracticeItem.Key, of infinitive: String, asks: (ConjugationCell) -> Bool) -> [ConjugationCell] {
+    PracticeItem.irregularCells(of: infinitive, builtOn: key).filter { cell in
+      asks(cell) && QuizDraw.asks(infinitive, in: cell) && PracticeItem.mayRaise(key, of: infinitive, in: cell)
+    }
+  }
 }

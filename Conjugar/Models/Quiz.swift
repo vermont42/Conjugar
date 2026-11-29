@@ -30,9 +30,13 @@ private struct AnyRandomNumberGenerator: RandomNumberGenerator {
 @Observable
 class Quiz {
   private(set) var quizState: QuizState = .notStarted
-  /// The seconds spent answering, across the session's rounds. It counts whether or not the
-  /// quiz clock shows it, and stops while a correction holds the question.
+  /// The seconds spent answering, across the session's rounds, measured by `now` and refreshed
+  /// by `refreshClock()`. It counts whether or not the quiz clock shows it, time away from the app
+  /// included, and stops while a correction holds the question.
   private(set) var elapsedTime: Int = 0
+  /// Whether a Speed Round ended because its minute was up, which the view, not having answered
+  /// anything, learns only from the change.
+  private(set) var isSpeedRoundTimeUp = false
   private(set) var currentQuestionIndex = 0
   /// The rounds the session has begun: 1, then 2 after Ten More.
   private(set) var roundCount = 0
@@ -88,7 +92,15 @@ class Quiz {
   private(set) var questions: [Question] = []
   /// What the quiz under way, or last finished, asks about. See `QuizScope`.
   private(set) var scope = QuizScope.allVerbs
+  /// Refreshes `elapsedTime` while the clock runs. It measures nothing: a timer does not fire in a
+  /// suspended app, so the time is read from `now`.
   @ObservationIgnored private var timer: Timer?
+  /// When the clock last started, nil while it is stopped.
+  @ObservationIgnored private var clockStart: Date?
+  /// The time counted in the session's earlier stretches of the clock, before `clockStart`.
+  @ObservationIgnored private var countedTime: TimeInterval = 0
+  /// When a Speed Round's minute is up. Nil for any other quiz.
+  @ObservationIgnored private var speedRoundDeadline: Date?
   private let settings: Settings
   private let gameCenter: GameCenter
   /// Nil reads `Current.practice`, which a world's quiz cannot be handed as the world is built.
@@ -217,13 +229,26 @@ class Quiz {
       return true
     }
     let asked = askedItemKeys(in: questions)
-    return session.items(from: practice, at: now()).contains { !asked.contains($0.key) && QuizDraw.canAsk($0, asks: sessionAllows) }
+    return session.items(from: practice, at: now()).contains { !asked.contains($0.key) && sessionAsks($0, allows: sessionAllows) }
   }
 
   /// How many of a Review's or My Mistakes' items the settings let a session ask, which the Quiz
   /// tab shows before it starts.
   func askableCount(for session: QuizRecordSession) -> Int {
-    session.items(from: practice, at: now()).filter { QuizDraw.canAsk($0, asks: settingsAllow) }.count
+    session.items(from: practice, at: now()).filter { sessionAsks($0, allows: settingsAllow) }.count
+  }
+
+  /// Whole days until an item a Review could ask falls due, 1 for tomorrow, which the Review row
+  /// says while nothing is due. Nil when nothing it could ask waits, such as a vosotros pattern
+  /// missed in Spain by a learner now in Latin America.
+  func daysUntilNextReview() -> Int? {
+    practice.daysUntilNextDue(at: now()) { [self] item in sessionAsks(item, allows: settingsAllow) }
+  }
+
+  /// Whether a Review or My Mistakes session would ask the item, as `QuizDraw.sessionQuestions`
+  /// draws it: beyond the level's tenses and band, in the cells the settings allow.
+  private func sessionAsks(_ item: PracticeItem, allows: (ConjugationCell) -> Bool) -> Bool {
+    QuizDraw.recordAsks(item, asks: allows, recordedVerbBand: nil, missedCell: practice.missedCell(of: item))
   }
 
   /// The record's items the questions exercise, which a record session's Ten More skips.
@@ -294,6 +319,11 @@ class Quiz {
   @discardableResult
   func start(scope: QuizScope = .allVerbs) -> Bool {
     if let challenge = scope.challenge, practice.challengeResult(for: challenge) != nil {
+      return false
+    }
+    // The hub opens a Speed Round only from this many mastered items, and so does a start from
+    // anywhere else.
+    if scope.isSpeedRound, speedRoundItems().count < SpeedRound.minimumMasteredCount {
       return false
     }
     let region = scope.challenge?.region ?? settings.region
@@ -367,6 +397,7 @@ class Quiz {
     speedRoundMiss = nil
     speedRoundPreviousBest = nil
     isNewSpeedRoundBest = false
+    isSpeedRoundTimeUp = false
     dailyStreakStatus = nil
     challengeResult = nil
     levelPreviousBest = nil
@@ -799,7 +830,7 @@ class Quiz {
 
   /// Whether the clock is counting, which it does only while a question waits for its answer.
   var isClockRunning: Bool {
-    timer?.isValid ?? false
+    clockStart != nil
   }
 
   /// Reset the per-run counters and start the clock. Split out of `start()` so the
@@ -807,9 +838,12 @@ class Quiz {
   /// through exactly the same door.
   private func beginQuiz() {
     currentQuestionIndex = 0
+    stopClock()
     elapsedTime = 0
+    countedTime = 0
     roundCount = 1
     startDate = now()
+    speedRoundDeadline = scope.isSpeedRound ? startDate.addingTimeInterval(TimeInterval(SpeedRound.duration)) : nil
     beginRound()
   }
 
@@ -846,7 +880,7 @@ class Quiz {
     firstAttemptRecognition = nil
     lastCurrentSpelling = nil
     quizState = .inProgress
-    startTimer()
+    startClock()
     // The Live Activity belongs to the tab's quiz. See `QuizScope.startsLiveActivity`.
     hasLiveActivity = scope.startsLiveActivity
     if hasLiveActivity {
@@ -923,7 +957,7 @@ class Quiz {
     case .totalMatch, .secondAttemptMatch:
       advance()
     case .noMatch:
-      timer?.invalidate()
+      stopClock()
       // A challenge asks nothing again, so that its results are the five questions it shares.
       let willBeReasked = !question.isReask && !scope.isChallenge
       if willBeReasked {
@@ -1020,7 +1054,7 @@ class Quiz {
     case .totalMatch, .secondAttemptMatch:
       advance()
     case .noMatch:
-      timer?.invalidate()
+      stopClock()
       // A challenge asks nothing again, so that its results are the five questions it shares.
       let willBeReasked = !question.isReask && !scope.isChallenge
       if willBeReasked {
@@ -1058,7 +1092,7 @@ class Quiz {
       return nil
     }
     let result: ConjugationResult = index == choice.rightIndex ? .totalMatch : .noMatch
-    timer?.invalidate()
+    stopClock()
     lastCurrentSpelling = nil
     proposedAnswers.append(chosen)
     correctAnswers.append(right)
@@ -1080,7 +1114,7 @@ class Quiz {
     chosenOption = nil
     advance()
     if quizState == .inProgress {
-      startTimer()
+      startClock()
     }
     return true
   }
@@ -1116,7 +1150,7 @@ class Quiz {
   }
 
   private func finish() {
-    timer?.invalidate()
+    stopClock()
     quizState = .finished
     clearProgress()
     // Unlocks the "Choose Your Level" tip, which is rule-gated on having
@@ -1125,8 +1159,12 @@ class Quiz {
     if roundCount == 1, scope.continues || scope.isDaily, scope.recordSession == nil, !scope.isVerbEssentials {
       ChangeLevelTip.quizCompleted.sendDonation()
     }
+    // A session counts for the day it began, so that one begun at 23:58 and finished at 00:02
+    // keeps the day it was begun to keep.
     if scope.isDaily {
-      dailyStreakStatus = practice.recordDailySession(at: now())
+      dailyStreakStatus = practice.recordDailySession(at: startDate)
+      // The day's reminder, once shown, has nothing more to remind of.
+      reminderScheduler.removeDelivered([DailyReminderPlan.identifier(for: startDate, calendar: practice.calendar)])
       DailyReminderPlan.reschedule(with: reminderScheduler, settings: settings, practice: practice, now: now())
     }
     endLiveActivity()
@@ -1158,7 +1196,7 @@ class Quiz {
     guard quizState == .inProgress else {
       return
     }
-    timer?.invalidate()
+    stopClock()
     correction = nil
     chosenOption = nil
     firstAttempt = nil
@@ -1241,24 +1279,57 @@ class Quiz {
     String(format: "%d:%02d", seconds / 60, seconds % 60)
   }
 
-  private func startTimer() {
-    timer?.invalidate()
-    timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+  /// How often the timer refreshes the clock: often enough that a second shown is never much late.
+  private static let clockRefreshInterval: TimeInterval = 0.25
+
+  private func startClock() {
+    stopClock()
+    clockStart = now()
+    let timer = Timer(timeInterval: Self.clockRefreshInterval, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated {
-        self?.clockTicked()
+        self?.refreshClock()
       }
     }
+    // The common modes, so that the clock runs on while a finger holds the question's scroll view.
+    RunLoop.main.add(timer, forMode: .common)
+    self.timer = timer
   }
 
-  /// One second of the clock, which ends a Speed Round when its minute is up. Called by the
-  /// timer, and by tests, which do not wait a minute.
-  func clockTicked() {
+  /// Stops the clock, keeping the time it counted.
+  private func stopClock() {
+    timer?.invalidate()
+    timer = nil
+    if let clockStart {
+      countedTime += max(now().timeIntervalSince(clockStart), 0)
+      self.clockStart = nil
+    }
+    setElapsedTime()
+  }
+
+  /// Brings `elapsedTime` up to `now`, and ends a Speed Round whose deadline has passed, with the
+  /// question on screen dropped, however long ago it passed: a Speed Round's minute runs on while
+  /// the app is away, and one that ran out there ends as the app returns. Called by the timer, by
+  /// the view as the app becomes active, and by tests, which set `now` rather than wait.
+  func refreshClock() {
     guard quizState == .inProgress else {
       return
     }
-    elapsedTime += 1
-    if scope.isSpeedRound, speedRoundSecondsLeft == 0 {
+    setElapsedTime()
+    if let speedRoundDeadline, now() >= speedRoundDeadline {
+      isSpeedRoundTimeUp = true
       finishSpeedRound()
+    }
+  }
+
+  private func setElapsedTime() {
+    let running = clockStart.map { max(now().timeIntervalSince($0), 0) } ?? 0
+    var seconds = Int(countedTime + running)
+    if speedRoundDeadline != nil {
+      seconds = min(seconds, SpeedRound.duration)
+    }
+    // Set only on a change, since the timer refreshes four times a second.
+    if seconds != elapsedTime {
+      elapsedTime = seconds
     }
   }
 

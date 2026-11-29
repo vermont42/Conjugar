@@ -39,8 +39,8 @@ decisions a phase builds.
 | 5 | Done | 2026-11-28 | `5accf50` | L7, L8, L19 | D11, D12, D13 |
 | 6 | Done | 2026-11-28 | `04909a4` | L14, L15, and from S4 what a level asks | D14, D15 |
 | 7 | Done | 2026-11-28 | `b6d77ed` | L9, L18, L21, C6 | D16, D17 |
-| 8 | Done | 2026-11-29 | `98d1538` | L16, and from T2 the challenge's pins | D18 |
-| 9 | Not started | | | L17, L20, C3, C7, C8 | D19 |
+| 8 | Done | 2026-11-29 | `98d1538`, `df34a2c` (a link's date) | L16, and from T2 the challenge's pins | D18 |
+| 9 | Awaiting Josh | 2026-11-29 | | L17, L20, C3, C7, C8 | D19 |
 | 10 | Not started | | | P1, P2, P3, P4, P6 | D20, D21, D22 |
 | 11 | Not started | | | P5, G1, G2, G3, G4, G5 | None; Josh reads the staged text |
 | 12 | Not started | | | C5, C12 | D23 |
@@ -662,6 +662,13 @@ arrived.
 the display, in the common run-loop modes. Enforce the minimum in `Quiz.start`. What leaving the
 app should do is [D19](#d19).
 
+**Fixed on `master` (2026-11-29, Phase 9)** as suggested. The scrolling part was confirmed before
+the fix took effect: with the timer put back in the default mode, a Speed Round at the largest text
+size, whose card overflows the screen, read "Time left: 0:47" through an eight-second hold. At the
+default size the card fits, and the scroll view, which bounces only by size, tracks no drag, so a
+hold there never showed it. Leaving the app does not pause the minute ([D19](#d19)), and the
+`.onChange` on the seconds moved onto the Speed Round's own strip.
+
 <a id="l18"></a>
 ### L18. Complete the Sentence names the tense, so the sentence need not be read (Read, Medium)
 
@@ -713,6 +720,12 @@ the 1,000.
   review that tomorrow is empty.
 
 **Fix.** One function answers "would this session ask this item", and both lines count with it.
+
+**Fixed on `master` (2026-11-29, Phase 9)** with `QuizDraw.recordAsks`, which `recordQuestions` now
+uses for its own key-conjugation cells, so the line and the draw cannot drift apart. The reminder
+counts the due items in the level's cells and band, a round's length at most; the Review row's next
+review is `Quiz.daysUntilNextReview()`. `QuizDraw.canAsk` stays for the Speed Round, which asks a
+mastered key conjugation's cells without requiring that they show the key.
 
 <a id="l21"></a>
 ### L21. Small points in the authored content and its screens (Low)
@@ -833,6 +846,9 @@ the last minutes of a day is how people keep streaks.
 
 **Fix.** Record the session for the day it began.
 
+**Fixed on `master` (2026-11-29, Phase 9)** as suggested, at the session's start read from the
+injected clock.
+
 <a id="c4"></a>
 ### C4. The quiz's injected clock reaches only part of the quiz (Read, Medium)
 
@@ -920,6 +936,11 @@ having allowed them.
 stored task and cancel it before the next. Remove today's delivered reminder on finish. Check
 again when the scene becomes active.
 
+**Fixed on `master` (2026-11-29, Phase 9).** Each call's task waits for the one before, and a call
+superseded before its turn does nothing, through a new `ReminderCenter` protocol so that a test can
+hold the center's calls. A finished daily session removes its day's delivered reminder, and
+Settings checks permission whenever it is on screen and the scene becomes active.
+
 <a id="c8"></a>
 ### C8. Two calendars the code does not mean to use (Run for the streak; the rest Read, Low)
 
@@ -936,6 +957,10 @@ again when the scene becomes active.
 
 **Fix.** Build the streak's keys with `CalendarDay`. Hold `Calendar.autoupdatingCurrent`, and
 pass the store's calendar to the reminder's plan.
+
+**Fixed on `master` (2026-11-29, Phase 9)** as suggested. The streak's arithmetic, not only its
+keys, runs in the Gregorian calendar of the given calendar's time zone, since a key read back under
+a Japanese calendar would name year 2026 of its own era.
 
 <a id="c9"></a>
 ### C9. The accent keys follow the size class, not the device (Read; the sheet's case Suspected, Medium)
@@ -3226,6 +3251,56 @@ Japanese calendar reads the same under a Gregorian one.
 session begun just before midnight.
 
 **How it differed:**
+
+- **The clock.** `Quiz` keeps `clockStart`, the time counted in earlier stretches, and, for a Speed
+  Round, `speedRoundDeadline`, all read from the injected `now`. A four-times-a-second timer in the
+  common modes calls `refreshClock()`, which replaced `clockTicked()`, sets `elapsedTime` only when
+  the whole second changes, and ends a Speed Round past its deadline. `QuizView` calls it as the
+  scene becomes active and finishes the view when `isSpeedRoundTimeUp` turns true, so the body no
+  longer follows the seconds; the ten-second announcement moved onto the strip. **A default quiz's
+  clock now counts time away from the app too**, as the plan's "a start date" implies, and still
+  stops while a correction holds. Before, a suspended app's timer simply paused it. Nothing ranks or
+  sends that clock, only the results and the Live Activity show it, so I did not ask; Josh may
+  prefer the old pause, which would need the scene phase in the model.
+- **The scrolling part** was confirmed as L17 records, and only at large text sizes; at the default
+  size on "Conjugar iPhone 17" the card fits and no drag tracks. The fix was checked the same way:
+  at the largest size, with the timer in the common modes, the time left ran from 0:51 to 0:45
+  through a hold that pulled the content down.
+- **"Would this session ask this item"** is `QuizDraw.recordAsks`, a mirror of `recordQuestions`
+  that shares its two helpers. Review's count and Ten More use it too, so a key conjugation with no
+  cell that shows it no longer counts there. `canAsk` was left for the Speed Round, whose cells
+  differ (`speedRoundCells`).
+- **The reminder's count** is capped at a round's length, so "with 10 conjugations due for review"
+  is what the session holds when thirty are due. The string was left as it is.
+- **C7.** `ReminderSchedulerReal` takes a `ReminderCenter` (new protocol, `ReminderCenterReal` the
+  system's), chains each call's task on the one before, and skips a superseded call. The ordering
+  test first passed against the old code, because it checked as soon as the last task ended, before
+  the first plan's adds landed; it now yields after, and fails against the old code.
+  `removeDelivered(_:)` joined `ReminderScheduler`.
+- **C8.** `CalendarDay.calendar(in:)` is new. `DailyStreak` reads only the passed calendar's time
+  zone. `PracticeStore.calendar` became internal so that `DailyReminderPlan.reschedule`, whose
+  `calendar:` is now optional, plans in it. No stored key changes for a Gregorian learner.
+- **Tests.** New: in `SpeedRoundTests`, `fourMasteredItemsStartNothing`,
+  `theRoundEndsAtItsDeadlineWhateverTheTicks`, and `aRoundWhoseMinuteRanOutAwayEndsOnReturn`; in
+  `DailySessionTests`, `aSessionAcrossMidnightCountsForTheDayItBegan` (which also checks the removed
+  delivered reminder), `aStreakRecordedUnderAJapaneseCalendarReadsTheSameUnderAGregorianOne`, and
+  `theReminderSaysWhatABeginnersSessionWillAsk` (two verbs, then twelve, each against a daily quiz
+  started at the reminder's time); in `QuizRecordSessionTests`, `theNextReviewIsOfWhatAReviewCouldAsk`;
+  in `QuizRoundTests`, `theClockCountsTimeAnsweringAndStopsWhileACorrectionHolds`; and the new suite
+  `ReminderSchedulerRealTests` (2). Changed: `sixtyTicksEndTheRoundAndKeepTheBest` became
+  `theMinuteEndsTheRoundAndKeepsTheBest`, on an injected clock, and `quittingSetsNoBest` refreshes
+  rather than ticks. Against the old rules put back inside the new code (a tick-counted clock, no
+  minimum, the end of a session's day, the learner's calendar for keys and days, the settings'
+  count of every due item, an unfiltered next review, unchained scheduling, no removal), all ten new
+  tests that pin a fix failed; `aDeliveredReminderIsRemovedByName` is a guard.
+- **The run.** 1,625 Swift Testing tests in 103 suites and 11 XCTest tests passed, in about 202
+  seconds, in English. SwiftLint reports 0 violations in 372 files.
+- **In the simulator.** On "Conjugar iPhone 17", in English, with `CONJUGAR_QUIZ_FIXTURE
+  speedRound`: the hold above, then a round left at 0:31 for fifty seconds, which on return pushed
+  the results ("Right Answers in 60 Seconds", 0). The text size was set back to Large. On "Conjugar
+  iPad Pro 11", in Spanish: a Ronda rápida left for twenty seconds read 0:33 on return, about
+  twenty-five seconds after it began. The iPad was shut down. The midnight session and the reminder
+  were checked only by tests, since they need a clock the simulator does not let a session set.
 
 ## Phase 10: Privacy in the Code
 

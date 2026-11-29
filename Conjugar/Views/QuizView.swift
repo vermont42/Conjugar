@@ -49,6 +49,7 @@ struct QuizView: View {
   /// Pages opened from a held correction, pushed over the quiz, which waits beneath them.
   @State private var navigationPath = NavigationPath()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var scenePhase
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.dismiss) private var dismiss
   @Environment(AppRouter.self) private var router
@@ -194,17 +195,20 @@ struct QuizView: View {
         continueAfterCorrection()
       }
     }
-    // A Speed Round's clock warns, then ends the round, whatever the learner is typing.
-    .onChange(of: quiz.speedRoundSecondsLeft) { _, secondsLeft in
-      guard quiz.scope.isSpeedRound else {
+    // A Speed Round's minute ends the round, whatever the learner is typing.
+    .onChange(of: quiz.isSpeedRoundTimeUp) { _, isTimeUp in
+      guard isTimeUp, quiz.quizState == .finished else {
         return
       }
-      if secondsLeft == SpeedRound.warningSecondsLeft, quiz.quizState == .inProgress {
-        AccessibilityNotification.Announcement(L.SpeedRound.announceWarning).post()
-      } else if secondsLeft == 0, quiz.quizState == .finished {
-        answer = ""
-        answerSelection = nil
-        finish()
+      answer = ""
+      answerSelection = nil
+      finish()
+    }
+    // The clock is read from the time, not counted by a timer that a suspended app never fires,
+    // so a Speed Round whose minute ran out while the app was away ends as it returns.
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active {
+        quiz.refreshClock()
       }
     }
     // Back from a page opened from the correction, the keyboard returns, so Return continues.
@@ -641,7 +645,7 @@ struct QuizView: View {
         let count = quiz.askableCount(for: session)
         QuizPracticeRow(
           title: session.title,
-          detail: session.detail(count: count, daysUntilNextDue: Current.practice.daysUntilNextDue()),
+          detail: session.detail(count: count, daysUntilNextDue: quiz.daysUntilNextReview()),
           systemImage: session.systemImage,
           hint: session.hint,
           identifier: session.identifier,
@@ -1379,6 +1383,12 @@ struct QuizView: View {
     .font(.headline)
     .numeric()
     .labelStyle(.titleAndIcon)
+    // Here rather than on the screen, so that only a Speed Round's view follows its seconds.
+    .onChange(of: quiz.speedRoundSecondsLeft) { _, secondsLeft in
+      if secondsLeft == SpeedRound.warningSecondsLeft, quiz.quizState == .inProgress {
+        AccessibilityNotification.Announcement(L.SpeedRound.announceWarning).post()
+      }
+    }
   }
 
   private var scoreStrip: some View {

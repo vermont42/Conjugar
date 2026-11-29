@@ -35,7 +35,10 @@ final class PracticeStore {
   /// the daily session read.
   private var cardDismissal: Date?
   @ObservationIgnored private let getterSetter: GetterSetter
-  @ObservationIgnored private let calendar: Calendar
+  /// The calendar the record's days and the streak's are counted in, which the reminders' plan
+  /// shares. In the app it follows the device's, so that a change of time zone while the app is
+  /// suspended moves the days at once.
+  @ObservationIgnored let calendar: Calendar
 
   /// The verb the review card offers, and what to say about it.
   struct CardOffer: Equatable {
@@ -52,7 +55,7 @@ final class PracticeStore {
   /// practice record migrates the review card's schedules from it. A stored record that fails to
   /// decode is not a first launch: it is copied to `PracticeRecord.unreadableKey`, and the store
   /// starts empty rather than migrating again.
-  init(getterSetter: GetterSetter, calendar: Calendar = .current) {
+  init(getterSetter: GetterSetter, calendar: Calendar = .autoupdatingCurrent) {
     self.getterSetter = getterSetter
     self.calendar = calendar
     let stored = getterSetter.get(key: PracticeRecord.storageKey)
@@ -193,10 +196,10 @@ final class PracticeStore {
     record.dueItems(at: date)
   }
 
-  /// Whole days from `date` to the next item to fall due, 1 for tomorrow. Nil when nothing in the
-  /// record waits.
-  func daysUntilNextDue(at date: Date = .now) -> Int? {
-    record.nextDue(after: date).flatMap { PracticeRecord.daysBetween(date, and: $0, calendar: calendar) }
+  /// Whole days from `date` to the next item of `included` to fall due, 1 for tomorrow. Nil when
+  /// no such item in the record waits.
+  func daysUntilNextDue(at date: Date = .now, of included: (PracticeItem) -> Bool = { _ in true }) -> Int? {
+    record.nextDue(after: date, of: included).flatMap { PracticeRecord.daysBetween(date, and: $0, calendar: calendar) }
   }
 
   /// The items whose last answer was wrong, the most recently missed first.

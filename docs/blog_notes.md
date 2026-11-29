@@ -13687,3 +13687,49 @@ simulator, a Beginner challenge missed once and quit left the hub at "Done today
 red dots, and its link answered with that result and a Share button rather than a fresh start. On the
 iPad, in Spanish, the same note read "Ya hiciste el desafío de nivel Avanzado del 29 de noviembre de
 2026: 0 / 50."
+
+## A Minute Is a Minute, and a Day Is the Day It Began (2026-11-29)
+
+Phase 9 of `plans/pedagogy_fixes.md` took five findings about time. The Speed Round's clock was a
+count of timer ticks: sixty of them ended the round. That had two consequences nobody chose. A
+suspended app's timer does not fire, so a learner who left to look something up came back to the
+same second. And `Timer.scheduledTimer` runs in the run loop's default mode, which does not fire
+while a scroll view tracks a finger. The review had marked the scrolling part Suspected, so the
+session confirmed it first, and the confirming took a detour. At the default text size the card
+fits the screen, and the quiz's scroll view bounces only by size, so a drag never starts tracking
+and the clock ran on. Only at the largest text size, with the card overflowing, did a hold freeze
+the time left at 0:47 for eight seconds. With the timer added in the common modes, the same hold
+ran from 0:51 to 0:45.
+
+The fix is the one the review suggested. The round keeps a deadline read from the quiz's injected
+clock, and the timer only refreshes the display. Josh had already decided (D19) that leaving the
+app does not pause the minute, so a round whose deadline passed while the app was away ends as it
+returns, which the view now learns from a flag rather than by following the seconds in its body.
+One consequence the plan implied but did not say: the ordinary quiz clock also counts time away
+from the app now, still stopping while a correction holds. It ranks nothing, so I left it and wrote
+it down for Josh.
+
+A daily session finished at 00:02 used to count for the day it ended, which is exactly how a streak
+kept in the last minutes of a day was lost. It now counts for the day it began. The streak's days
+were also named in the learner's calendar system, so a Japanese calendar keyed a day `0008-11-23`
+and read it back as nothing under the Gregorian one. Keys alone would not have fixed that, since
+the streak also parses its keys back into dates with the calendar it is given, so all of its
+arithmetic now runs in the Gregorian calendar of that calendar's time zone, as `CalendarDay` does
+for the challenge. `PracticeStore` holds `Calendar.autoupdatingCurrent`, and the reminders are
+planned in the store's calendar.
+
+Two lines promised reviews the learner would not get. The reminder counted every due item the
+settings allowed ("30 conjugations due") while the daily session asks only those its level asks and
+its band holds, ten at most. The Review row's "next review is tomorrow" looked at every entry, a
+vosotros pattern missed in Spain included after the region changed to Latin America. Both now count
+with `QuizDraw.recordAsks`, which the draw itself uses for its cells, so the promise and the draw
+cannot drift apart.
+
+The reminder scheduler started an unstructured task per call, each fetching, removing, and adding
+with awaits between, and the time picker calls it as it scrubs. Two calls could interleave and an
+older plan's reminders land after a newer one removed them. Each call now waits for the one before,
+and a superseded call does nothing. Testing that needed a notification center the test could hold,
+so `ReminderCenter` is new. The first version of the test passed against the old code: it checked
+as soon as the last task finished, before the first plan's held add had landed. Yielding after the
+wait made it fail as it should. A finished session also clears its day's delivered reminder, and
+Settings rechecks notification permission when the app returns to it.

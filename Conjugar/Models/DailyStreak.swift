@@ -47,7 +47,9 @@ nonisolated struct DailyStreak: Codable, Equatable, Sendable {
   /// Sessions on the day after a missed day that repair the streak.
   static let repairSessionCount = 2
 
-  /// Finished daily sessions by day, keyed `2026-11-24` in the learner's calendar.
+  /// Finished daily sessions by day, keyed `2026-11-24` as `CalendarDay` names a day: in the
+  /// Gregorian calendar, whatever calendar the learner's settings name, so that a change of the
+  /// setting leaves the streak's days where they were.
   private(set) var sessions: [String: Int] = [:]
 
   init() {}
@@ -69,12 +71,16 @@ nonisolated struct DailyStreak: Codable, Equatable, Sendable {
   }
 
   /// A daily session finished at `date`. Days that can no longer change the streak are dropped.
+  /// Only the calendar's time zone is read: its days are counted in the Gregorian calendar.
   mutating func recordSession(at date: Date, calendar: Calendar = .current) {
+    let calendar = CalendarDay.calendar(in: calendar.timeZone)
     sessions[Self.dayKey(date, calendar: calendar), default: 0] += 1
     prune(calendar: calendar)
   }
 
+  /// Only the calendar's time zone is read, as in `recordSession(at:calendar:)`.
   func status(at date: Date, calendar: Calendar = .current) -> Status {
+    let calendar = CalendarDay.calendar(in: calendar.timeZone)
     let today = Self.dayNumber(date, calendar: calendar)
     let past = sessions.filter { Self.dayNumber(key: $0.key, calendar: calendar).map { $0 <= today } ?? false }
     let runs = Self.runs(of: past, calendar: calendar)
@@ -139,9 +145,9 @@ nonisolated struct DailyStreak: Codable, Equatable, Sendable {
     sessions = sessions.filter { (Self.dayNumber(key: $0.key, calendar: calendar) ?? .min) >= firstKept }
   }
 
+  /// The day of `date` in the calendar's time zone, as `CalendarDay` names it.
   static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
-    let components = calendar.dateComponents([.year, .month, .day], from: date)
-    return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
+    CalendarDay.string(for: date, in: calendar.timeZone)
   }
 
   /// Days since a fixed day, so that two days' difference is a subtraction. Counted in the

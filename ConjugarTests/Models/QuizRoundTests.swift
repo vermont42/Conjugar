@@ -55,6 +55,33 @@ import Testing
     Current.liveActivities as! LiveActivitiesSpy // swiftlint:disable:this force_cast
   }
 
+  /// The quiz clock is the time spent answering, read from the quiz's clock and not counted by the
+  /// timer: it stands still while a correction holds the question, and carries on after it.
+  @Test func theClockCountsTimeAnsweringAndStopsWhileACorrectionHolds() throws {
+    var now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: QuizLevel.beginner.rawValue]))
+    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()), now: { now })
+    quiz.start()
+    let question = try #require(quiz.currentQuestion)
+    try #require(question.choice == nil)
+
+    now += 12.5
+    quiz.refreshClock()
+    #expect(quiz.elapsedTime == 12)
+    #expect(quiz.process(proposedAnswer: "zzzz") == .noMatch)
+    #expect(!quiz.isClockRunning)
+
+    now += 100
+    quiz.refreshClock()
+    #expect(quiz.elapsedTime == 12)
+
+    quiz.continueAfterCorrection()
+    now += 8
+    quiz.refreshClock()
+    #expect(quiz.elapsedTime == 20)
+    quiz.quit()
+  }
+
   @Test func aQuizOverEveryVerbOrMyVerbsOrACollectionAsksTen() {
     for scope in [QuizScope.allVerbs, .myVerbs(["tener", "hablar", "ir"]), .collection(.goVerbs, title: "")] {
       let quiz = makeQuiz()

@@ -45,14 +45,14 @@ enum DailyReminderPlan {
 
   /// The reminders from `now` on, at `minutes` after midnight of each day, as the record and the
   /// streak would stand then were nothing more practiced. Today's is left out once its time has
-  /// passed or its session is done. `asks` says which cells the learner's tú or vos and region
-  /// let a quiz ask, so that the count is of what a Review could ask.
+  /// passed or its session is done. `asks` says which due items the daily session would ask, so
+  /// that the count is of what that day's session holds, a round's length at most.
   static func reminders(
     record: PracticeRecord,
     streak: DailyStreak,
     minutes: Int,
     now: Date,
-    asks: (ConjugationCell) -> Bool,
+    asks: (PracticeItem) -> Bool,
     calendar: Calendar = .current
   ) -> [ScheduledReminder] {
     let today = calendar.startOfDay(for: now)
@@ -67,12 +67,17 @@ enum DailyReminderPlan {
         return nil
       }
       return ScheduledReminder(
-        identifier: identifierPrefix + DailyStreak.dayKey(date, calendar: calendar),
+        identifier: identifier(for: date, calendar: calendar),
         date: date,
         title: L.DailyReminder.title,
-        body: body(status: status, dueCount: record.dueItems(at: date).filter { QuizDraw.canAsk($0, asks: asks) }.count)
+        body: body(status: status, dueCount: min(record.dueItems(at: date).filter(asks).count, QuizScope.daily().questionCount))
       )
     }
+  }
+
+  /// The identifier of the reminder of `date`'s day, which names the day as the streak does.
+  static func identifier(for date: Date, calendar: Calendar = .current) -> String {
+    identifierPrefix + DailyStreak.dayKey(date, calendar: calendar)
   }
 
   private static func body(status: DailyStreak.Status, dueCount: Int) -> String {
@@ -85,30 +90,44 @@ enum DailyReminderPlan {
   /// Schedules the reminders anew, or none while the reminder is off. Called when the reminder's
   /// setting or time changes, when a daily session finishes, when the practice record is reset,
   /// and as the app becomes active or goes to the background, since what is due and the day
-  /// itself have moved.
+  /// itself have moved. The days are the practice store's, unless a test names a calendar.
   static func reschedule(
     with scheduler: ReminderScheduler,
     settings: Settings,
     practice: PracticeStore,
     now: Date = .now,
-    calendar: Calendar = .current
+    calendar: Calendar? = nil
   ) {
     guard settings.dailyReminder == .on else {
       scheduler.schedule([])
       return
     }
-    let secondSingular: DisplayPersonNumber = settings.secondSingularQuiz == .tu ? .secondSingularTú : .secondSingularVos
-    let region = settings.region
     scheduler.schedule(reminders(
       record: practice.record,
       streak: practice.dailyStreak,
       minutes: settings.dailyReminderMinutes,
       now: now,
-      asks: { cell in
-        Quiz.personNumbers(in: cell.tense, secondSingular: secondSingular, region: region).contains(cell.personNumber)
-      },
-      calendar: calendar
+      asks: dailySessionAsks(settings: settings, practice: practice),
+      calendar: calendar ?? practice.calendar
     ))
+  }
+
+  /// Whether the daily session would ask a due item: as the session draws it
+  /// (`QuizDraw.dueQuestions`), in a cell the learner's level asks, in tú or vos and the region,
+  /// and of a verb in the level's band.
+  static func dailySessionAsks(settings: Settings, practice: PracticeStore) -> (PracticeItem) -> Bool {
+    let level = settings.quizLevel
+    let secondSingular: DisplayPersonNumber = settings.secondSingularQuiz == .tu ? .secondSingularTú : .secondSingularVos
+    let region = settings.region
+    let band = QuizScope.daily().band(level: level)
+    return { item in
+      QuizDraw.recordAsks(
+        item,
+        asks: { level.asks($0, secondSingular: secondSingular, region: region) },
+        recordedVerbBand: band,
+        missedCell: practice.missedCell(of: item)
+      )
+    }
   }
 }
 

@@ -124,7 +124,7 @@ Conjugar/
 │   │                           #   QuizScope.collection(_:title:)
 │   │
 │   │  ── quiz, settings vocabulary, services ──
-│   ├── Quiz.swift              # @Observable quiz state: questions, closure-based timer, scoring, Live Activity hooks; start(scope:), the level's weighted draw through an injectable random source (randomSource:), the scoped draw, per-tense person rotation, the held correction (correction, continueAfterCorrection()), a slip's or a diagnosed error's second attempt (firstAttempt, firstAttemptDiagnosis, secondAttemptPrompt), re-asks, Ten More (continueSession()), the session's computed score and counts (firstRoundScore, questionReached), the record of a quiz in progress, a default round's one choice (drawRound, submitChoice, chosenOption), the Speed Round's answers, batches, and clock (processSpeedRoundAnswer, clockTicked(), speedRoundMiss, speedRoundItems()), DEBUG fixtures (screenshot, grading, frames, corrections, slips, diagnoses, essentials, recognition, sentences, choices, speedRound)
+│   ├── Quiz.swift              # @Observable quiz state: questions, closure-based timer, scoring, Live Activity hooks; start(scope:), the level's weighted draw through an injectable random source (randomSource:), the scoped draw, per-tense person rotation, the held correction (correction, continueAfterCorrection()), a slip's or a diagnosed error's second attempt (firstAttempt, firstAttemptDiagnosis, secondAttemptPrompt), re-asks, Ten More (continueSession()), the session's computed score and counts (firstRoundScore, questionReached), the record of a quiz in progress, a default round's one choice (drawRound, submitChoice, chosenOption), the Speed Round's answers, batches, and deadline (processSpeedRoundAnswer, speedRoundMiss, speedRoundItems()), the clock read from the injected now (refreshClock(), isSpeedRoundTimeUp; a common-modes timer only refreshes it), the Review row's next review (daysUntilNextReview()), DEBUG fixtures (screenshot, grading, frames, corrections, slips, diagnoses, essentials, recognition, sentences, choices, speedRound)
 │   ├── QuizQuestion.swift      # One question (verb, tense, person, isReask; reasked()) and its Key (verb and cell, what makes two the same): its written answer, every accepted spelling (shownSpellings, acceptedAnswers), grade(_:), its frame, and answer(filling:)
 │   ├── QuizCorrection.swift    # A wrong answer held on its question: its AnswerDifference, its AnswerDiagnosis, and whether the question will be asked again
 │   ├── QuizClock.swift         # Setting enum: whether the quiz shows the time (hide, the default, or show)
@@ -259,7 +259,9 @@ Conjugar/
 │   ├── LiveActivitiesReal.swift  # The ActivityKit conformer (device and the simulator World)
 │   ├── LiveActivitiesSpy.swift   # Counts starts, updates, and ends under unit and UI tests
 │   ├── ReminderScheduler.swift      # Protocol: ask notification permission and schedule the daily reminders
-│   ├── ReminderSchedulerReal.swift  # The UserNotifications conformer, each reminder carrying conjugar://quiz/daily?source=reminder
+│   ├── ReminderSchedulerReal.swift  # The UserNotifications conformer, each reminder carrying conjugar://quiz/daily?source=reminder; each call waits for the one before
+│   ├── ReminderCenter.swift         # Protocol: the notification-center calls ReminderSchedulerReal makes, so a test can order them
+│   ├── ReminderCenterReal.swift     # The system's UNUserNotificationCenter behind ReminderCenter
 │   ├── ReminderSchedulerSpy.swift   # Records the reminders scheduled, and grants or refuses permission, under unit and UI tests
 │   ├── ReminderNotificationDelegate.swift  # Opens a tapped reminder's link through AppRouter; shows nothing while the app is open
 │   ├── Modifiers.swift         # The design system: card(), metadataPill(), linguistic(), numeric(), speakOnTapFlash(),
@@ -498,13 +500,15 @@ ConjugarTests/
 │   │                                   #   and its breaking; regions, levels, drafts; the prompt; the draw; and rounds (one choice never first,
 │   │                                   #   none at Beginner or elsewhere, a held right or wrong choice, nothing recorded, out of 100, Ten More)
 │   ├── SpeedRoundTests.swift           # The Speed Round: the mastered items, the draw (in turn, never twice running, a pattern's regular verbs, a key
-│   │                                   #   conjugation's cells by level), the scope, the best, and rounds (a miss moving on, nothing recorded, batches, sixty ticks)
+│   │                                   #   conjugation's cells by level), the scope, the best, the minimum, and rounds (a miss moving on, nothing recorded,
+│   │                                   #   batches, the deadline whatever the ticks, a minute that ran out while the app was away)
 │   ├── DailyChallengeTests.swift       # The daily challenge: the pinned seed, days, the same draw from the same key, five balanced
 │   │                                   #   questions by level and region, vos, the result and the agreed text, the widget's question and its
 │   │                                   #   wrong answers' shape, tú and vos alike, a draw over a made-up verb list pinned, a challenge in a quiz
 │   │                                   #   (whatever the device, no re-ask, taken from its first answer), the store and its cap, the link and its version
-│   ├── DailySessionTests.swift         # The streak under a fixed calendar (repair, a 25-hour day, pruning, bands), the session's draw and
-│   │                                   #   flags, quizzes finished on chosen days, the reminder plan and rescheduling, the setting, the link
+│   ├── DailySessionTests.swift         # The streak under a fixed calendar (repair, a 25-hour day, pruning, bands, a Japanese calendar), the
+│   │                                   #   session's draw and flags, quizzes finished on chosen days and across midnight, the reminder plan
+│   │                                   #   (what a Beginner's session will ask) and rescheduling, the setting, the link
 │   ├── AnswerDiagnosisTests.swift      # Each diagnosis for real verbs, the answers that get none, the lines in English, and a diagnosed error's second attempt in a quiz
 │   ├── AnswerDifferenceTests.swift     # The letters a correction marks (accents, red letters, missing, extra, swapped) and the right answer it shows
 │   ├── AnswerFrameTests.swift          # Each kind of question's frame, and the answer a filled blank gives (supplied no, reflexive pronoun, typed pronoun)
@@ -522,6 +526,7 @@ ConjugarTests/
 │   ├── GetterSetterRealTests.swift     # UserDefaults-backed storage
 │   ├── IntExtensionTests.swift         # Int.timeString formatting
 │   ├── RatingsFetcherTests.swift       # iTunes-API parsing — deliberately still XCTest (it mutates the global Current)
+│   ├── ReminderSchedulerRealTests.swift  # Two plans in quick succession leave the second's reminders, through a center the test orders
 │   ├── ReviewPrompterRealTests.swift   # Review-prompt interval logic
 │   ├── SearchPromptTests.swift         # Which rung of the Verbs prompt fits, by width, text size, and language
 │   ├── SettingsTests.swift             # Settings persistence and defaults (the verb sort, Suppress Review Card)

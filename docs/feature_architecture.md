@@ -1810,10 +1810,15 @@ recorded in the practice record, right or wrong: a speed error is often haste, a
 counted only a timed round's hits would be one-sided. A miss advances at once, and its verb, person,
 and right answer show under the next question, in the slot where a right answer's check shows
 (`Quiz.speedRoundMiss`). The progress bar is the minute; the strip under the card shows the right
-answers and the time left, as m:ss, whatever the clock setting, red at ten seconds. The clock is
-`Quiz.clockTicked()`, the timer's tick made a method so that tests run a minute without waiting one;
-at zero the question on screen, unanswered, and the rest of the batch are dropped, and the round
-finishes. `QuizScope.isSpeedRound` turns off ranking, the due items and the choice question, the
+answers and the time left, as m:ss, whatever the clock setting, red at ten seconds. The round's
+deadline is its start plus sixty seconds, both read from the quiz's injectable `now`, and the minute
+runs while the app is away. A timer in the run loop's common modes, so that it fires while a finger
+holds the scroll view, only refreshes the display through `Quiz.refreshClock()`, which `QuizView`
+also calls as the app becomes active and tests call after setting `now`. Once the deadline has
+passed, however long ago, the question on screen, unanswered, and the rest of the batch are
+dropped, and the round finishes (`Quiz.isSpeedRoundTimeUp`, which the view follows to show the
+results). Only the strip follows the seconds. `Quiz.start` refuses a round below
+`SpeedRound.minimumMasteredCount`, as the hub's row does. `QuizScope.isSpeedRound` turns off ranking, the due items and the choice question, the
 shuffle (the draw orders its own questions), Ten More, and the Live Activity.
 
 **Results and the best.** The results show "Right Answers in 60 Seconds", the count, and "New
@@ -1857,9 +1862,14 @@ under `dailyStreak`, as JSON of finished sessions by calendar day (`{"sessions":
 Its length is the days practiced: a day after the last continues it; a missed day can be bridged by
 two sessions the day after, and the bridged day does not count. One session on that day starts a
 run of its own and shows as a repair in progress (`Status.repairable(length:sessionsToday:)`); if
-the day ends there, the old streak is gone. Only the last two runs are kept. Days are the
-calendar's, so a 25-hour day is one. `Quiz.finish()` records the session (`recordDailySession(at:)`,
-by the quiz's injectable `now`), and a quit records nothing. Reset Practice forgets the streak, as
+the day ends there, the old streak is gone. Only the last two runs are kept. Days are named
+as `CalendarDay` names them, Gregorian days in the store's time zone whatever calendar the settings
+name, so a 25-hour day is one and a change of calendar setting moves no day. `PracticeStore` holds
+`Calendar.autoupdatingCurrent`, so a change of time zone moves the days at once, and the reminders
+are planned in the same calendar. `Quiz.finish()` records the session for the day it began
+(`recordDailySession(at:)`, at the start read from the quiz's injectable `now`), so that one begun
+at 23:58 and finished at 00:02 keeps the day before, and takes that day's delivered reminder out of
+Notification Center. A quit records nothing. Reset Practice forgets the streak, as
 its description and alert say.
 
 **The hub and the results.** The row's line follows the status (`Status.hubDetail`): what the
@@ -1874,11 +1884,15 @@ Reminder, Off or On (`Settings.dailyReminder`), and a time while on (`dailyRemin
 default). Permission is asked only on turning it on; refused, the setting stays Off with a red line
 and Open Settings, which also show while On if notifications were later turned off in the Settings
 app. `DailyReminderPlan` schedules one notification per day for 14 days rather than one that
-repeats, so that each can say what that day will have due (the record's due items that the
-settings can ask) or that the streak needs repair, and so that a day whose session is done gets
+repeats, so that each can say what that day will have due (the due items that day's session would ask,
+`DailyReminderPlan.dailySessionAsks`, through `QuizDraw.recordAsks`: in the level's cells and band,
+a round's length at most) or that the streak needs repair, and so that a day whose session is done gets
 none; a learner away for two weeks stops being reminded. `DailyReminderPlan.reschedule` runs when
 the setting or the time changes, a daily session finishes, practice is reset, and the app becomes
-active or goes to the background (`MainTabView`). A tapped reminder carries
+active or goes to the background (`MainTabView`). `ReminderSchedulerReal` runs each call's
+fetch, removal, and adds after the call before it finishes, through `ReminderCenter` (the system's
+is `ReminderCenterReal`), so that an older plan never lands after a newer one; a call superseded
+before its turn does nothing. Settings checks permission again each time the app returns to it. A tapped reminder carries
 `conjugar://quiz/daily?source=reminder`, which `ReminderNotificationDelegate` (set by `AppDelegate`)
 hands to `AppRouter`; `QuizView` starts the session unless a quiz is under way. A reminder due while
 the app is open shows nothing.

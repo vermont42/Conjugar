@@ -68,6 +68,26 @@ struct QuizRecordSessionTests {
     #expect(practice.dueItems().isEmpty)
   }
 
+  /// The Review row's next review is of what a Review could ask: a vosotros pattern missed in Spain
+  /// waits, while the region is Latin America, for nothing a Latin American Review asks.
+  @Test func theNextReviewIsOfWhatAReviewCouldAsk() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .gmt
+    let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 12)))
+    let practice = PracticeStore(getterSetter: GetterSetterFake(), calendar: calendar)
+    practice.recordAnswer(to: QuizQuestion("hablar", .presenteDeIndicativo, .secondPlural), .wrong, at: day)
+    #expect(practice.daysUntilNextDue(at: day) == 1)
+
+    let settings = { (region: Region) in
+      Settings(getterSetter: GetterSetterFake(dictionary: [Settings.regionKey: region.rawValue]))
+    }
+    let inSpain = Quiz(settings: settings(.spain), gameCenter: GameCenterFake(), practice: practice, now: { day })
+    let inLatinAmerica = Quiz(settings: settings(.latinAmerica), gameCenter: GameCenterFake(), practice: practice, now: { day })
+
+    #expect(inSpain.daysUntilNextReview() == 1)
+    #expect(inLatinAmerica.daysUntilNextReview() == nil)
+  }
+
   /// Neither the level's tenses nor its band hold a session back: a Beginner, whose quiz asks no
   /// pretérito and only the top 100, is asked ir's fui and contradecir's contradigo.
   @Test func aSessionAsksBeyondTheLevelsTensesAndBand() {

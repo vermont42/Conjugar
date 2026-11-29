@@ -26,6 +26,7 @@ struct SettingsView: View {
   /// Whether the title at the top of the screen is on screen. See `WrappingTitle`: at the largest
   /// accessibility size, the system's large title truncated "Configuración".
   @State private var isTitleVisible = true
+  @Environment(\.scenePhase) private var scenePhase
   private let changeLevelTip = ChangeLevelTip()
   private let enableGameCenterTip = EnableGameCenterTip()
 
@@ -58,9 +59,10 @@ struct SettingsView: View {
       .onDisappear {
         isOnScreen = false
       }
-      // Notifications can be turned off in the Settings app while the reminder is on.
-      .task(id: isOnScreen) {
-        guard isOnScreen, settings.dailyReminder == .on else {
+      // Notifications can be turned off, or on again, in the Settings app while the reminder is
+      // on, so they are checked again each time the app returns to this screen.
+      .task(id: isOnScreen && scenePhase == .active) {
+        guard isOnScreen, scenePhase == .active, settings.dailyReminder == .on else {
           return
         }
         areRemindersDenied = !(await Current.reminderScheduler.isAuthorized())

@@ -12,6 +12,20 @@ import Foundation
 import Testing
 @testable import Conjugar
 
+/// A clock a test sets, so that a minute passes without waiting for it.
+@MainActor
+private final class TestClock {
+  var now: Date
+
+  init(_ now: Date = Date(timeIntervalSinceReferenceDate: 800_000_000)) {
+    self.now = now
+  }
+
+  func advance(_ seconds: TimeInterval) {
+    now = now.addingTimeInterval(seconds)
+  }
+}
+
 @MainActor
 struct SpeedRoundTests {
   private static let calendar: Calendar = {
@@ -67,13 +81,21 @@ struct SpeedRoundTests {
     region: Region = .latinAmerica,
     practice: PracticeStore,
     gameCenter: GameCenter = GameCenterFake(),
-    seed: UInt64 = 7
+    seed: UInt64 = 7,
+    clock: TestClock = TestClock()
   ) -> Quiz {
     let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
       Settings.quizLevelKey: level.rawValue,
       Settings.regionKey: region.rawValue
     ]))
-    return Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: practice)
+    return Quiz(
+      settings: settings,
+      gameCenter: gameCenter,
+      shouldShuffle: true,
+      randomSource: SplitMix64(seed: seed),
+      practice: practice,
+      now: { clock.now }
+    )
   }
 
   private func rightAnswer(_ quiz: Quiz) -> String {
@@ -274,6 +296,16 @@ struct SpeedRoundTests {
     #expect(five.quizState == .inProgress)
   }
 
+  /// The hub opens no round below the minimum, and neither does a start from anywhere else.
+  @Test func fourMasteredItemsStartNothing() {
+    let four = makeQuiz(practice: Self.practice(mastering: Array(Self.fiveItems.prefix(4))))
+    #expect(four.speedRoundItems().count == SpeedRound.minimumMasteredCount - 1)
+
+    #expect(!four.start(scope: .speedRound()))
+    #expect(four.quizState == .notStarted)
+    #expect(four.questions.isEmpty)
+  }
+
   /// A right answer counts and advances; a miss advances at once, with no hold, its question kept
   /// for the line under the next; a slip is a miss.
   @Test func aMissMovesOnAtOnce() throws {
@@ -340,26 +372,29 @@ struct SpeedRoundTests {
     }
   }
 
-  /// Sixty ticks end the round: the question on screen, unanswered, is dropped, and the right
+  /// The minute ends the round: the question on screen, unanswered, is dropped, and the right
   /// answers set the best, which a worse round does not beat. Nothing is posted to Game Center.
-  @Test func sixtyTicksEndTheRoundAndKeepTheBest() throws {
+  @Test func theMinuteEndsTheRoundAndKeepsTheBest() throws {
     let practice = Self.practice(mastering: Self.fiveItems)
     let spy = GameCenterSpy()
-    let quiz = makeQuiz(practice: practice, gameCenter: spy)
+    let clock = TestClock()
+    let quiz = makeQuiz(practice: practice, gameCenter: spy, clock: clock)
     quiz.start(scope: .speedRound())
 
     for _ in 0..<3 {
       quiz.process(proposedAnswer: rightAnswer(quiz))
     }
     quiz.process(proposedAnswer: "zzz")
-    for _ in 0..<(SpeedRound.duration - 1) {
-      quiz.clockTicked()
-    }
+    clock.advance(TimeInterval(SpeedRound.duration) - 0.5)
+    quiz.refreshClock()
     #expect(quiz.quizState == .inProgress)
     #expect(quiz.speedRoundSecondsLeft == 1)
+    #expect(!quiz.isSpeedRoundTimeUp)
 
-    quiz.clockTicked()
+    clock.advance(0.5)
+    quiz.refreshClock()
     #expect(quiz.quizState == .finished)
+    #expect(quiz.isSpeedRoundTimeUp)
     #expect(quiz.questions.count == 4)
     #expect(quiz.results.count == 4)
     #expect(quiz.correctCount == 3)
@@ -373,15 +408,16 @@ struct SpeedRoundTests {
     #expect(result.correctCount == 3)
     #expect(!quiz.canContinue)
 
-    quiz.clockTicked()
+    clock.advance(30)
+    quiz.refreshClock()
     #expect(quiz.elapsedTime == SpeedRound.duration)
 
     #expect(quiz.start(scope: .speedRound()))
     #expect(quiz.speedRoundSecondsLeft == SpeedRound.duration)
+    #expect(!quiz.isSpeedRoundTimeUp)
     quiz.process(proposedAnswer: rightAnswer(quiz))
-    for _ in 0..<SpeedRound.duration {
-      quiz.clockTicked()
-    }
+    clock.advance(TimeInterval(SpeedRound.duration))
+    quiz.refreshClock()
     #expect(quiz.quizState == .finished)
     #expect(!quiz.isNewSpeedRoundBest)
     #expect(quiz.speedRoundPreviousBest == 3)
@@ -398,7 +434,52 @@ struct SpeedRoundTests {
     #expect(quiz.quizState == .quit)
     #expect(practice.speedRoundBest == nil)
     let elapsed = quiz.elapsedTime
-    quiz.clockTicked()
+    quiz.refreshClock()
     #expect(quiz.elapsedTime == elapsed)
+  }
+
+  /// The clock is the time, not the timer's ticks: a thousand refreshes in thirty seconds leave
+  /// half the minute, and none at all after the minute still end the round at its first.
+  @Test func theRoundEndsAtItsDeadlineWhateverTheTicks() {
+    let clock = TestClock()
+    let quiz = makeQuiz(practice: Self.practice(mastering: Self.fiveItems), clock: clock)
+    quiz.start(scope: .speedRound())
+
+    clock.advance(30)
+    for _ in 0..<1_000 {
+      quiz.refreshClock()
+    }
+    #expect(quiz.quizState == .inProgress)
+    #expect(quiz.speedRoundSecondsLeft == 30)
+
+    clock.advance(30)
+    quiz.refreshClock()
+    #expect(quiz.quizState == .finished)
+    #expect(quiz.isSpeedRoundTimeUp)
+  }
+
+  /// The minute runs while the app is away. A round whose deadline passed there ends at the first
+  /// refresh after it returns, with the question on screen dropped as at any time-up, and its time
+  /// is the minute, not the time away.
+  @Test func aRoundWhoseMinuteRanOutAwayEndsOnReturn() {
+    let clock = TestClock()
+    let quiz = makeQuiz(practice: Self.practice(mastering: Self.fiveItems), clock: clock)
+    quiz.start(scope: .speedRound())
+    quiz.process(proposedAnswer: rightAnswer(quiz))
+    quiz.process(proposedAnswer: rightAnswer(quiz))
+
+    clock.advance(20)
+    quiz.refreshClock()
+    #expect(quiz.speedRoundSecondsLeft == 40)
+    // Away for five minutes, during which no timer fires.
+    clock.advance(300)
+    #expect(quiz.quizState == .inProgress)
+
+    quiz.refreshClock()
+    #expect(quiz.quizState == .finished)
+    #expect(quiz.isSpeedRoundTimeUp)
+    #expect(quiz.questions.count == 2)
+    #expect(quiz.correctCount == 2)
+    #expect(quiz.elapsedTime == SpeedRound.duration)
   }
 }
