@@ -19,15 +19,13 @@ struct SettingsView: View {
   @State private var showingResetPractice = false
   /// Notifications are not allowed, so the daily reminder cannot appear.
   @State private var areRemindersDenied = false
-  // A popover tip attached to a view that outlives the tab's first visit would float over another
-  // tab, pointing at nothing, when its rule is met there, as ChangeLevelTip's is when a quiz
-  // finishes. Tips are therefore attached only while Settings is on screen.
+  /// Whether Settings is on screen, so that the reminder's notifications are checked again on
+  /// each return.
   @State private var isOnScreen = false
   /// Whether the title at the top of the screen is on screen. See `WrappingTitle`: at the largest
   /// accessibility size, the system's large title truncated "Configuración".
   @State private var isTitleVisible = true
   @Environment(\.scenePhase) private var scenePhase
-  private let changeLevelTip = ChangeLevelTip()
   private let enableGameCenterTip = EnableGameCenterTip()
 
   var body: some View {
@@ -107,9 +105,9 @@ struct SettingsView: View {
       ) {
         quizLevelPicker
       }
-      .popoverTip(isOnScreen ? changeLevelTip : nil)
+      // The tip points at the Quiz tab's level tile, but a level chosen here is the same choice.
       .onChange(of: settings.quizLevel) {
-        changeLevelTip.invalidate(reason: .actionPerformed)
+        ChangeLevelTip().invalidate(reason: .actionPerformed)
       }
 
       GradientDivider()

@@ -7751,13 +7751,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This button erases what the quiz and the review card remember of your practice: which conjugations are due again, which you missed last, your last quiz's results, your Speed Round best, your best at each level, and your daily streak. It also erases which verbs the collections count as looked up. My Verbs keeps its verbs. The record stays on this device and is never sent."
+            "value" : "This button erases what the quiz and the review card remember of your practice: which conjugations are due again, which you missed last, your last quiz's results, your Speed Round best, your best at each level, and your daily streak. It also erases which verbs the collections count as looked up. My Verbs keeps its verbs. The record stays on this device. Only the progress of your achievements, figured from it, goes to Game Center while you are signed in."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este botón borra lo que el test y la tarjeta de repaso recuerdan de tu práctica: qué conjugaciones te toca repasar, cuáles fallaste la última vez, los resultados de tu último test, tu récord en la Ronda rápida, tu récord en cada nivel y tu racha diaria. También borra qué verbos cuentan las colecciones como consultados. Mis verbos conserva sus verbos. El registro se queda en este dispositivo y nunca se envía."
+            "value" : "Este botón borra lo que el test y la tarjeta de repaso recuerdan de tu práctica: qué conjugaciones te toca repasar, cuáles fallaste la última vez, los resultados de tu último test, tu récord en la Ronda rápida, tu récord en cada nivel y tu racha diaria. También borra qué verbos cuentan las colecciones como consultados. Mis verbos conserva sus verbos. El registro se queda en este dispositivo. Solo el progreso de tus logros, calculado a partir de él, va a Game Center mientras tienes la sesión iniciada."
           }
         }
       }

@@ -40,7 +40,8 @@ extension QuizLevel {
   }
 }
 
-/// The decision the Quiz screen makes on appear about the Game Center opt-in.
+/// The decision the Quiz screen makes about the Game Center opt-in, on appear and again once
+/// the hub itself is on screen.
 ///
 /// Extracted as a pure, `nonisolated` function so the gating logic is
 /// unit-testable without a live GameKit session. `GameCenterPromptTests` pins the
@@ -53,9 +54,14 @@ nonisolated enum GameCenterPrompt: Equatable {
   case showDialog
   /// The user already opted in on a previous run — authenticate silently.
   case authenticate
+  /// A quiz, its results, or a note about a link is on screen, or a link is about to start a
+  /// quiz. Ask again once the hub shows, so that neither the dialog nor GameKit's sign-in covers
+  /// a quiz a link or the reminder started.
+  case waitForHub
 
-  static func decision(isAuthenticated: Bool, userRejected: Bool, didShowDialog: Bool) -> GameCenterPrompt {
+  static func decision(isAuthenticated: Bool, userRejected: Bool, didShowDialog: Bool, isHubCovered: Bool) -> GameCenterPrompt {
     guard !isAuthenticated, !userRejected else { return .doNothing }
+    guard !isHubCovered else { return .waitForHub }
     return didShowDialog ? .authenticate : .showDialog
   }
 }

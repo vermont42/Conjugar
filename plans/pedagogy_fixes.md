@@ -41,8 +41,8 @@ decisions a phase builds.
 | 7 | Done | 2026-11-28 | `b6d77ed` | L9, L18, L21, C6 | D16, D17 |
 | 8 | Done | 2026-11-29 | `98d1538`, `df34a2c` (a link's date) | L16, and from T2 the challenge's pins | D18 |
 | 9 | Done | 2026-11-29 | `267c56c` | L17, L20, C3, C7, C8 | D19 |
-| 10 | Awaiting Josh | 2026-11-29 | | P1, P2, P3, P4, P6, and from S3 the three signal rules | D20, D21, D22 |
-| 11 | Not started | | | P5, G1, G2, G3, G4, G5 | None; Josh reads the staged text |
+| 10 | Done | 2026-11-29 | `47bc547` | P1, P2, P3, P4, P6, and from S3 the three signal rules | D20, D21, D22 |
+| 11 | Awaiting Josh | 2026-11-29 | | P5, G1, G2, G3, G4, G5, and G4's three questions, answered and built | None; Josh reads the staged text |
 | 12 | Not started | | | C5, C12 | D23 |
 | 13 | Not started | | | C9, A1, A2, A3, A4 | None |
 | 14 | Not started | | | S1, S3, S4, S6, S8 | None |
@@ -1157,6 +1157,14 @@ staged section of Phase 10 says so. Phase 11 records the ruling in the pending f
 
 **Fix.** Restage each, in both languages, for Josh to read.
 
+**Fixed on `master` (2026-11-29, Phase 11)** by a new section at the end of
+`docs/privacy_policy_pending.md`, which restages the progress bullet with all four exceptions, the
+level bullet and the lifecycle bullet with a quiz the app was left during, "to the developer", and
+the sharing phrase in both languages (the English said "show and share" too). Phase 10's wording of
+"(but not which ones)" was checked and holds. The audit also found `source` on
+`tapViewLeaderboard`, `tapViewAchievements`, and `viewPracticeSet` named by no bullet, so the
+in-app-actions bullet is restaged too.
+
 <a id="p6"></a>
 ### P6. Decision 5 is held by vigilance, in a view no test reaches (Read, Medium)
 
@@ -1227,6 +1235,13 @@ what a signal carries.
 
 **In part on `master` (2026-11-28, Phase 2):** `:754` and `:760`, now the ladder's table of answers.
 
+**Fixed on `master` (2026-11-29, Phase 11)** for the rest. Phases 4, 6, and 10 had already mended
+`:106`, `:764`, `:993`, and the signals' table. Phase 11 corrected the counts ("in every round of
+ten, the choice and any due items counted among the ten"), arepiento (the view composes me
+arepiento, corrected to me arrepiento, and `QuizQuestion.difference(from:)`'s comment said the same
+untrue thing), the partial match's line, Review's next review (`Quiz.daysUntilNextReview()`),
+Test Me's ending (`abandonQuiz` too), and the hub's paragraph, which now lists every row.
+
 <a id="g2"></a>
 ### G2. Comments and one string that say what the code does not (Read unless noted, Low)
 
@@ -1266,6 +1281,16 @@ its verb, starts it over." / "Algo está dominado cuando tus respuestas correcta
 repasos a una semana o más. Una respuesta incorrecta, o buscar su verbo, lo devuelve al
 principio." The rest is Phase 11's.
 
+**Fixed on `master` (2026-11-29, Phase 11)** for the rest but C5's two, which Phase 12's fix of C5
+rewrites. `QuizSheet` and `PracticeStore.challengeResults` were already true (Phases 1 and 8).
+`QuizScope`'s header now places `collection(_:title:)` in its own file, `Kind`'s comment says which
+rules are switches and which are still flags (Phase 14 turns the rest), and the collection
+quiz's comment says `model`. `PracticeRecord`'s header says the record is never sent itself and
+that achievement progress figured from it goes to Game Center. `VerbEssentials.verbs` says the
+compound limit comes first. `Quiz.Fixture.standsIn(for:)` now says it is asked only of a scope over
+every verb with no custom choice, which is what the guard makes true, and the `case .speedRound`
+in `Quiz.start` says it is not reached. The guard was left as it is: the comment was what was wrong.
+
 <a id="g3"></a>
 ### G3. Provenance where the plan's rule forbids it (Read, Low)
 
@@ -1276,6 +1301,10 @@ principio." The rest is Phase 11's.
 - The browse fixes put `// MARK:` lines back: five in `Models/VerbBrowseSearch.swift`, two in
   `Models/VerbBrowseReviewCard.swift`, and six in `ConjugarTests/Views/VerbBrowseSearchTests.swift`
   (Reviewer). The pedagogy code has none.
+
+**Fixed on `master` (2026-11-29, Phase 11).** The two test comments say why rather than when, the
+doc's score paragraph gives the reason without the history, and the thirteen `// MARK:` lines are
+gone, with a fourteenth in `Utils/Modifiers.swift` that the list missed.
 
 <a id="g4"></a>
 ### G4. What the notes left open (Read, Low)
@@ -1293,6 +1322,15 @@ principio." The rest is Phase 11's.
 - **Wording Josh has not judged**, by the notes' own account: `L.PracticeSession`'s strings and
   Reset Practice's description.
 
+**Answered (Josh, 2026-11-29) and built on `master` (Phase 11).** The Game Center alert waits for
+the first time the hub itself is on screen, with no quiz, results, or link's note over it and no
+quiz link waiting (`GameCenterPrompt.waitForHub`). `ChangeLevelTip` points at the hub's level tile,
+attached only while the hub is on screen and uncovered, and no longer in Settings. The From Your
+Practice strings are approved as written, and Reset Practice's description ends "The record stays
+on this device. Only the progress of your achievements, figured from it, goes to Game Center while
+you are signed in." / "El registro se queda en este dispositivo. Solo el progreso de tus logros,
+calculado a partir de él, va a Game Center mientras tienes la sesión iniciada."
+
 <a id="g5"></a>
 ### G5. `plans/pedagogy_variant_audit.md` rests on a premise that changed (Reviewer, Low)
 
@@ -1301,7 +1339,8 @@ Reflexive-only verbs are drawn now ([L11](#l11)). The ruling still holds. The au
 weighed vayamos ([L13](#l13)).
 
 **Fixed on `master` (2026-11-28, Phase 4).** Row 13 now says that reflexive-only verbs are asked and
-that the ruling holds, since irse is not one of them, and row 14 records vayamos.
+that the ruling holds, since irse is not one of them, and row 14 records vayamos. Phase 11 found
+nothing left.
 
 ## Accessibility and Localization
 
@@ -2268,6 +2307,11 @@ staged policy's notes.
 arises: where the Game Center alert first appears ([G4](#g4)); whether `ChangeLevelTip` belongs
 on the hub's level tile ([G4](#g4)); whether Name the Form's prompt shows the red letters
 ([L21](#l21)); and the wording [G4](#g4) lists as never judged.
+
+**Answered (Josh, 2026-11-29), for G4:** the Game Center alert first appears on the hub with no
+quiz over it; `ChangeLevelTip` points at the hub's level tile; the From Your Practice strings stand,
+and Reset Practice's description says that achievement progress goes to Game Center. Name the Form's
+red letters were answered under L21 on 2026-11-28.
 
 ## How to Work This Plan
 
@@ -3457,6 +3501,92 @@ lists is still untrue, and a search for the provenance [G3](#g3) lists finds not
 **Tell Josh to try:** read the restaged sentences, English and Spanish.
 
 **How it differed:**
+
+- **The staged text.** A new section at the end of `docs/privacy_policy_pending.md`, "The staged
+  text against the code", restages five bullets and the paragraph in both languages: the progress
+  bullet with all four exceptions; the level bullet and the lifecycle bullet with "or leave the app
+  during one", for `abandonQuiz`; the in-app-actions bullet; and the paragraph after the list, with
+  "to the developer" and the sharing phrase. The English of the sharing phrase ("show and share")
+  had the Spanish's fault too, so both changed. Phase 10's lifecycle wording was checked against
+  `startQuiz` and kept, as its note asked. **Two gaps the review did not list:** `abandonQuiz`'s
+  `source` fell under no lifecycle event, and no bullet named the `source` `tab` on
+  `tapViewLeaderboard` and `tapViewAchievements` or `viewPracticeSet`'s `sharedLink` or `qrCode`,
+  which the sections' notes mention but their bullets did not. The in-app-actions bullet now says
+  both.
+- **D21 and D22** are recorded twice: as "two standing rulings" in the pending file's introduction,
+  where a session adding a quiz or a source will read them, and in the new section's notes.
+- **The audit at HEAD.** Every signal, its keys and values, where it is sent, and the bullet whose
+  last wording covers it. "P11" is the new section, "P10" Phase 10's, and the others are named by
+  their headings in the pending file; each section gives the same bullet in Spanish.
+
+  | Signal | Parameters and values | Sent from | Covered by |
+  |---|---|---|---|
+  | `startQuiz` | `level`; `source`; `collection` (a fixed list's key, or `model` for any model; none from a correction); `customChoice` (`tenses`, `verbs`, `both`) | `Quiz.reportStart(to:)`, from `QuizView.startQuiz` | Lifecycle and level (P11) |
+  | `completeQuiz` | `duration` (five bands; none for a record session); `level`; `source`; `questionCount` (none for a record session, a mixed model practice, or the Speed Round); `streak` (four bands, a daily session only); a record session's first round only | `Quiz.reportCompletion(to:)`, from `QuizView.finish` | Elapsed time (P10); lifecycle and level (P11) |
+  | `quitQuiz` | `duration` (as above); `level`; `source`; `questionNumber` (the same exceptions) | `Quiz.quit(reportingTo:)`, from `QuizView.quit` and `QuizSheet`'s `onDisappear` | Elapsed time (P10); progress, lifecycle, and level (P11) |
+  | `abandonQuiz` | `level`; `source`; `questionNumber` (the same exceptions) | `QuizAbandonment.reportAndClear`, from `ConjugarApp.init` | Progress, lifecycle, and level (P11) |
+  | `tapDailyReminder` | `enabled` (`true`, `false`, `denied`) | `SettingsView` | In-app actions (P11) |
+  | `tapShareChallenge` | `level` | `DailyChallengeResult.signalShare` | In-app actions (P11) |
+  | `tapSharePracticeSet` | `customChoice`; `method` (`link`, `qrCode`) | `PracticeSet.signalShare(method:)`, from `QuizView` | In-app actions (P11) |
+  | `viewPracticeSet` | `outcome` (`opened`, `invalid`); `source` (`sharedLink`, `qrCode`) | `PracticeSetView` | In-app actions (P11), newly |
+  | `tapViewLeaderboard` | `level` and `source` `tab` from the hub; nothing from Settings | `QuizView`, `SettingsView` | In-app actions (P11), the source newly |
+  | `tapViewAchievements` | `source` `tab` from the hub; nothing from Settings | `QuizView`, `SettingsView` | In-app actions (P11), newly |
+  | `tapShareCollection` | `collection` (a fixed list's key, or `model`; none from a correction) | `VerbCollection.signalShare(source:)`, from `VerbCollectionBar` | In-app actions (P11) |
+  | `tapKeepPracticeSet`, `tapResetPractice`, `tapRevealReviewCard`, `tapShareVerb`, `tapTenseArticle`, `tapSendTutorMessage`, `tapShowOnboarding`, `tapRateOrReview`, `tapPlayGame` | None | Their views | In-app actions (P11) |
+  | `tapStarVerb` | `starred` (`true`, `false`) | `VerbView` | In-app actions (P11) |
+  | `viewCollection` | `collection` (a fixed list's key or a model's; none from a correction); `source` (`tab`, `verbPage`, `quizCorrection`, `sharedLink`, `deeplink`) | `VerbCollection.signalView(source:)`, from `VerbCollectionView` | The collection bullet (Links on a quiz's correction) |
+  | `viewVerbView` | `source` (the vocabulary's verb-page values, `resume` included) | `VerbView` | The first lookup bullet (Links on a quiz's correction) |
+  | `leaveVerbView` | `deepestSection` (six sections); `dwell` (four bands) | `VerbView` | The Related Verbs card and time in view |
+  | `finishSearch` | `source` (`tab`, `control`, `quickAction`, `deeplink`, `lookup`); `outcome`; `queryLength`, `resultCount`, `resultPosition` (bands); `matchKind` | `VerbBrowseSearch` | The search bullet (Shortcuts and Spotlight) |
+  | `viewReviewCard` | None | `VerbBrowseReviewCard` | The review card |
+  | `viewVerbBrowseView`, `viewModelBrowseView`, `viewModelView`, `viewQuizView`, `viewResultsView`, `viewMastery`, `viewInfoBrowseView`, `viewInfoView`, `viewSettingsView`, `viewOnboardingView`, `viewTutorView` | None | Their views | The screens bullet (Mastery) |
+  | `gameCenterAuthSucceeded` | None | `GameCenterReal` | `privacy_policy3.txt`, section 2 |
+  | `startGame`, `completeStage` (`stage`), `enterBossFight`, `winBossFight` | As listed | `GameState` | `privacy_policy3.txt`, the minigame bullet |
+
+  Every row's bullet has its Spanish in the same section, and `AnalyticsAllowList` admits no key or
+  value outside the table.
+- **G1.** Phases 4, 6, and 10 had already mended four of its lines. Phase 11 corrected the rest:
+  the counts, arepiento (the code's comment on `difference(from:)` too), the partial match, Review's
+  next review, Test Me's ending, and the hub's paragraph.
+- **G2.** C5's two comments are left to Phase 12, whose fix rewrites them. For
+  `Quiz.Fixture.standsIn(for:)`, the comment, not the guard, was wrong, so the comment changed.
+  `QuizScope.Kind`'s comment now says which rules are switches and which still default through
+  flags, which Phase 14 turns.
+- **G3.** The `// MARK:` in `Utils/Modifiers.swift`, missed by the list, went too. Left, since G3
+  did not list them and each is evidence rather than history: the measurement dates in comments
+  (`VerbSort`, `ConjugationMap`, `ConjugationIndex`, and others). At Josh's word (2026-11-29) the
+  rest went too: `SearchPrompt.swift`'s pointer to Konjugieren's journal now says what was measured
+  and that a new iOS may need it measured again; `ConjugatorTests`' "phase 4 prefix invariance"
+  became "a prefixed verb conjugates as its base does (end-anchored features)" (`prefixInvariance`),
+  and its two "capstone" names "tener, every feature together" and "tener's imperatives"; and
+  `GameState.startMechanic`'s comment, which said encierro and apagón announce only "until their
+  phases (4/5) wire the behavior", now says what the method does, since all five mechanics are
+  wired. `ConjugatorTests` ran 320 tests, all passing, and SwiftLint stayed at 0.
+- **G4.** Josh answered the three questions on 2026-11-29, each as recommended, and they are built
+  here. `GameCenterPrompt.decision` takes `isHubCovered` and answers `waitForHub`; `QuizView` counts
+  the hub covered while a quiz is under way, its results show, a link's note is up, or a quiz link
+  waits in the router, so either order of `onAppear` and a link's `onChange(initial:)` finds it
+  covered, and it asks again when the hub is uncovered. `ChangeLevelTip` is a popover on the hub's
+  level menu, attached while the start screen is on screen and uncovered (`isHubOnScreen`), and
+  Settings only retires it when the level changes there. Reset Practice's description ends with
+  the achievement sentence in both languages.
+- **Tests.** `GameCenterPromptTests` takes the new parameter and gains
+  `aCoveredHubWaitsForTheHub` and `aCoveredHubStillLeavesTheSignedInAndTheRejectedAlone`. With the
+  guard removed, the first failed with two issues; restored, the suite's six pass. The rest of the
+  phase is text, which no test reads.
+- **The run.** 1,647 Swift Testing tests in 108 suites passed (two new), in about 164 seconds, in English,
+  with one known issue, the violation `theSpyFailsTheTestThatSendsAViolation` sends on purpose.
+  SwiftLint reports 0 violations in 375 files.
+- **In the simulator.** On "Conjugar iPhone 17", with the two Game Center flags written false through the
+  simulator's own `defaults` (a `plutil` edit of the container's plist was undone by `cfprefsd`,
+  and the simulator's flags had been true, which first made the alert seem missing), a cold
+  `conjugar://quiz/start` opened a quiz with no alert over it, and Quit brought the alert up on the
+  hub about two seconds later. No put both flags back as they were. The level tip was not seen: a
+  launch with `-com.apple.TipKit.ShowAllTips 1` showed nothing, whether because that is no switch
+  or because this simulator's tip store had already retired the tip, and I did not reset the store.
+  Reset Practice's new line was not checked on screen. The iPad was not booted, since nothing here
+  lays out differently on it.
+- **The Status row of Phase 10** said "Awaiting Josh" though `47bc547` is its commit; I filled it in.
 
 ## Phase 12: Sharing and the Small Stores
 

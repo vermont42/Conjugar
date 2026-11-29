@@ -95,7 +95,8 @@ nonisolated enum VerbEssentials {
   /// A round's verbs: `count` distinct verbs of `pool` with an irregular key conjugation, at
   /// random. Verbs the session has asked come only once every other verb has been, so that five
   /// more verbs are new for as long as the pool lasts. With `limitsCompounds`, a round holds at
-  /// most `compoundLimit` prefixed compounds unless the pool runs out of base verbs.
+  /// most `compoundLimit` prefixed compounds unless the pool runs out of base verbs, and that
+  /// limit comes first: a base verb already asked is drawn before an unasked compound beyond it.
   static func verbs(
     from pool: [String],
     count: Int,

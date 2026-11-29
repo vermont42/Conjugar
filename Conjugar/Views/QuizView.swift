@@ -27,6 +27,13 @@ struct QuizView: View {
   @State private var answerToken = 0
   @State private var showingResults = false
   @State private var showingGameCenterPrompt = false
+  /// The Game Center opt-in waits for the hub (`GameCenterPrompt.waitForHub`).
+  @State private var isGameCenterPromptWaiting = false
+  /// Whether the hub is on screen, uncovered by a pushed page or another tab. A popover tip
+  /// attached to a view that outlives the screen would float over whatever replaced it, pointing
+  /// at nothing, when its rule is met there, as `ChangeLevelTip`'s is at a round's results.
+  @State private var isHubOnScreen = false
+  private let changeLevelTip = ChangeLevelTip()
   @State private var isShowingQRCode = false
   /// The Share menu's frame in window coordinates, which an iPad's share popover anchors to.
   @State private var shareButtonFrame = CGRect.zero
@@ -176,6 +183,11 @@ struct QuizView: View {
         }
       } message: { note in
         Text(note.message)
+      }
+      .onChange(of: isHubCovered) { _, isCovered in
+        guard !isCovered, isGameCenterPromptWaiting, sheetScope == nil else { return }
+        isGameCenterPromptWaiting = false
+        maybePromptGameCenter()
       }
       .alert(L.Quiz.gameCenter, isPresented: $showingGameCenterPrompt) {
         Button(L.Quiz.no, role: .destructive) {
@@ -358,6 +370,8 @@ struct QuizView: View {
       }
       .scrollBounceBehavior(.basedOnSize)
     }
+    .onAppear { isHubOnScreen = true }
+    .onDisappear { isHubOnScreen = false }
   }
 
   /// How many questions, how long they take, and the level, which a tap changes here rather than
@@ -432,6 +446,7 @@ struct QuizView: View {
     .buttonStyle(.plain)
     .accessibilityHint(L.Quiz.levelMenuHint)
     .accessibilityIdentifier("quiz_level_menu")
+    .popoverTip(isHubOnScreen && !isHubCovered ? changeLevelTip : nil)
   }
 
   /// A modest control below everything else, since the leaderboard is beside the point of
@@ -1645,14 +1660,24 @@ struct QuizView: View {
     }
   }
 
+  /// Whether something other than the hub is on the tab, or a link is about to start a quiz:
+  /// either order of `onAppear` and a link's `onChange` then finds the hub covered.
+  private var isHubCovered: Bool {
+    quiz.quizState == .inProgress || showingResults || challengeNote != nil
+      || router.pendingQuizStart != nil || router.pendingDailySession != nil || router.pendingChallenge != nil
+  }
+
   private func maybePromptGameCenter() {
     switch GameCenterPrompt.decision(
       isAuthenticated: Current.gameCenter.isAuthenticated,
       userRejected: Current.settings.userRejectedGameCenter,
-      didShowDialog: Current.settings.didShowGameCenterDialog
+      didShowDialog: Current.settings.didShowGameCenterDialog,
+      isHubCovered: isHubCovered
     ) {
     case .doNothing:
       break
+    case .waitForHub:
+      isGameCenterPromptWaiting = true
     case .showDialog:
       Current.settings.didShowGameCenterDialog = true
       showingGameCenterPrompt = true

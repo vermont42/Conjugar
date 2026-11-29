@@ -79,8 +79,10 @@ nonisolated enum PracticeItem: Hashable, Sendable {
 
 /// The learner's practice record: a box and a due date for each item a quiz answer, a lookup, or
 /// the review card has touched, and how the last answer went. It is kept in the App Group's shared
-/// defaults and is never sent anywhere. Only the app reads it: the reminders are scheduled from the
-/// app, and the widget reads the snapshot that `WidgetSnapshotWriter` writes.
+/// defaults and is never sent itself. Only the progress of the achievements figured from it, such
+/// as how many patterns are mastered, goes to Game Center, and only while the learner is signed in.
+/// Only the app reads it: the reminders are scheduled from the app, and the widget reads the
+/// snapshot that `WidgetSnapshotWriter` writes.
 nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
   // A field added later must be optional. Synthesized decoding ignores a default value and
   // requires the key, so any other field would fail to decode every record written before it,

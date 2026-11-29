@@ -105,8 +105,6 @@ final class VerbBrowseSearch {
     self.searchFailed = searchFailed
   }
 
-  // MARK: - What the list shows
-
   var trimmedText: String {
     text.trimmingCharacters(in: .whitespacesAndNewlines)
   }
@@ -164,8 +162,6 @@ final class VerbBrowseSearch {
   func matchLines(of guess: VerbSearch.Guess) -> [String] {
     guess.form.map { [$0.line(hiding: hiddenPersons)] } ?? []
   }
-
-  // MARK: - Changes
 
   /// The field's text changed. A cleared field ends the search in progress, and a query that finds
   /// nothing plays the sad trombone, once per change of text.
@@ -264,8 +260,6 @@ final class VerbBrowseSearch {
     setText(text + letters)
   }
 
-  // MARK: - The keyboard
-
   /// The rows that Return and the arrow keys move through: the rows as listed, or the guess when a
   /// search found nothing. None while My Verbs shows, which has no highlight.
   var keyboardTargets: [String] {
@@ -312,8 +306,6 @@ final class VerbBrowseSearch {
     return rows.first { $0.id == target }.map(open)
   }
 
-  // MARK: - Opening
-
   /// The page a row opens. A search's row reports the search, which this ends.
   func open(_ row: Row) -> VerbDestination {
     switch row.origin {
@@ -335,8 +327,6 @@ final class VerbBrowseSearch {
     }
     return VerbDestination(infinitive: guess.entry.infinitive, source: .searchGuess, marks: marks(of: guess.form.map { [$0] } ?? []))
   }
-
-  // MARK: - Private
 
   private var hiddenPersons: Set<DisplayPersonNumber> {
     settings.secondSingularBrowse.hiddenPersons

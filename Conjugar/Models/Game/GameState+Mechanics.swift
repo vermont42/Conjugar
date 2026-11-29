@@ -58,9 +58,8 @@ extension GameState {
     updateApagon()
   }
 
-  /// Fire this stage's mechanic: open its window and play its announcement (a bull
-  /// "speech" jaleo + the mechanic's SFX). Encierro/apagón announce only until their
-  /// phases (4/5) wire the behavior; the zombie window is live here.
+  /// Fire this stage's mechanic: open its window, play its announcement (a bull
+  /// "speech" jaleo + the mechanic's SFX), and start what it does.
   func startMechanic() {
     activeMechanic = assignedMechanic
     mechanicRemaining = mechanicDuration(assignedMechanic)

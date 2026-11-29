@@ -48,8 +48,6 @@ final class VerbBrowseReviewCard {
     settings.reviewCardSuppression == .off ? card : nil
   }
 
-  // MARK: - The choice
-
   /// The list's first appearance chooses. Later appearances, as after a page is popped, keep the
   /// card, so that revealing one does not swap it for the next verb due.
   func listAppeared() {
@@ -88,8 +86,6 @@ final class VerbBrowseReviewCard {
     }
     card = practice.cardOffer(at: now()).map { Card(offer: $0) }
   }
-
-  // MARK: - What the learner does
 
   /// Sends `viewReviewCard` once for each card, however often the list redraws it.
   func cardAppeared() {

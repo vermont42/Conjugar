@@ -188,7 +188,8 @@ struct DailyChallengeTests {
     #expect(result.spokenSummary == L.DailyChallenge.spokenResult(right: 3, secondTry: 1, count: 5, score: 35, maximum: 50))
   }
 
-  /// The text Josh approved on 2026-11-24, in English, the language the suite runs in.
+  /// The shared text word for word, in English, the language the suite runs in, since a friend
+  /// reads it outside the app.
   @Test func theSharedTextIsTheAgreedText() {
     let key = DailyChallenge.Key(day: "2026-11-24", level: .elementary, region: .spain)
     let result = DailyChallengeResult(key: key, outcomes: [.right, .right, .secondTry, .wrong, .right])

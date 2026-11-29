@@ -17,6 +17,14 @@ Spanish, in the policy's plain register, naming the bands rather than the code's
 Name the plan and phase that added it. A new `source` value that the examples in the first lookup
 bullet already cover ("for example") needs no new line; one that adds a new kind of surface does.
 
+**Two standing rulings** bound any new quiz or source. A `source` names the surface a quiz or a
+page was begun from, never how the learner did, even where the surface is offered only once the
+practice record holds something: `speedRound`, `modelMixed`, `review`, `mistakes`, and
+`quizCorrection` are such surfaces, and stay. A session whose length comes from the record (Review
+and Practice My Mistakes) sends `completeQuiz` once, at its first round, and no `duration` on any
+signal, so a new session of that kind does the same. The sections of the pedagogy fixes plan's
+Phase 10 and Phase 11 below record both (Josh, 2026-11-27).
+
 ## Lookup signals (browse plan, Phase 2, 2026-11-22)
 
 Adds `source` to `viewVerbView`, and the signals `finishSearch` and `leaveVerbView`. See
@@ -1420,4 +1428,95 @@ El punto sobre el tiempo transcurrido en un cuestionario, en la sección 2, qued
 
 ```
 - Salvo en un repaso o en una práctica de sus errores, cuánto duró aproximadamente un cuestionario al abandonarlo o al terminar una tanda (menos de 3 segundos, de 3 a 15 segundos, de 15 a 40 segundos, de 40 segundos a 2 minutos, o más); salvo en un repaso, en una práctica de sus errores, en la práctica mezclada de un modelo de verbos o en la Ronda rápida, cuántas preguntas lleva al terminar una tanda; y, al terminar una sesión diaria, cuántos días aproximadamente lleva su racha de sesiones diarias (1, de 2 a 6, de 7 a 29, o 30 o más). Un repaso o una práctica de sus errores comunica que usted lo terminó una sola vez, en su primera tanda.
+```
+
+## The staged text against the code (pedagogy fixes plan, Phase 11, 2026-11-29)
+
+No signal, parameter, or value changes. An audit of every signal, key, and value at HEAD against the
+wording below found six places where the text says more or less than the code sends, and this
+section mends them. The progress bullet excepted only a review and a practice of your mistakes,
+though a verb model's mixed practice and the Speed Round send no `questionNumber` either. The level
+bullet and the quiz-lifecycle bullet did not name `abandonQuiz`, which carries `level` and `source`
+the next time the app opens. The in-app-actions bullet did not say that `tapViewLeaderboard` and
+`tapViewAchievements` carry `source` `tab` from the Quiz tab, or that `viewPracticeSet` carries
+whether the set came as a link or a QR code. The paragraph after the list said that the app does
+not send how many answers were right, beside section 7, which says that the score of a quiz over all
+verbs' first ten questions goes to Game Center; it now says "to the developer". And its Spanish made
+the app the one who shares a daily challenge's result; the learner shares it, and the English now
+says so too.
+
+The Phase 10 section's lifecycle wording, which stopped saying "(but not which ones)" of a custom
+quiz or a practice set whose verbs are a collection, was checked against `startQuiz` and holds; the
+lifecycle bullet below is that wording with `abandonQuiz`'s event added. The two standing rulings in
+this file's introduction, that `speedRound`, `modelMixed`, `review`, and `mistakes` are surfaces and
+that a Review or Practice My Mistakes session reports its completion once and its duration never,
+are Josh's of 2026-11-27, and the Phase 10 section's wording already says both.
+
+This rewrites the quiz-lifecycle bullet and the in-app-actions bullet that the Phase 10 section
+rewrote, the level bullet that the Quiz levels section rewrote, the progress bullet that the Review
+and Practice My Mistakes section rewrote, and the paragraph after the list that the no-quiz-score
+section rewrote; this wording wins over all five.
+
+### English
+
+The bullet about quiz lifecycle events in section 2 now reads:
+
+```
+- Quiz lifecycle events (starting, quitting, or completing a quiz, or leaving the app during one), where you began the quiz (for example the Quiz tab, My Verbs, a custom quiz of your own choosing, a review of what is due, a practice of your mistakes, the Verb Essentials exercise, the practice of a verb model alone or mixed with the models you know, the Name the Form exercise, the Complete the Sentence exercise, the Speed Round, the daily session, a daily reminder you tapped, the daily challenge, a daily challenge someone shared with you, the quiz widget, a practice set someone shared with you as a link or a QR code, a verb's page, a collection, or a link); for a quiz over one of the app's fixed collections of verbs, such as the 100 most frequent verbs, which collection, and for a quiz or a practice over a verb model, only that it is over a model, not which one; and, for a custom quiz or a practice set, whether it chooses tenses, verbs, or both, but not which tenses or verbs, except that one whose verbs are a collection is reported as a quiz over that collection is
+```
+
+The bullet about the quiz's level in section 2 now reads:
+
+```
+- Quiz level (beginner, elementary, intermediate, or advanced) when you start, quit, or complete a quiz, or leave the app during one
+```
+
+The bullet about progress in a quiz now reads:
+
+```
+- How far you progressed in a quiz if you quit it, or if you leave the app during it (the question number reached, reported the next time you open the app), except in a review, a practice of your mistakes, a verb model's mixed practice, or the Speed Round, where the number of questions depends on how your answers went
+```
+
+The bullet about in-app actions in section 2 now reads:
+
+```
+- Certain in-app actions: opening the game, reshowing the onboarding tour, tapping to rate or review the app, sending a message to the tutor, opening a tense's article from a verb's page, tapping to share a verb's page, tapping to share a collection of verbs (which of the fixed collections it is, or only that it is a verb model's, and neither when you reached its page from the correction of a quiz answer), starring or unstarring a verb (whether the verb is starred afterward, but not which verb), revealing the conjugations on a review card, opening a Game Center leaderboard (whether from the Quiz tab, and from there which level's), opening Game Center's achievements (and whether from the Quiz tab), sharing a practice set as a link or a QR code (how it was shared, and whether it chooses tenses, verbs, or both, but not which ones), opening a shared practice set (whether it came as a link or a QR code, and whether its link could be read), keeping a shared practice set as your custom quiz, tapping to share the result of a daily challenge (and which level's challenge, but not the result), resetting your practice record, and turning the daily reminder on or off (and whether notifications were refused)
+```
+
+The paragraph after the list now reads:
+
+```
+The rough duration of a quiz is collected, but, like all of these analytics, it is anonymized and is not tied to your identity (see Section 4). Your quiz score is not collected. The app does not send the developer your quiz answers, how many of them were right, which verbs you look up, or any text you type. To schedule your reviews, show how your last quiz went, show which conjugations you have mastered, keep your Speed Round best and your best score at each level, keep your streak of daily sessions, and show how your daily challenges went and let you share their results, the app keeps a record of which conjugations you have practiced, how your last answers went, the results of your last quiz, your most right answers in a Speed Round, your best score at each level, the days on which you finished a daily session, and the results of your last daily challenges; that record stays on your device and is never sent. A daily challenge's result leaves your device only if you share it yourself. If you turn on the daily reminder, the app writes and schedules its notifications on your device, and nothing about them is sent. That you searched is recorded, with the rough counts above; what you typed is not. That you opened a verb's page is recorded; which verb is not.
+```
+
+### Spanish
+
+El punto sobre los eventos del ciclo de vida de un cuestionario, en la sección 2, queda así:
+
+```
+- Los eventos del ciclo de vida de un cuestionario (comenzar, abandonar o terminar un cuestionario, o salir de la aplicación durante uno), dónde lo empezó (por ejemplo, en la pestaña del cuestionario, en Mis verbos, en un cuestionario personalizado que usted eligió, en un repaso de lo pendiente, en una práctica de sus errores, en el ejercicio Lo esencial del verbo, en la práctica de un modelo de verbos, solo o mezclado con los modelos que conoce, en el ejercicio Identifica la forma, en el ejercicio Completa la frase, en la Ronda rápida, en la sesión diaria, en un recordatorio diario que tocó, en el desafío diario, en un desafío diario que alguien le compartió, en el widget del cuestionario, en una serie de práctica que alguien le compartió como enlace o código QR, en la página de un verbo, en una colección o desde un enlace); si el cuestionario es sobre una de las colecciones fijas de verbos de la aplicación, como los 100 verbos más frecuentes, cuál, y si es un cuestionario o una práctica sobre un modelo de verbos, solo que es sobre un modelo, no sobre cuál; y, si es personalizado o una serie de práctica, si elige tiempos, verbos o ambos, pero no qué tiempos ni qué verbos, salvo que uno cuyos verbos son una colección se comunica como un cuestionario sobre esa colección
+```
+
+El punto sobre el nivel del cuestionario, en la sección 2, queda así:
+
+```
+- El nivel del cuestionario (inicial, elemental, intermedio o avanzado) al comenzar, abandonar o terminar un cuestionario, o al salir de la aplicación durante uno
+```
+
+El punto sobre el progreso en un cuestionario queda así:
+
+```
+- Su progreso en un cuestionario si lo abandona o si sale de la aplicación durante él (el número de pregunta alcanzado, que se comunica la próxima vez que abre la aplicación), salvo en un repaso, en una práctica de sus errores, en la práctica mezclada de un modelo de verbos o en la Ronda rápida, en los que el número de preguntas depende de cómo le fueron sus respuestas
+```
+
+El punto sobre las acciones dentro de la aplicación, en la sección 2, queda así:
+
+```
+- Ciertas acciones dentro de la aplicación: abrir el juego, volver a mostrar la introducción, tocar para valorar o reseñar la aplicación, enviar un mensaje al tutor, abrir el artículo de un tiempo verbal desde la página de un verbo, tocar para compartir la página de un verbo, tocar para compartir una colección de verbos (cuál de las colecciones fijas es, o solo que es la de un modelo de verbos, y nada de ello si llegó a su página desde la corrección de una respuesta del cuestionario), marcar o desmarcar un verbo con una estrella (si el verbo queda marcado, pero no de qué verbo se trata), mostrar las conjugaciones de una tarjeta de repaso, abrir una clasificación de Game Center (si fue desde la pestaña del cuestionario y, en ese caso, de qué nivel), abrir los logros de Game Center (y si fue desde la pestaña del cuestionario), compartir una serie de práctica como enlace o código QR (cómo se compartió y si elige tiempos, verbos o ambos, pero no cuáles), abrir una serie de práctica compartida (si llegó como enlace o como código QR, y si su enlace se pudo leer), guardar una serie de práctica compartida como su cuestionario personalizado, tocar para compartir el resultado de un desafío diario (y de qué nivel es el desafío, pero no el resultado), restablecer su registro de práctica y activar o desactivar el recordatorio diario (y si se rechazaron las notificaciones)
+```
+
+El párrafo que sigue a la lista queda así:
+
+```
+La duración aproximada de un cuestionario se recopila, pero, como todas estas estadísticas, está anonimizada y no está vinculada a su identidad (véase la sección 4). Su puntuación en los cuestionarios no se recopila. La aplicación no envía al desarrollador sus respuestas del cuestionario, cuántas acertó, qué verbos consulta ni ningún texto que escriba. Para programar sus repasos, mostrarle cómo le fue su último cuestionario, mostrarle qué conjugaciones domina, guardar su récord en la Ronda rápida y su mejor puntuación en cada nivel, llevar la cuenta de su racha de sesiones diarias, y mostrarle cómo le fueron sus desafíos diarios y permitirle compartir sus resultados, la aplicación guarda un registro de qué conjugaciones ha practicado, cómo le fueron sus últimas respuestas, los resultados de su último cuestionario, su mayor número de respuestas correctas en una Ronda rápida, su mejor puntuación en cada nivel, los días en que terminó una sesión diaria y los resultados de sus últimos desafíos diarios; ese registro se queda en su dispositivo y nunca se envía. El resultado de un desafío diario solo sale de su dispositivo si usted mismo lo comparte. Si activa el recordatorio diario, la aplicación redacta y programa sus notificaciones en su dispositivo, y no se envía nada sobre ellas. Se registra que usted hizo una búsqueda, con las cifras aproximadas indicadas arriba, pero no lo que escribió. Se registra que abrió la página de un verbo, pero no de cuál.
 ```

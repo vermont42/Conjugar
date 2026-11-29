@@ -10,8 +10,9 @@ import UIKit
 
 /// Picks the longest prompt of a ladder that fits the search field without truncating. The prompt
 /// of `.searchable` is a UIKit placeholder, which no SwiftUI modifier can shrink, and below the
-/// accessibility sizes UIKit truncates a long one. The field's geometry was measured on the iOS
-/// 26.3 simulators; Konjugieren's journal entry of 2026-11-28 tells how.
+/// accessibility sizes UIKit truncates a long one. The field's geometry, the placeholder's
+/// trailing inset and its 14-point floor, was measured on the iOS 26.3 simulators, so a new iOS
+/// may need it measured again.
 enum SearchPrompt {
   private static let trailingInset: CGFloat = 7
   // UIKit shrinks the placeholder to fit at accessibility sizes, but no smaller than the field's

@@ -47,8 +47,6 @@ struct VerbBrowseSearchTests {
     zip(analytics.signalNames, analytics.signalParameters).filter { $0.0 == .finishSearch }.map(\.1)
   }
 
-  // MARK: - What the list shows
-
   @Test func nothingTypedShowsEveryVerbInTheSortOrder() {
     let search = makeSearch()
     #expect(search.shown == .everyVerb)
@@ -142,8 +140,6 @@ struct VerbBrowseSearchTests {
     search.setEngaged(false)
     #expect(search.shown == .myVerbs)
   }
-
-  // MARK: - The keyboard
 
   @Test func theFirstDownLandsOnTheFirstResult() {
     #expect(VerbBrowseSearch.keyboardSelection(after: nil, moving: 1, count: 5) == 0)
@@ -255,8 +251,6 @@ struct VerbBrowseSearchTests {
     #expect(other.submit(opensFirstResult: false)?.infinitive == "hablar")
   }
 
-  // MARK: - Opening
-
   @Test func openingAResultReportsItsPlaceAndMarksItsForms() throws {
     let search = makeSearch()
     search.setText("hablo")
@@ -302,8 +296,6 @@ struct VerbBrowseSearchTests {
     #expect(reports == [SearchReport.ended(query: "xyzzyq", source: .tab, matches: []).parameters])
   }
 
-  // MARK: - Before the index
-
   @Test func aSearchBeforeTheIndexFindsInfinitivesAndGlossesThenForms() {
     let search = makeSearch(index: nil)
     search.setText("fue")
@@ -337,8 +329,6 @@ struct VerbBrowseSearchTests {
     #expect(!search.hasFailed)
     #expect(failures.count == 0)
   }
-
-  // MARK: - A requested search
 
   @Test func aRequestWithTextShowsResultsWithTheKeyboardDown() {
     let search = makeSearch()
@@ -378,8 +368,6 @@ struct VerbBrowseSearchTests {
     _ = search.open(search.rows[0])
     #expect(reports.last?[ParameterKey.source.rawValue] == AnalyticsSource.quickAction.rawValue)
   }
-
-  // MARK: - The letter row
 
   @Test func aLetterTypedIntoTheFocusedFieldArrivesAtOnce() {
     let search = makeSearch()

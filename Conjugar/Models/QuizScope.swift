@@ -6,11 +6,13 @@
 //
 
 /// What a quiz asks about, how many questions it asks, and where it was begun.
-/// `Quiz.start(scope:)` defaults to `allVerbs`, the Quiz tab's quiz. Collections add
-/// `collection(_:title:)` (`VerbCollection+Text.swift`).
+/// `Quiz.start(scope:)` defaults to `allVerbs`, the Quiz tab's quiz. A collection's quiz is
+/// `collection(_:title:)`, below.
 nonisolated struct QuizScope: Equatable, Sendable {
-  /// Which of the app's quizzes this is. Every scope names one, so that a new mode is a new case,
-  /// and the switches below make it decide, rather than a flag it might forget to add itself to.
+  /// Which of the app's quizzes this is. Every scope names one, so that a new mode is a new case.
+  /// What the signals carry, and whether the quiz runs in a sheet, are switches over the kind with
+  /// no default, so a new case must decide them rather than forget a flag. The other rules below
+  /// are still built from the kind's flags and default to the quiz over every verb's behavior.
   /// Only `allVerbs` ranks.
   enum Kind: Equatable, Sendable {
     /// The quiz over every verb at the learner's level: the Quiz tab's Start, or a `quiz` link.
@@ -280,7 +282,8 @@ nonisolated struct QuizScope: Equatable, Sendable {
   }
 
   /// A round of an unranked quiz over a collection, in the same sheet as Test Me, titled with the
-  /// collection's name. Its `startQuiz` carries the collection's key.
+  /// collection's name. Its `startQuiz` carries what `VerbCollection.signalValue` says of the
+  /// collection: a fixed list's key, or `model` for any model.
   static func collection(_ collection: VerbCollection, title: String) -> QuizScope {
     QuizScope(
       kind: .collection,

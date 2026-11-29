@@ -272,8 +272,8 @@ struct LearnerVerbsTests {
     #expect(record.recent == ["ir"])
   }
 
-  /// An entry as every build before Phase 3 of the fixes plan wrote it decodes, and its first
-  /// open counts toward collections.
+  /// An entry as older builds wrote it, before My Verbs and a collection's progress were kept
+  /// apart, decodes, and its first open counts toward collections.
   @Test func anEntryWrittenBeforeTheSplitDecodesAndCounts() throws {
     let json = #"{"entries":{"ir":{"infinitive":"ir","openCount":3,"firstOpened":5,"lastOpened":10,"starred":7}}}"#
 

@@ -283,8 +283,6 @@ extension Color {
   }
 }
 
-// MARK: - A title that wraps
-
 /// A screen's title as the first item of its scroll content, where a long one wraps. The system's
 /// large title neither wraps nor shrinks, so "Irregular Participles" at a large text size on a
 /// 375-point screen came out "Irregular Particip…". Pair it with `wrappingTitleBar`, which keeps

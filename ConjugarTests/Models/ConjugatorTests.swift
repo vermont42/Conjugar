@@ -1649,7 +1649,7 @@ struct ConjugatorTests {
   // precedence order, so g1-g's subj-from-1s reset wins over the diphthong in PI 1s
   // and all of PS (tengo/tenga, not *tiengo/*tienga) while the diphthong still
   // surfaces in PI{2s,3s,3p} (tienes/tiene/tienen). Every slot is its own case.
-  @Test("tener — capstone (whole phase)", arguments: [
+  @Test("tener, every feature together", arguments: [
     (EngineTense.presenteDeIndicativo(.firstSingular), "tengo"),
     (.presenteDeIndicativo(.secondSingular), "tienes"),
     (.presenteDeIndicativo(.thirdSingular), "tiene"),
@@ -1720,8 +1720,8 @@ struct ConjugatorTests {
     expectForm("venir", model: Self.venir, tense, expected)
   }
 
-  @Test("phase 4 prefix invariance (end-anchored)")
-  func phase4PrefixInvariance() {
+  @Test("a prefixed verb conjugates as its base does (end-anchored features)")
+  func prefixInvariance() {
     expectForm("reconocer", model: Self.conocer, .presenteDeIndicativo(.firstSingular), "reconozco")
     expectForm("reconocer", model: Self.conocer, .presenteDeSubjuntivo(.firstSingular), "reconozca")
 
@@ -2086,7 +2086,7 @@ struct ConjugatorTests {
     expectForm("poner", model: Self.poner, tense, expected)
   }
 
-  @Test("tener — capstone imperatives (ten/tenga/tengamos/tengan)", arguments: [
+  @Test("tener's imperatives (ten/tenga/tengamos/tengan)", arguments: [
     (EngineTense.imperativoAfirmativo(.secondSingular), "ten"),
     (.imperativoAfirmativo(.thirdSingular), "tenga"),
     (.imperativoAfirmativo(.firstPlural), "tengamos"),

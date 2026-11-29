@@ -103,9 +103,10 @@ nonisolated struct AnswerDifference: Equatable, Sendable {
 
 nonisolated extension QuizQuestion {
   /// How a wrong answer differs from the nearest way to write this cell right, for the held
-  /// correction. A learner who typed freido is shown frito's neighbor freído, and one who typed
-  /// arepiento is shown arrepiento rather than me arrepiento, with the written answer winning a
-  /// tie. A leading subject pronoun of the asked person is dropped, as grading drops it.
+  /// correction. A learner who typed freido is shown frito's neighbor freído, with the written
+  /// answer winning a tie. `answer` is the composed answer (`answer(filling:)`), the frame's words
+  /// included, so arepiento typed after `yo me` is shown against me arrepiento. A leading subject
+  /// pronoun of the asked person is dropped, as grading drops it.
   func difference(from answer: String) -> AnswerDifference {
     let givenOptions = AnswerSpelling.candidates(for: answer, tense: tense, personNumber: personNumber)
     let targets = shownSpellings

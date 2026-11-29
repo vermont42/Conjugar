@@ -1056,7 +1056,7 @@ and the Speed Round. The verb page and the tutor still show every form, since th
 
 The draw gives every slot its role (core, compound, free), its reach over every verb (within the
 1,000 or beyond), and its irregularity before choosing any verb, so the counts are exact, not
-likely, at thirty questions or ten. The default round is one call, `QuizDraw.round(cells:band:placing:excluding:using:)`:
+likely, in every round of ten, the choice and any due items counted among the ten. The default round is one call, `QuizDraw.round(cells:band:placing:excluding:using:)`:
 ten cells, and the round's choice and, from Ten More on, its due items as questions to place.
 After the roles, each placed question takes a slot of its verb's role that could have held its
 irregularity (else a free slot, else any, a core slot last), and its reach and irregularity count
@@ -1176,8 +1176,10 @@ quiz begun from that verb's page, and the model link out of a quiz over that mod
 progress, so there is no quiz inside a quiz.
 
 **The marking.** `QuizQuestion.difference(from:)` shows the nearest of `shownSpellings` (the
-written answer, irregularity-marked, winning a tie), so freido is corrected to freído and arepiento
-to arrepiento rather than me arrepiento, and drops a leading subject pronoun as grading does.
+written answer, irregularity-marked, winning a tie), so freido is corrected to freído, and drops a
+leading subject pronoun as grading does. The answer it is given is the one the view composed
+(`QuizQuestion.answer(filling:)`), the frame's own words included, so arepiento typed after
+`yo me` is compared as me arepiento and corrected to me arrepiento.
 `AnswerDifference.between(given:expected:)` aligns the two with `SpellingComparison.editDistance`'s costs
 (a swap of neighbors costs one) and marks what the cheapest alignment leaves unmatched. An accent
 is a letter of its own, so hablo against habló marks the o. Red letters already mean irregular, so
@@ -1185,8 +1187,7 @@ a difference is a tinted background instead: struck through in red in the learne
 underlined in green in the right one, whose red letters stay red. A missing letter has nothing to
 mark in the learner's answer, so it shows only in the right one. Case is never a difference.
 VoiceOver moves to the correction and reads "Incorrect. Your Answer: hablo. Correct Answer: habló.
-Letters that differ: ó." (the letters only when three or fewer; "Half points: only the accent marks
-differ." in place of "Incorrect." for a partial match), the answers in Spanish. `SpanishLetterKeyRow` inserts at the answer field's cursor through a `TextSelection`
+Letters that differ: ó." (the letters only when three or fewer), the answers in Spanish. `SpanishLetterKeyRow` inserts at the answer field's cursor through a `TextSelection`
 binding. On the iPhone it is a keyboard toolbar; iPadOS's keyboard shows no toolbar items, so on
 the iPad it sits under the field. **The field stays clear of the keys** through
 `QuizView.letterKeysPadding`: the scroll view's safe area ends at the keyboard but not at the top of
@@ -1245,7 +1246,8 @@ the results in place of the question with a Done button, closes on Quit, and can
 mid-quiz. A link waits until the sheet closes (see [Deeplinks](#deeplinks)), and should the sheet
 go away mid-quiz all the same, `QuizSheet`'s `onDisappear` quits its quiz through
 `Quiz.quit(reportingTo:)`, which sends `quitQuiz`, clears the `QuizAbandonment` entry, and stops
-the clock. So every quiz the sheet starts ends with `quitQuiz` or `completeQuiz`. It skips
+the clock. So every quiz the sheet starts ends with `quitQuiz` or `completeQuiz`, unless the app is
+left during it, which the next launch reports as `abandonQuiz`. It skips
 `viewQuizView`, the Game Center prompt, and the router's quiz links.
 
 **What the tab does with a quiz link.** `QuizLinkAction.action(for:isQuizInProgress:isShowingResults:isChallengeTaken:now:)`
@@ -1289,8 +1291,13 @@ an iPad), the scope's name ("4,811 verbs" or My Verbs) and a line on what the qu
 All Verbs / My Verbs / Custom picker, three tiles (10 Questions; 2–3 Minutes, a fixed estimate,
 since showing the learner's own times would undo the hidden clock; and the level with its gauge),
 for My Verbs the verbs as centered chips, up to twelve and "+N more" (`FlowLayout.centersRows`),
-then Start, then From Your Practice (Review, My Mistakes, and Last Quiz), and last, while signed in
-to Game Center, a small View Leaderboard button. The level tile is a menu of the four levels with a
+then Start, under which All Verbs shows the best at the level (see Personal Bests and
+Achievements). The Custom segment shows its card in place of the tiles (below). Every segment then
+has From Your Practice (the Daily Session, the Daily Challenge, Review, My Mistakes, Mastery, and,
+once a round has finished, Last Quiz) and Exercises (Verb Essentials, Verb Models, Name the Form,
+Complete the Sentence, and the Speed Round), each a `QuizPracticeRow`, and last, while signed in to
+Game Center, small View Leaderboard and View Achievements buttons in a centered `FlowLayout`. The
+level tile is a menu of the four levels with a
 chevron, setting the same `Settings.quizLevel` as Settings, where each level is a tile with a gauge
 (`gauge.with.dots.needle.0percent` to `100percent`) whose needle rises with the level, since a
 four-segment picker would truncate the names on an iPhone. A level's name is one word and cannot
@@ -1310,10 +1317,14 @@ keeps a kind and a subject (a verb, or a collection's key) rather than a title, 
 current language: "All Verbs · Elementary · today", then "Correct: 7 / 10 · Second Try: 1 · Score:
 75". Review and My Mistakes keep no level. `PracticeStore` keeps it in the App Group under
 `lastQuizResult`, sent nowhere; the row is absent until a round has finished, and Reset Practice
-forgets it. `ChangeLevelTip` ("Choose Your Level")
-points at it after a first round's results; Settings attaches it only while Settings is on screen,
-since a popover tip on a view that outlives the tab's first visit would float over the Quiz tab's
-results when the quiz finishing met its rule. Start is disabled while My Verbs is empty. The choice is not
+forgets it. `ChangeLevelTip` ("Choose Your Level") points at the hub's level tile once a first
+round's results have appeared, attached only while the hub is on screen and nothing covers it
+(`QuizView.isHubOnScreen`, `isHubCovered`), since a popover tip on a view that outlives the screen
+would float over the results or another tab when the quiz finishing met its rule. A level chosen in
+either place retires it. **The Game Center opt-in** (`GameCenterPrompt`) waits for the hub too: a
+quiz under way, its results, a link's note, or a quiz link not yet handled makes it
+`waitForHub`, and the tab asks again once the hub is uncovered, so neither the alert nor GameKit's
+sign-in covers a first quiz that a link or the reminder started. Start is disabled while My Verbs is empty. The choice is not
 stored. On iPad the symbol, type, and tiles are larger and Start is scaled up.
 
 **Custom quiz.** The picker's third segment, Custom (Personalizado), shows `slider.horizontal.3`,
@@ -1408,10 +1419,8 @@ choose: `sendsQuestionCounts`, `sendsDuration`, and `reportsEveryRound`.
 `AnalyticsBand.quizDuration`: 0-3s, 3-15s, 15-40s, 40s-2m, and 2m+. It replaced the exact
 `elapsedTime`. `questionNumber` is `Quiz.questionReached`, which counts no re-ask, since a re-ask
 follows only a wrong answer and a count that included them would say how many answers were wrong.
-**No quiz signal sends a score.** A ranked session's first round sent `firstRoundScore` until Josh
-removed it on 2026-11-24, so that Conjugar agrees with Conjuguer and Konjugieren, which send none
-(Konjugieren's Decision 5). A score sent on a quit also counted the right answers before it, a
-count of how well the learner did. The score still goes to Game Center (below). **A record
+**No quiz signal sends a score**, since a score is how well the learner did, and a score sent on a
+quit would count the right answers before it. The score still goes to Game Center (below). **A record
 session (Review or Practice My Mistakes) sends no counts** (`QuizScope.sendsQuestionCounts`): a
 round shorter than ten is exactly as long as the learner's due or missed items, so its length would
 count wrong answers. **Nor does it send `duration`** (`QuizScope.sendsDuration`), since it runs as
@@ -1442,7 +1451,9 @@ Connect side, and how to test before release, are in [`game_center_setup.md`](ga
 segment, with one row each for Review (Repaso) and Practice My Mistakes (Practicar mis errores).
 A row with questions shows their count and a play symbol, and a tap starts the session at once on
 the tab. An empty row is not a button; it says why it is empty. Review gives the days to the next
-due item ("Nothing is due today. The next review is tomorrow."), or, with nothing scheduled, says
+due item it could ask (`Quiz.daysUntilNextReview()`, judged as the row's count is: "Nothing is due
+today. The next review is tomorrow."), so a vosotros pattern missed in Spain promises nothing to a
+learner now in Latin America; with nothing it could ask scheduled, it says
 that quiz answers and irregular verbs looked up come due a day or more later. My Mistakes says that
 a missed question waits there until answered right at the first attempt, its re-ask aside. The count is `Quiz.askableCount(for:)`, the
 session's items the settings let it ask. On an iPhone 17 the Review row sits above the fold.

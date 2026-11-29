@@ -13785,3 +13785,42 @@ expected the second pluscuamperfecto de subjuntivo (hubiese hablado) to take the
 de subjuntivo. The code rightly gives the second, so the table, not the code, was wrong. As a
 parameterized Swift Testing test it now checks each row against its expectation, nine cases that
 can fail. The run is Swift Testing alone: 1,645 tests in 108 suites, and none on XCTest.
+
+## The Policy Against the Code (2026-11-29)
+
+A privacy policy for an app that cannot ship until 2027 is written in layers. Every phase that
+adds a signal stages its sentences in `docs/privacy_policy_pending.md`, and on release day the last
+wording of each bullet wins. By now some bullets have been rewritten six times, and the risk is no
+longer a missing line. It is a line that was true three rewrites ago. So this session audited the
+text the other way round: it listed every signal, key, and value the code can send at HEAD, its
+call site, and the bullet that discloses it, and read each bullet's final wording against the code.
+
+The review had named five gaps. The progress bullet excepted a review and a practice of one's
+mistakes from the question number, but a verb model's mixed practice and the Speed Round send none
+either. The level bullet said the level goes out "when you start, quit, or complete a quiz", and
+`abandonQuiz`, sent at the next launch for a quiz the app was left during, carries it too. The
+paragraph after the list said the app does not send "how many of them were right", beside a
+section 7 that sends exactly that, a score, to Game Center; three words, "to the developer", make
+both true. The Spanish said the app would "mostrarle y compartir" a daily challenge's result, as
+though the app did the sharing. The audit found two more of the same kind: `abandonQuiz`'s source
+was under no lifecycle event, and the leaderboard, achievements, and practice-set signals carry a
+`source` that no bullet named. None of this changes what the app sends. It changes what the policy
+says it sends, which is the part a reader can hold the developer to.
+
+The docs had drifted the same way. `docs/feature_architecture.md` still described a partial-match
+line that Phase 3 removed, a hub with three rows where there are now six and five more under
+Exercises, and a correction that shows arrepiento for arepiento. In the app the blank is composed
+with its frame first, so the learner who typed arepiento after "yo me" sees me arrepiento, and the
+function's own comment had the same mistake. A fixture's comment said it stood in for "any quiz but
+them", while the guard in `start(scope:)` let it stand in for three. Fourteen `// MARK:` lines and
+two dated test comments went too, since the code's comments say why, and the history lives here.
+
+Three questions had waited since the pedagogy plan for Josh, and he answered them in the session.
+The Game Center alert greeted the first visit to the Quiz tab, which could be a quiz a reminder or
+a link had just started. It now waits for the hub: a pure `GameCenterPrompt.decision` gained a
+`waitForHub` answer, and the tab asks again when nothing covers the hub. Either order of SwiftUI's
+`onAppear` and a link's `onChange(initial:)` finds the hub covered, since a link not yet handled
+counts. The "Choose Your Level" tip moved from Settings to the hub's level tile, which sits beside
+Start, attached only while the hub is on screen so that it cannot float over the results. And Reset
+Practice's description stopped saying the record "is never sent". The record is not sent, but the
+progress of the achievements figured from it goes to Game Center, and the line now says so.

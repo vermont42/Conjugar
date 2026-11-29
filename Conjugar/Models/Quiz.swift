@@ -365,6 +365,7 @@ class Quiz {
         questions = choicesFixture()
         beginQuiz()
       case .speedRound:
+        // Not reached: the Speed Round's fixture stands in for no scope (`standsIn(for:)`).
         break
       }
       return true
@@ -1456,9 +1457,11 @@ extension Quiz {
     /// drawn as usual.
     case speedRound
 
-    /// Whether the fixture replaces the questions of a quiz over this scope. The essentials,
-    /// recognition, and sentences fixtures stand in for their own exercises, and the others for
-    /// any quiz but them.
+    /// Whether the fixture replaces the questions of a quiz over this scope, which `start(scope:)`
+    /// asks only of a scope over every verb with no custom choice. The essentials, recognition, and
+    /// sentences fixtures stand in for their own exercises, the choices fixture for the default
+    /// quiz, and the others for the default quiz, a record session, and the daily session. The
+    /// Speed Round's stands in for none, since it changes only what counts as mastered.
     func standsIn(for scope: QuizScope) -> Bool {
       switch self {
       case .essentials:
