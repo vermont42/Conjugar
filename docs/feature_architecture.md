@@ -765,33 +765,61 @@ map, can read the record. `PracticeItemTests` pins them.
 | participio (escrito) | the participio; every compound tense |
 
 The presente's other persons, the tú and vos commands, the imperfecto, and the gerundio are not
-built on their key's form, only near it, so a slip in tienes counts against tengo. Prefixed verbs
+built on their key's form, only near it, so a slip in tienes counts against tengo. A wrong answer in
+any cell that maps to a key sends it back, but a right one moves it up only from a cell that shows
+what the key shows (`PracticeItem.mayRaise(_:of:in:)`), judged from the letters the engine marks
+irregular in the last word of each form: tenga shows tengo's g and tienes and ten do not; piensas
+and empiece show pienso's ie; era does not show soy. A yo pretérito's stem is its marked letters but
+the strong ending, so tuvo and tuviera show tuve, and diciendo does not show dije (hizo is refused
+too, its z not being hice's c). A key whose own cell is regular, as dormí and pedí are, is raised by
+any irregular cell built on it. A right answer that cannot raise an item still clears its miss.
+Prefixed verbs
 (mantener) and reflexive-only verbs (arrepentir, by its bare infinitive) have items of their own.
 
 **Which key conjugations a verb has.** Only those that some irregular cell of the verb maps to
 (`PracticeItem.keyConjugations(of:)`), since only such a cell's answer moves one: tener has three
 (tenido is regular), pensar one, pedir two, escribir only its participle, and a regular verb none.
-A review of a key conjugation asks the first irregular cell built on it (`irregularCells(of:builtOn:)`),
-its own cell first: tengo, but pidió for pedir's yo pretérito, since pedí is regular. That is what
-makes a review move the item it was for.
+A review of a key conjugation asks, while a miss stands, the cell missed, and otherwise a cell drawn
+from the irregular cells built on it that show it (`irregularCells(of:builtOn:)`, `mayRaise`): tengo
+or tengamos, and pidió or pidieran for pedir's yo pretérito, since pedí is regular. That is what
+makes a review move the item it was for. **The cell missed** is kept on the entry
+(`PracticeRecord.Entry.lastMissedCell`, an optional `PracticeRecord.Cell` of permanent names, with
+the verb for a pattern), so a miss on tengas is reviewed as tengas, on era as era, and on pensamos,
+a pattern, as pensar's nosotros rather than another verb's. A right first answer clears it.
 
 **The ladder.** Boxes of 1, 3, 7, 14, and 30 days, the last repeating; due dates fall at the start
 of a day. A wrong answer starts an item over (box 0, due tomorrow). A right answer moves it up only
 when it is due, so a pattern asked three times in an afternoon climbs one box. A new item answered
-right enters box 1 (three days); answered wrong, box 0. A slip's right second attempt is right; a
-re-ask is another answer. A lookup starts an irregular verb's key conjugations over; a lookup from
+right enters box 1 (three days); answered wrong, box 0. How an answer was reached matters
+(`PracticeRecord.Answer`, chosen by `Quiz.practiceAnswer(_:isReask:wasDiagnosed:)`):
+
+| Answer | The box | My Mistakes |
+|---|---|---|
+| Right at the first attempt | Up when due, from a cell that shows the item | Off the list |
+| Wrong | Back to the first | On the list |
+| A slip's right repair | Up when due, from a cell that shows the item | Left as it was |
+| A diagnosis's right repair | Back to the first | On the list |
+| A right re-ask | Unchanged | Left as it was |
+
+So a miss stays in My Mistakes through its own re-ask, three questions after its answer was shown,
+and leaves only on a right first answer in a later question or in My Mistakes. "tení" then "tuve"
+earns 5 points and starts the item over. The points are untouched by all of this. A lookup starts an irregular verb's key conjugations over; a lookup from
 the card (source `reviewCard`) leaves a scheduled item where it is.
 
 **Recording.** `Quiz.process(proposedAnswer:)` records each final answer as it is given, in every
 scope (the tab, My Verbs, Test Me, a collection, a custom quiz, a practice set), so a quiz quit after
-six questions has practiced six. A slip's first attempt records nothing until the second.
+six questions has practiced six. A slip's or a diagnosis's first attempt records nothing until the
+second. Every read and write of the record goes by the quiz's injected clock (`Quiz(now:)`), as do
+the session's duration and the results' date, so a test can answer on one day and review on the
+next.
 
 **Due items in the default quiz.** Each round of the default quiz (`QuizScope.mixesDueItems`, the
 ranked scope) mixes in up to three due items (`QuizDraw.dueQuestions`), the most overdue first,
-placed at random among a draw of seven, in Ten More rounds too. A key conjugation asks the first
-irregular cell built on it that the level asks (tú or vos, region, and the level's persons
-included), of its verb, if the verb is in the band. A pattern asks its cell of a regular verb of its
-ending from the band. An item the level does not ask, or a verb beyond the band, waits for a review
+placed at random among a draw of seven, in Ten More rounds too. A key conjugation asks the cell
+missed while its miss stands, and otherwise a cell drawn from the irregular cells built on it that
+show it and that the level asks (tú or vos, region, and the level's persons included), of its verb,
+if the verb is in the band. A pattern asks the verb missed, if it is in the band, and otherwise its
+cell of a regular verb of its ending from the band. An item the level does not ask, or a verb beyond the band, waits for a review
 session. Due questions sit outside the mix of `QuizDraw`, which balances the rest, so a round with
 due items may have fewer than five irregular questions. A scoped or custom quiz asks only what was
 chosen.
@@ -996,7 +1024,9 @@ edit, with a pop and a light tap, and VoiceOver announces the line. A right seco
 `.secondAttemptMatch`, 5 points, and is counted apart from `correctCount` (`secondAttemptCount`);
 `firstAttempts` keeps the slip for the results, which show "Correct: 8 / 10 · Second Try: 1" and a
 "First Try:" line on the row. A wrong second attempt, a second slip included, goes to the
-correction. One more try is all a question gets, whatever earns it.
+correction. One more try is all a question gets, whatever earns it. In the practice record a slip's
+right repair moves the item as a right answer does but leaves a miss standing, and a diagnosis's
+right repair counts as wrong (see **The ladder**).
 
 **Naming the error.** Before the slip check, `Quiz.process(proposedAnswer:)` asks
 `QuizQuestion.diagnosis(of:)` (`AnswerDiagnosis.swift`) what was wrong with a wrong first attempt.
@@ -1291,15 +1321,16 @@ A row with questions shows their count and a play symbol, and a tap starts the s
 the tab. An empty row is not a button; it says why it is empty. Review gives the days to the next
 due item ("Nothing is due today. The next review is tomorrow."), or, with nothing scheduled, says
 that quiz answers and irregular verbs looked up come due a day or more later. My Mistakes says that
-a missed question waits there until answered right. The count is `Quiz.askableCount(for:)`, the
+a missed question waits there until answered right at the first attempt, its re-ask aside. The count is `Quiz.askableCount(for:)`, the
 session's items the settings let it ask. On an iPhone 17 the Review row sits above the fold.
 
 **What each asks** (`QuizRecordSession`, `Models/QuizRecordSession.swift`, and
 `QuizDraw.sessionQuestions`). Review: the record's due items, the most overdue first. My Mistakes:
-the items whose last answer was wrong, the most recently missed first (`PracticeRecord.missedItems()`).
-A key conjugation asks the first irregular cell built on it (`PracticeItem.irregularCells`), its own
-cell first, so pidió for pedir's yo pretérito. A pattern asks its cell of a regular verb of its
-ending from the level's band. **Neither is held to the level's tenses or band**, so Review asks what
+the items that stand missed, the most recently answered first (`PracticeRecord.missedItems()`).
+Each asks the cell missed where the settings allow it, and a pattern the verb missed. Otherwise a key
+conjugation asks a cell drawn from the irregular cells built on it that show it
+(`PracticeItem.irregularCells`, `PracticeItem.mayRaise`), so pidió or pidieron for pedir's yo
+pretérito, and a pattern asks its cell of a regular verb of its ending from the level's band. **Neither is held to the level's tenses or band**, so Review asks what
 the default quiz's due items left out (a yo pretérito looked up at Beginner, a participio, a rare
 verb looked up). The tú or vos setting and the region still apply (`QuizDraw.canAsk`), so a vosotros
 pattern missed in Spain waits while the region is Latin America. A verb's key conjugations sit

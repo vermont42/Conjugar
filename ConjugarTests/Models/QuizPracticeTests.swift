@@ -60,8 +60,10 @@ struct QuizPracticeTests {
       quiz.process(proposedAnswer: answer)
     }
 
+    // cantar is regular, so a slip's repair moves its new pattern up as a right answer would.
     let item = try #require(PracticeItem.exercised(by: question))
-    #expect(practice.record.entry(for: item)?.lastAnswerWasRight == true)
+    #expect(practice.record.entry(for: item)?.schedule.box == 1)
+    #expect(practice.missedItems().isEmpty)
     quiz.quit()
   }
 
@@ -91,9 +93,11 @@ struct QuizPracticeTests {
     return practice
   }
 
-  /// The question a due yo presente asks of its verb.
-  private func yoPresente(_ verb: String) -> QuizQuestion {
-    QuizQuestion(verb, .presenteDeIndicativo, .firstSingular)
+  /// Whether a question asks the verb's yo presente, in any cell that shows it.
+  private func asksYoPresente(of verb: String, in questions: some Sequence<QuizQuestion>) -> Bool {
+    questions.contains { question in
+      question.verb == verb && PracticeItem.exercise(by: question).map { $0.item == .keyConjugation(infinitive: verb, key: .yoPresente) && $0.mayRaise } == true
+    }
   }
 
   @Test func theDefaultQuizMixesInAtMostThreeDueItemsTheMostOverdueFirst() {
@@ -104,7 +108,7 @@ struct QuizPracticeTests {
     #expect(quiz.questionCount == QuizScope.roundLength)
     // hacer, ir, and ser were looked up longest ago; tener waits, unless the draw asks it anyway.
     for verb in ["hacer", "ir", "ser"] {
-      #expect(quiz.questions.contains(yoPresente(verb)), "\(verb)")
+      #expect(asksYoPresente(of: verb, in: quiz.questions), "\(verb)")
     }
     let due = practice.dueItems()
     #expect(QuizDraw.dueQuestions(for: due, band: .top100, asks: { _ in true }, using: &Self.generator).count == QuizDraw.dueItemLimit)
@@ -171,7 +175,7 @@ struct QuizPracticeTests {
     #expect(quiz.continueSession())
 
     for verb in stillDue.prefix(QuizDraw.dueItemLimit) {
-      #expect(quiz.questions.dropFirst(QuizScope.roundLength).contains(yoPresente(verb)), "\(verb)")
+      #expect(asksYoPresente(of: verb, in: quiz.questions.dropFirst(QuizScope.roundLength)), "\(verb)")
     }
     quiz.quit()
   }

@@ -152,8 +152,8 @@ struct QuizPersonalBestTests {
       for personNumber in table.personNumbers {
         for ending in Mastery.endings {
           let item = PracticeItem.pattern(of: ConjugationCell(tense: table.tense, personNumber: personNumber), ending: ending)!
-          record.recordAnswer(item, isCorrect: true, at: Date.now.addingTimeInterval(-12 * 86_400))
-          record.recordAnswer(item, isCorrect: true, at: Date.now.addingTimeInterval(-8 * 86_400))
+          record.recordAnswer(item, .right, at: Date.now.addingTimeInterval(-12 * 86_400))
+          record.recordAnswer(item, .right, at: Date.now.addingTimeInterval(-8 * 86_400))
         }
       }
     }

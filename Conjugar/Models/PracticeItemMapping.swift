@@ -28,6 +28,22 @@ nonisolated extension PracticeItem {
     exercised(by: question.verb, tense: question.tense, personNumber: question.personNumber)
   }
 
+  /// What an answer to the question does in the record: the item it exercises, whether a right
+  /// answer may move the item up (`mayRaise(_:of:in:)`; a pattern's every cell may), and the cell
+  /// in the record's names, which a wrong answer remembers.
+  static func exercise(by question: QuizQuestion) -> (item: PracticeItem, mayRaise: Bool, cell: PracticeRecord.Cell?)? {
+    guard let item = exercised(by: question) else {
+      return nil
+    }
+    let cell = ConjugationCell(tense: question.tense, personNumber: question.personNumber)
+    switch item {
+    case let .keyConjugation(infinitive, key):
+      return (item, mayRaise(key, of: infinitive, in: cell), PracticeRecord.Cell(cell, verb: nil))
+    case .pattern:
+      return (item, true, PracticeRecord.Cell(cell, verb: question.verb))
+    }
+  }
+
   static func pattern(of cell: ConjugationCell, ending root: RegularRoot?) -> PracticeItem? {
     guard let root, let tenseKey = tenseKey(for: cell.tense) else {
       return nil
@@ -57,6 +73,63 @@ nonisolated extension PracticeItem {
     key.cells.lazy.filter { QuizDraw.isIrregular(infinitive, in: $0) == true }
   }
 
+  /// Whether a right answer in the cell, irregular and built on the key conjugation, shows what the
+  /// key shows, so that it may move the key up the ladder. A wrong answer in any such cell still
+  /// sends the key back. The rule reads the letters the engine marks irregular (`IrregularityMarker`)
+  /// in the last word of each form, so a compound tense is judged by its participle and a negative
+  /// command by its subjunctive:
+  ///
+  /// - A key whose own cell is regular (dormí, pedí) shows nothing of its own, so every irregular
+  ///   cell built on it may raise it (durmió, pidió).
+  /// - The yo pretérito's stem is its marked letters but the last, which is the strong ending
+  ///   (tUVE, dIJE): tuvo, tuvieron, and tuviera show tuv-, and diciendo, built on dic-, does not.
+  ///   hizo is refused too, since its z is not hice's c, and hice, hiciste, or hicieron raise it.
+  /// - Every other key shows the letters it marks, from the same place: tenga shows tengo's g, and
+  ///   tienes and ten do not; piensas and empiece show pienso's ie; era does not show soy.
+  static func mayRaise(_ key: Key, of infinitive: String, in cell: ConjugationCell) -> Bool {
+    let own = ConjugationCell(tense: key.keyConjugation.tense, personNumber: key.keyConjugation.personNumber)
+    guard let keyWord = markedLastWord(infinitive, in: own), let cellWord = markedLastWord(infinitive, in: cell) else {
+      return false
+    }
+    guard let keySpan = markedSpan(of: keyWord) else {
+      return true
+    }
+    guard let cellSpan = markedSpan(of: cellWord), cellSpan.lowerBound == keySpan.lowerBound else {
+      return false
+    }
+    let keyLetters = Array(keyWord.lowercased())
+    let cellLetters = Array(cellWord.lowercased())
+    let end: Int
+    if key == .yoPretérito {
+      end = max(keySpan.upperBound - 1, keySpan.lowerBound + 1)
+    } else {
+      // A cell may mark more than the key, as empiece marks a spelling change beside pienso's
+      // ie, but not less: sigue marks sigo's i and not its g.
+      guard cellSpan.upperBound >= keySpan.upperBound else {
+        return false
+      }
+      end = keySpan.upperBound
+    }
+    return cellLetters.count >= end && keyLetters[..<end] == cellLetters[..<end]
+  }
+
+  /// The last word of the cell's form with its irregular letters marked, as the verb page shows it.
+  private static func markedLastWord(_ infinitive: String, in cell: ConjugationCell) -> String? {
+    guard case let .success(form) = TenseBridge.conjugate(infinitive: infinitive, tense: cell.tense, personNumber: cell.personNumber) else {
+      return nil
+    }
+    return form.components(separatedBy: " ").last
+  }
+
+  /// The positions of a word's marked letters, from the first to the last. Nil for a regular word.
+  private static func markedSpan(of word: String) -> Range<Int>? {
+    let letters = Array(word)
+    guard let first = letters.firstIndex(where: \.isUppercase), let last = letters.lastIndex(where: \.isUppercase) else {
+      return nil
+    }
+    return first..<(last + 1)
+  }
+
   /// Whether the review card offers the verb: only an irregular verb, counted as the verb page's
   /// pill counts it, so the orthographic classes (buscar, busqué) too.
   static func isReviewable(_ infinitive: String) -> Bool {
@@ -71,16 +144,7 @@ nonisolated extension PracticeItem {
       let conjugation = key.keyConjugation
       return ConjugationCell(tense: conjugation.tense, personNumber: conjugation.personNumber)
     case let .pattern(tenseKey, person, _):
-      guard let tense = Self.tense(forKey: tenseKey) else {
-        return nil
-      }
-      guard let person else {
-        return tense == .gerundio || tense == .participio ? ConjugationCell(tense: tense, personNumber: .none) : nil
-      }
-      guard let personNumber = DisplayPersonNumber(rawValue: person), personNumber != .none else {
-        return nil
-      }
-      return ConjugationCell(tense: tense, personNumber: personNumber)
+      return PracticeRecord.Cell(tense: tenseKey, person: person, verb: nil).conjugationCell
     }
   }
 
@@ -168,6 +232,30 @@ nonisolated extension PracticeItem.Key {
     case .participio:
       return .participio
     }
+  }
+}
+
+nonisolated extension PracticeRecord.Cell {
+  /// Nil for a tense with no permanent key, which the record cannot name.
+  init?(_ cell: ConjugationCell, verb: String?) {
+    guard let tense = PracticeItem.tenseKey(for: cell.tense) else {
+      return nil
+    }
+    self.init(tense: tense, person: cell.personNumber == .none ? nil : cell.personNumber.rawValue, verb: verb)
+  }
+
+  /// The cell, nil for a name this version cannot read.
+  var conjugationCell: ConjugationCell? {
+    guard let tense = PracticeItem.tense(forKey: tense) else {
+      return nil
+    }
+    guard let person else {
+      return tense == .gerundio || tense == .participio ? ConjugationCell(tense: tense, personNumber: .none) : nil
+    }
+    guard let personNumber = DisplayPersonNumber(rawValue: person), personNumber != .none else {
+      return nil
+    }
+    return ConjugationCell(tense: tense, personNumber: personNumber)
   }
 }
 

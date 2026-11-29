@@ -26,8 +26,8 @@ struct SpeedRoundTests {
 
   /// Right twelve days ago, then right again once due, which reaches the third box.
   private static func bringToMastery(_ item: PracticeItem, in record: inout PracticeRecord) {
-    record.recordAnswer(item, isCorrect: true, at: daysAgo(12), calendar: calendar)
-    record.recordAnswer(item, isCorrect: true, at: daysAgo(8), calendar: calendar)
+    record.recordAnswer(item, .right, at: daysAgo(12), calendar: calendar)
+    record.recordAnswer(item, .right, at: daysAgo(8), calendar: calendar)
   }
 
   private static func key(_ infinitive: String, _ key: PracticeItem.Key) -> PracticeItem {
@@ -100,7 +100,7 @@ struct SpeedRoundTests {
   @Test func onlyTheThirdBoxIsMastered() {
     var record = Self.record(mastering: [Self.key("tener", .yoPresente)])
     let learning = Self.key("ser", .yoPresente)
-    record.recordAnswer(learning, isCorrect: true, at: Self.daysAgo(1), calendar: Self.calendar)
+    record.recordAnswer(learning, .right, at: Self.daysAgo(1), calendar: Self.calendar)
 
     #expect(SpeedRound.masteredItems(in: record, asks: Self.allows) == [Self.key("tener", .yoPresente)])
   }

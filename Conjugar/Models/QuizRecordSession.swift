@@ -16,7 +16,7 @@ nonisolated enum QuizRecordSession: CaseIterable, Sendable {
   /// The record's items for the session, in the order it asks them: the most overdue first for
   /// Review, the most recently missed first for My Mistakes.
   @MainActor
-  func items(from practice: PracticeStore, at date: Date = .now) -> [PracticeItem] {
+  func items(from practice: PracticeStore, at date: Date) -> [PracticeItem] {
     switch self {
     case .review:
       return practice.dueItems(at: date)
@@ -71,24 +71,35 @@ nonisolated extension QuizDraw {
   }
 
   /// A round of a Review or My Mistakes session: a question for each of the first `limit` items
-  /// that can be asked. A key conjugation asks the first irregular cell built on it that the
-  /// settings allow, its own cell first, so that pedir's yo pretérito is asked as pidió; a pattern
-  /// asks its cell of a regular verb of its ending from the learner's band. Items in `excluded`,
-  /// keys the session has already asked, are skipped, since a mistake missed again would
-  /// otherwise come straight back in Ten More.
+  /// that can be asked, each as `recordQuestions` asks it, the cell missed while a miss stands. A
+  /// key conjugation's other questions are drawn from the irregular cells built on it that show
+  /// it and that the settings allow, so that pedir's yo pretérito is asked as pidió or pidieron,
+  /// and tener's yo presente as tengo or tengamos; a pattern asks its cell of a regular verb of its
+  /// ending from the learner's band. Items in `excluded`, keys the session has already asked, are
+  /// skipped, since a mistake missed again would otherwise come straight back in Ten More.
   ///
   /// A verb's key conjugations sit together, in the order the verb page shows them, at the place
-  /// of the first one drawn, so that a review of tener reads tengo · tuve · tendré.
+  /// of the first one drawn, so that a review of tener asks its yo presente, then its yo pretérito,
+  /// then its yo futuro.
   static func sessionQuestions(
     for items: [PracticeItem],
     band frequencyBand: FrequencyBand?,
     asks: (ConjugationCell) -> Bool,
+    missedCell: (PracticeItem) -> PracticeRecord.Cell? = { _ in nil },
     excluded: Set<String> = [],
     limit: Int = QuizScope.roundLength,
     using generator: inout some RandomNumberGenerator
   ) -> [QuizQuestion] {
     let available = items.filter { !excluded.contains($0.key) }
-    let drawn = recordQuestions(for: available, keyConjugationBand: nil, patternBand: frequencyBand, asks: asks, limit: limit, using: &generator)
+    let drawn = recordQuestions(
+      for: available,
+      recordedVerbBand: nil,
+      patternBand: frequencyBand,
+      asks: asks,
+      missedCell: missedCell,
+      limit: limit,
+      using: &generator
+    )
     var groupOrder: [String] = []
     var groups: [String: [(item: PracticeItem, question: QuizQuestion)]] = [:]
     for entry in drawn {

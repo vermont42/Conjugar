@@ -88,9 +88,14 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
   struct Entry: Codable, Equatable, Sendable {
     var schedule: ReviewSchedule
     var lastAnswered: Date?
-    /// Whether the most recent answer was right, which Practice My Mistakes reads.
+    /// Whether the item stands missed, which Practice My Mistakes reads: false after a wrong
+    /// answer or a repaired diagnosis, true after a right first answer, and left as it was by a
+    /// re-ask or a slip's repair.
     var lastAnswerWasRight: Bool?
     var lastLookedUp: Date?
+    /// The cell of the miss that stands, which a review asks again. Nil once a right first answer
+    /// clears the miss.
+    var lastMissedCell: Cell?
 
     /// The later of the last answer and the last lookup.
     var lastActivity: Date? {
@@ -104,6 +109,35 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
       }
       return lastAnswered.map { lastLookedUp >= $0 } ?? true
     }
+  }
+
+  /// A cell a quiz asked, in the record's permanent names: one key conjugation stands for dozens
+  /// of cells, and a review of a miss on tengas should ask tengas, not tengo.
+  struct Cell: Codable, Equatable, Sendable {
+    /// The tense's permanent key, as a pattern's (`PracticeItem.tenseKey(for:)`).
+    let tense: String
+    /// A `DisplayPersonNumber` raw value, nil for the gerundio and participio.
+    let person: String?
+    /// The verb asked, for a pattern, whose verb the item does not name: pensar for pensamos,
+    /// whose stem does not change there. Nil for a key conjugation.
+    let verb: String?
+  }
+
+  /// How a quiz's final answer to a question was reached, which decides what it does to the item.
+  enum Answer: Sendable {
+    /// Right at the first attempt: the item moves up if due, and a miss is cleared.
+    case right
+    /// The item starts over and stands missed.
+    case wrong
+    /// Right at the second attempt after a typing slip: the item moves up if due, since a letter
+    /// was all that stood in the way, but a miss stands.
+    case repairedSlip
+    /// Right at the second attempt after the quiz named the error: the item starts over and stands
+    /// missed, since the learner was told what was wrong.
+    case repairedDiagnosis
+    /// Right at a re-ask of a question missed in the session, whose answer was just shown: the
+    /// item keeps its place, and the miss stands.
+    case rightReask
   }
 
   static let storageKey = "practiceRecord"
@@ -142,13 +176,49 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
   }
 
   /// A quiz's answer, recorded as it is given, so that a quiz quit after six questions has still
-  /// practiced six.
-  mutating func recordAnswer(_ item: PracticeItem, isCorrect: Bool, at date: Date, calendar: Calendar = .current) {
-    var entry = entries[item.key] ?? Entry(schedule: .new(at: date))
-    entry.schedule = entry.schedule.answered(correctly: isCorrect, at: date, calendar: calendar)
+  /// practiced six. `mayRaise` false is a right answer in a cell that does not show what the item
+  /// shows (tienes for tengo), which moves nothing up: an item it enters waits in the first box.
+  /// `cell` is the cell asked, which a wrong answer remembers.
+  mutating func recordAnswer(
+    _ item: PracticeItem,
+    _ answer: Answer,
+    mayRaise: Bool = true,
+    cell: Cell? = nil,
+    at date: Date,
+    calendar: Calendar = .current
+  ) {
+    let existing = entries[item.key]
+    var entry = existing ?? Entry(schedule: .new(at: date))
+    switch answer {
+    case .wrong, .repairedDiagnosis:
+      entry.schedule = .start(at: date, calendar: calendar)
+      entry.lastAnswerWasRight = false
+      entry.lastMissedCell = cell
+    case .right, .repairedSlip:
+      if mayRaise {
+        entry.schedule = entry.schedule.answered(correctly: true, at: date, calendar: calendar)
+      } else if existing == nil {
+        entry.schedule = .start(at: date, calendar: calendar)
+      }
+      if answer == .right {
+        entry.lastAnswerWasRight = true
+        entry.lastMissedCell = nil
+      }
+    case .rightReask:
+      if existing == nil {
+        entry.schedule = .start(at: date, calendar: calendar)
+      }
+    }
     entry.lastAnswered = date
-    entry.lastAnswerWasRight = isCorrect
     entries[item.key] = entry
+  }
+
+  /// The cell of the item's miss that stands, nil when none does.
+  func missedCell(of item: PracticeItem) -> Cell? {
+    guard let entry = entries[item.key], entry.lastAnswerWasRight == false else {
+      return nil
+    }
+    return entry.lastMissedCell
   }
 
   /// A lookup puts the items in the first box, or back there: looking a verb up again suggests
@@ -190,8 +260,9 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
       .compactMap { PracticeItem(key: $0.key) }
   }
 
-  /// The items whose most recent answer was wrong, the most recently missed first. An item leaves
-  /// the list once answered right.
+  /// The items that stand missed, the most recently answered first. An item leaves the list once
+  /// answered right at the first attempt, in a later question or in My Mistakes, and not by the
+  /// re-ask that follows the miss or by a repaired second attempt.
   func missedItems() -> [PracticeItem] {
     let missed: [(key: String, answered: Date)] = entries.compactMap { key, entry in
       guard entry.lastAnswerWasRight == false, let answered = entry.lastAnswered else {

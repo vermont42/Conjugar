@@ -157,7 +157,8 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
 
   /// The grade of one attempt as typed, `.totalMatch` or `.noMatch`. Case and spacing never
   /// count, nor does a leading subject pronoun of the asked person ("yo hablo"). Accents do: an
-  /// answer right but for them is a slip (`isSlip(_:)`), which earns one more attempt.
+  /// answer right but for them is a slip (`isSlip(_:)`), which earns one more attempt, as an error
+  /// the quiz can name does (`diagnosis(of:)`).
   func grade(_ answer: String) -> ConjugationResult {
     let candidates = AnswerSpelling.candidates(for: answer, tense: tense, personNumber: personNumber)
     let accepted = acceptedAnswers

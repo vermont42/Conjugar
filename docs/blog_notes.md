@@ -13285,3 +13285,57 @@ held a daily session, and the Verbs tab showed hablar, so both links had opened 
 check passed on "Conjugar iPad Pro 11" in Spanish. One thing looked off and was left alone: after a
 link over the results, the answer field did not take focus. The daily and challenge links have
 gone through the same `startFromResults` since before this phase.
+
+## What an Answer Does to the Record (2026-11-28)
+
+Phase 2 of the pedagogy fixes took on the practice record's sense of what a learner knows. The
+review had found four ways the record believed more than it should. A right re-ask, which comes
+three questions after the quiz has shown the answer, took a miss off My Mistakes, so the list was
+nearly always empty. A diagnosed error, once repaired ("tení", then "tuve" after being told tener
+is irregular), counted as right and could master the item. A review always asked the key's own
+cell, so a miss on tengas was reviewed as tengo, which the learner already knew. And any irregular
+cell built on a key raised it, so tienes and ten, three days apart, mastered tengo without the g
+ever being typed.
+
+The fix began with the clock. `Quiz` already took an injected `now`, but only the daily session's
+due items and the streak read it; every answer was written to the record at the real present. No
+test could ask whether a miss on day 0 comes back on day 1. Threading `now()` through the record's
+reads and writes, the duration, and the results' date came first, and the tests below depend on it.
+
+The record then learned how an answer was reached. `PracticeRecord.Answer` has five cases, and the
+plan's table says what each does: a right first answer moves a due item up and clears a miss; a
+wrong one starts the item over; a slip's repair moves the item but leaves the miss; a diagnosis's
+repair counts as wrong; a right re-ask changes nothing. The half points were never touched. Josh's
+answers for Konjugieren settled most of it. The table left a few cases open, and the session chose
+plainly: a diagnosis's repair is wrong even on a re-ask, and a re-ask leaves the box alone outright
+rather than by being "not due", which a re-ask after midnight would otherwise get around.
+
+The interesting part was D5, which asked that a right answer raise a key only from a cell that
+"shows what the key shows", judged from the letters the engine marks irregular. Those marks come
+from a diff against the verb's regular composition, so tengo is tenGo, tenga is tenGa, tienes is
+tIenes, and ten is teN. Comparing where the marked span starts and what it covers separates them
+cleanly. The yo pretérito needed its own reading, because tuve marks UVE and tuvo marks UVO: the
+last marked letter there is the strong ending, not the stem, so the rule drops it and compares tuv-.
+A key whose own cell is regular, as dormí and pedí are, shows nothing of its own, so every
+irregular cell built on it still raises it. Rather than trust the rule, a temporary probe printed
+what it raised and refused for the 120 most frequent irregular verbs. The first version refused
+empiece, comience, juegue, and niegue, because the marker joins their stem change to the spelling
+change (empIECe), and letting a cell mark more than the key fixed exactly those four. Two misses
+remain and are written down: hizo is refused because its z is not hice's c, and sintamos raises
+siento because both mark a lone i in the same place. Neither earns a special case.
+
+Remembering the missed cell was the simplest piece: an optional field on each entry, in the
+record's permanent names, with the verb for a pattern, so that pensamos is reviewed as pensamos and
+not as some other -ar verb's nosotros. One thing the plan's wording did not foresee: when no miss
+stands, the review draws a cell at random from those built on the key, as D4 asked, but a draw from
+every irregular cell could ask tienes forever and never move tengo. So the draw is among the cells
+that show the key. Reviews of tener now ask tengo, tenga, tengamos, or no tengas, where they always
+asked tengo.
+
+As in Phase 1, the new tests use the new API, so the old behavior was put back piece by piece
+instead. Every behavioral test failed against it, the clock's included. In the simulator, a round
+of the diagnoses fixture moved My Mistakes from 28 to 31. A relaunch without the fixture then asked
+tuve, pensamos, busqué, and no hables, the very cells missed. On the iPad, whose misses predate the
+new field, My Mistakes asked tuviéramos for tener's yo pretérito: an old record decoding, and the
+fallback drawing a cell that shows tuv-. One practical lesson for later sessions: `axe type` cannot
+type an accented letter, but copying with `simctl pbcopy` and pasting with Command-V can.

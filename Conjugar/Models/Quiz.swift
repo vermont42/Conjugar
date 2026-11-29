@@ -44,7 +44,8 @@ class Quiz {
   /// reads these rather than regrading, because a reflexive-only verb accepts two answers and
   /// `correctAnswers` holds only the one shown.
   private(set) var results: [ConjugationResult] = []
-  /// Each answered question's first attempt when it was a slip that earned a second, else nil.
+  /// Each answered question's first attempt when it earned a second, a slip or an error the quiz
+  /// named, else nil.
   private(set) var firstAttempts: [String?] = []
   /// The first attempt that the question on screen waits on for its second: a slip, or an
   /// error that `firstAttemptDiagnosis` names. A question gets one more attempt at most, so a
@@ -92,8 +93,8 @@ class Quiz {
   @ObservationIgnored private let practiceStore: PracticeStore?
   /// Nil reads `Current.reminderScheduler`, as `practiceStore` reads `Current.practice`.
   @ObservationIgnored private let reminderSchedulerOverride: ReminderScheduler?
-  /// The clock that a daily session's due items and streak are read by, which tests set to other
-  /// days.
+  /// The clock that every read and write of the practice record goes by, with the session's
+  /// duration and the results' date, which tests set to other days.
   @ObservationIgnored private let now: () -> Date
   @ObservationIgnored private var personRotation: [DisplayTense: Int] = [:]
   /// Every random choice a quiz makes, so that a seed draws the same quiz in every process.
@@ -105,7 +106,7 @@ class Quiz {
   /// not, such as Test Me's in a sheet, must not update or end the tab's.
   @ObservationIgnored private var hasLiveActivity = false
   /// When the session began, for the duration that `quitQuiz` and `completeQuiz` send.
-  @ObservationIgnored private var startDate = Date()
+  @ObservationIgnored private var startDate = Date.distantPast
   /// Names this quiz's entry in `QuizAbandonment`, since a quiz in a sheet can run beside the
   /// Quiz tab's.
   @ObservationIgnored let abandonmentID = UUID().uuidString
@@ -195,7 +196,7 @@ class Quiz {
 
   /// The band of time since the session began, wall-clock, so a stay in the background counts.
   var durationBand: String {
-    AnalyticsBand.quizDuration(Date().timeIntervalSince(startDate))
+    AnalyticsBand.quizDuration(now().timeIntervalSince(startDate))
   }
 
   /// Whether the results offer Ten More: a finished round of a scope that continues. A Review or
@@ -209,13 +210,13 @@ class Quiz {
       return true
     }
     let asked = askedItemKeys(in: questions)
-    return session.items(from: practice).contains { !asked.contains($0.key) && QuizDraw.canAsk($0, asks: sessionAllows) }
+    return session.items(from: practice, at: now()).contains { !asked.contains($0.key) && QuizDraw.canAsk($0, asks: sessionAllows) }
   }
 
   /// How many of a Review's or My Mistakes' items the settings let a session ask, which the Quiz
   /// tab shows before it starts.
-  func askableCount(for session: QuizRecordSession, at date: Date = .now) -> Int {
-    session.items(from: practice, at: date).filter { QuizDraw.canAsk($0, asks: settingsAllow) }.count
+  func askableCount(for session: QuizRecordSession) -> Int {
+    session.items(from: practice, at: now()).filter { QuizDraw.canAsk($0, asks: settingsAllow) }.count
   }
 
   /// The record's items the questions exercise, which a record session's Ten More skips.
@@ -443,9 +444,10 @@ class Quiz {
     }
     if let session = scope.recordSession {
       return QuizDraw.sessionQuestions(
-        for: session.items(from: practice),
+        for: session.items(from: practice, at: now()),
         band: lastLevel.band,
         asks: sessionAllows,
+        missedCell: practice.missedCell(of:),
         excluded: askedItemKeys(in: prior),
         limit: scope.questionCount,
         using: &generator
@@ -469,7 +471,7 @@ class Quiz {
   private func dueQuestions(pool: [QuizPoolEntry], band: FrequencyBand?, limit: Int = QuizDraw.dueItemLimit) -> [Question] {
     QuizDraw.dueQuestions(for: practice.dueItems(at: now()), band: band, asks: { cell in
       pool.first { $0.tense == cell.tense }.map { personNumbers(for: $0).contains(cell.personNumber) } ?? false
-    }, limit: limit, using: &generator)
+    }, missedCell: practice.missedCell(of:), limit: limit, using: &generator)
   }
 
   /// The quiz over a band's verbs, the default quiz's over the level's: each question's tense
@@ -731,7 +733,7 @@ class Quiz {
     currentQuestionIndex = 0
     elapsedTime = 0
     roundCount = 1
-    startDate = Date()
+    startDate = now()
     beginRound()
   }
 
@@ -824,6 +826,7 @@ class Quiz {
       result = .noMatch
       lastCurrentSpelling = nil
     }
+    let answer = Self.practiceAnswer(result, isReask: question.isReask, wasDiagnosed: firstAttemptDiagnosis != nil)
     proposedAnswers.append(proposedAnswer)
     correctAnswers.append(correctAnswer)
     results.append(result)
@@ -833,7 +836,7 @@ class Quiz {
     firstAttemptRecognition = nil
     // Recorded as it is given, so that a quiz quit after six questions has still practiced six.
     if !correctAnswer.isEmpty {
-      practice.recordAnswer(to: question, isCorrect: result != .noMatch)
+      practice.recordAnswer(to: question, answer, at: now())
     }
     switch result {
     case .totalMatch, .secondAttemptMatch:
@@ -853,6 +856,24 @@ class Quiz {
       )
     }
     return result
+  }
+
+  /// How a typed answer reached its result, for the practice record. A diagnosis's repair counts as
+  /// wrong, even on a re-ask, since the quiz named the error. A re-ask's other right answers follow
+  /// its answer shown three questions before, so they move nothing and leave the miss standing.
+  static func practiceAnswer(_ result: ConjugationResult, isReask: Bool, wasDiagnosed: Bool) -> PracticeRecord.Answer {
+    switch result {
+    case .noMatch:
+      return .wrong
+    case .secondAttemptMatch where wasDiagnosed:
+      return .repairedDiagnosis
+    case _ where isReask:
+      return .rightReask
+    case .secondAttemptMatch:
+      return .repairedSlip
+    case .totalMatch:
+      return .right
+    }
   }
 
   /// A Speed Round's answer, which never holds the round: no second attempt, a slip counting as a
@@ -1024,7 +1045,7 @@ class Quiz {
       isNewLevelBest = practice.recordRankedScore(firstRoundScore, level: lastLevel)
       gameCenter.submitScore(firstRoundScore, level: lastLevel)
     }
-    practice.recordResult(LastQuizResult(quiz: self))
+    practice.recordResult(LastQuizResult(quiz: self, date: now()))
     gameCenter.reportAchievements(record: practice.record, settings: settings)
   }
 

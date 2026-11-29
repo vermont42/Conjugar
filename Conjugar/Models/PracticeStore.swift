@@ -150,14 +150,21 @@ final class PracticeStore {
     return result
   }
 
-  /// A quiz's final answer to a question: a slip's right second attempt counts as right, since
-  /// one letter was all that stood between the learner and the conjugation.
-  func recordAnswer(to question: QuizQuestion, isCorrect: Bool, at date: Date = .now) {
-    guard let item = PracticeItem.exercised(by: question) else {
+  /// A quiz's final answer to a question, and how it was reached (`PracticeRecord.Answer`): a
+  /// slip's repair moves the item as a right answer does, a diagnosis's repair as a wrong one, and
+  /// only a right first answer that is no re-ask clears a miss. A right answer moves a key
+  /// conjugation up only from a cell that shows it (`PracticeItem.mayRaise(_:of:in:)`).
+  func recordAnswer(to question: QuizQuestion, _ answer: PracticeRecord.Answer, at date: Date = .now) {
+    guard let exercise = PracticeItem.exercise(by: question) else {
       return
     }
-    record.recordAnswer(item, isCorrect: isCorrect, at: date, calendar: calendar)
+    record.recordAnswer(exercise.item, answer, mayRaise: exercise.mayRaise, cell: exercise.cell, at: date, calendar: calendar)
     save()
+  }
+
+  /// The cell of the item's miss that stands, which a review asks again, nil when none does.
+  func missedCell(of item: PracticeItem) -> PracticeRecord.Cell? {
+    record.missedCell(of: item)
   }
 
   /// A verb page was opened. An open from the review card does not reschedule, since the learner

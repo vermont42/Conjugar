@@ -34,8 +34,8 @@ struct MasteryTests {
 
   /// Right on the first day, then right again once due, which reaches the third box.
   private func bringToMastery(_ item: PracticeItem, in record: inout PracticeRecord) {
-    record.recordAnswer(item, isCorrect: true, at: date(1), calendar: Self.calendar)
-    record.recordAnswer(item, isCorrect: true, at: date(4), calendar: Self.calendar)
+    record.recordAnswer(item, .right, at: date(1), calendar: Self.calendar)
+    record.recordAnswer(item, .right, at: date(4), calendar: Self.calendar)
   }
 
   private func pattern(_ tense: DisplayTense, _ personNumber: DisplayPersonNumber, _ ending: RegularRoot) -> PracticeItem {
@@ -58,15 +58,15 @@ struct MasteryTests {
     var record = PracticeRecord()
     #expect(record.masteryState(of: item) == .notPracticed)
 
-    record.recordAnswer(item, isCorrect: true, at: date(1), calendar: Self.calendar)
+    record.recordAnswer(item, .right, at: date(1), calendar: Self.calendar)
     #expect(record.entry(for: item)?.schedule.box == 1)
     #expect(record.masteryState(of: item) == .learning)
 
-    record.recordAnswer(item, isCorrect: true, at: date(4), calendar: Self.calendar)
+    record.recordAnswer(item, .right, at: date(4), calendar: Self.calendar)
     #expect(record.entry(for: item)?.schedule.box == MasteryState.masteredBox)
     #expect(record.masteryState(of: item) == .mastered)
 
-    record.recordAnswer(item, isCorrect: false, at: date(5), calendar: Self.calendar)
+    record.recordAnswer(item, .wrong, at: date(5), calendar: Self.calendar)
     #expect(record.masteryState(of: item) == .learning)
   }
 
@@ -145,10 +145,10 @@ struct MasteryTests {
     var record = PracticeRecord()
     bringToMastery(pattern(.presenteDeIndicativo, .firstSingular, .ar), in: &record)
     bringToMastery(pattern(.presenteDeIndicativo, .thirdPlural, .ir), in: &record)
-    record.recordAnswer(pattern(.imperativoPositivo, .thirdSingular, .er), isCorrect: true, at: date(1), calendar: Self.calendar)
+    record.recordAnswer(pattern(.imperativoPositivo, .thirdSingular, .er), .right, at: date(1), calendar: Self.calendar)
     bringToMastery(.keyConjugation(infinitive: "ser", key: .yoPresente), in: &record)
     bringToMastery(.keyConjugation(infinitive: "tener", key: .yoPresente), in: &record)
-    record.recordAnswer(.keyConjugation(infinitive: "tener", key: .yoPretérito), isCorrect: true, at: date(1), calendar: Self.calendar)
+    record.recordAnswer(.keyConjugation(infinitive: "tener", key: .yoPretérito), .right, at: date(1), calendar: Self.calendar)
 
     let beginner = mastery(.beginner, record)
     #expect(state(of: .presenteDeIndicativo, .firstSingular, .ar, in: beginner) == .mastered)
@@ -185,7 +185,7 @@ struct MasteryTests {
     ] {
       let item = PracticeItem.exercised(by: verb, tense: tense, personNumber: personNumber)
       #expect(item != nil)
-      item.map { record.recordAnswer($0, isCorrect: true, at: date(1), calendar: Self.calendar) }
+      item.map { record.recordAnswer($0, .right, at: date(1), calendar: Self.calendar) }
     }
 
     let elementary = mastery(.elementary, record)

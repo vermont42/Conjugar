@@ -26,8 +26,8 @@ struct AchievementTests {
 
   /// Right twelve days ago, then right again once due, which reaches the third box.
   private static func bringToMastery(_ item: PracticeItem, in record: inout PracticeRecord) {
-    record.recordAnswer(item, isCorrect: true, at: daysAgo(12), calendar: calendar)
-    record.recordAnswer(item, isCorrect: true, at: daysAgo(8), calendar: calendar)
+    record.recordAnswer(item, .right, at: daysAgo(12), calendar: calendar)
+    record.recordAnswer(item, .right, at: daysAgo(8), calendar: calendar)
   }
 
   private static func mastery(_ level: QuizLevel, region: Region = .latinAmerica) -> Mastery {
@@ -129,7 +129,7 @@ struct AchievementTests {
   @Test func learningCountsForNothing() {
     var record = PracticeRecord()
     for item in Self.patterns(at: .beginner) + Self.keys(of: "ser") {
-      record.recordAnswer(item, isCorrect: true, at: Self.daysAgo(1), calendar: Self.calendar)
+      record.recordAnswer(item, .right, at: Self.daysAgo(1), calendar: Self.calendar)
     }
     #expect(Self.progress(record).values.allSatisfy { $0.mastered == 0 })
   }

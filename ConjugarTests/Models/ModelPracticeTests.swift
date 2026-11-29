@@ -39,7 +39,7 @@ struct ModelPracticeTests {
     var record = PracticeRecord()
     for classNumber in classNumbers {
       for item in ModelPracticeGroup.group(classNumber)?.items ?? [] {
-        record.recordAnswer(item, isCorrect: true, at: now)
+        record.recordAnswer(item, .right, at: now)
       }
     }
     return record
@@ -120,10 +120,10 @@ struct ModelPracticeTests {
     #expect(!pensar.isKnown(in: PracticeRecord()))
     var record = PracticeRecord()
     for item in pensar.items.prefix(4) {
-      record.recordAnswer(item, isCorrect: true, at: now)
+      record.recordAnswer(item, .right, at: now)
     }
     #expect(!pensar.isKnown(in: record))
-    record.recordAnswer(pensar.items[4], isCorrect: true, at: now)
+    record.recordAnswer(pensar.items[4], .right, at: now)
     #expect(pensar.isKnown(in: record))
   }
 
@@ -131,22 +131,22 @@ struct ModelPracticeTests {
     let pensar = try #require(ModelPracticeGroup.group("4A"))
     var record = PracticeRecord()
     for item in pensar.items.prefix(4) {
-      record.recordAnswer(item, isCorrect: true, at: now)
+      record.recordAnswer(item, .right, at: now)
     }
-    record.recordAnswer(pensar.items[4], isCorrect: false, at: now)
+    record.recordAnswer(pensar.items[4], .wrong, at: now)
     record.recordLookup([pensar.items[5]], at: now)
     #expect(!pensar.isKnown(in: record))
 
-    record.recordAnswer(pensar.items[6], isCorrect: true, at: now)
+    record.recordAnswer(pensar.items[6], .right, at: now)
     #expect(pensar.isKnown(in: record))
-    record.recordAnswer(pensar.items[0], isCorrect: false, at: now)
+    record.recordAnswer(pensar.items[0], .wrong, at: now)
     #expect(!pensar.isKnown(in: record))
   }
 
   @Test func aSingleVerbModelIsKnownThroughItsVerb() throws {
     let ser = try #require(ModelPracticeGroup.group("19"))
     var record = PracticeRecord()
-    record.recordAnswer(ser.items[0], isCorrect: true, at: now)
+    record.recordAnswer(ser.items[0], .right, at: now)
     #expect(ser.items.count == 2)
     #expect(ser.isKnown(in: record))
   }

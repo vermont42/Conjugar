@@ -32,8 +32,8 @@ decisions a phase builds.
 
 | Phase | Status | Date | Commit | Findings | Decisions it builds, all answered 2026-11-27 |
 |---:|---|---|---|---|---|
-| 1 | Awaiting Josh | 2026-11-28 | | C1, C2, C10, C11 | D1 |
-| 2 | Not started | | | L1, L2, L3, L4, C4 | D2, D3, D4, D5 |
+| 1 | Done | 2026-11-28 | `2995bbf` | C1, C2, C10, C11 | D1 |
+| 2 | Awaiting Josh | 2026-11-28 | | L1, L2, L3, L4, C4 | D2, D3, D4, D5 |
 | 3 | Not started | | | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
 | 4 | Not started | | | L10, L11, L12, L13 | D8, D9, D10 |
 | 5 | Not started | | | L7, L8, L19 | D11, D12, D13 |
@@ -201,6 +201,9 @@ another answer", Phase 11's says the rule, and nobody tried the two together:
 **Fix.** Tell `recordAnswer` what kind of answer it records. A right re-ask, and a right second
 attempt ([L2](#l2)), leave `lastAnswerWasRight` alone. See [D2](#d2).
 
+**Fixed on `master` (2026-11-28, Phase 2)** as suggested: `PracticeRecord.recordAnswer` takes a
+`PracticeRecord.Answer`, and a right re-ask leaves `lastAnswerWasRight` alone.
+
 <a id="l2"></a>
 ### L2. A diagnosed error, once repaired, counts as right in the record (Run, High)
 
@@ -222,6 +225,10 @@ slip's second attempt is right.
 
 **Fix.** Record a repaired diagnosis as something other than right. See [D3](#d3). Correct the
 comment and the two doc lines either way.
+
+**Fixed on `master` (2026-11-28, Phase 2)** by [D3](#d3): a diagnosis's right repair is
+`.repairedDiagnosis`, which starts the item over and stands missed. The comment and both doc lines
+are corrected.
 
 <a id="l3"></a>
 ### L3. A review never asks the form that was missed (Run, High)
@@ -258,6 +265,10 @@ the verb. Review and My Mistakes ask that cell where the settings allow it, and 
 among the irregular cells built on the key, as `speedRoundCells` already does, in place of always
 the key's own. See [D4](#d4).
 
+**Fixed on `master` (2026-11-28, Phase 2)** as suggested: `PracticeRecord.Entry.lastMissedCell`,
+an optional `PracticeRecord.Cell`, keeps the cell and, for a pattern, the verb. The fallback draws
+only among the cells that show the key ([D5](#d5)), so that a review's right answer moves it.
+
 <a id="l4"></a>
 ### L4. An answer credits a key conjugation it never showed (Run, Medium)
 
@@ -270,6 +281,11 @@ all read that box.
 **Fix.** See [D5](#d5). The option I would choose is Konjugieren's: a wrong answer on any cell
 built on the key still sends the item back, and a right one raises it only on a cell that shows
 what the key shows, judged by comparing the letters the engine marks irregular in the two forms.
+
+**Fixed on `master` (2026-11-28, Phase 2)** as suggested, by `PracticeItem.mayRaise(_:of:in:)`.
+The yo pretérito compares its marked letters but the last, its strong ending, and the other keys
+compare all their marked letters, from the same place. A probe over all 4,811 verbs checked it.
+How it differed says what it gets wrong.
 
 <a id="l5"></a>
 ### L5. Revealing the review card twice masters a verb never typed (Run, Medium)
@@ -741,6 +757,9 @@ dates and records every answer in the real present.
 **Fix.** Pass `now()` to each. The fixes for [L1](#l1) to [L4](#l4) need this to be tested
 honestly, so it belongs to their phase.
 
+**Fixed on `master` (2026-11-28, Phase 2)** as suggested. `QuizRecordSession.items(from:at:)` no
+longer defaults its date, and `Quiz.askableCount(for:)` lost its `at:`.
+
 <a id="c5"></a>
 ### C5. A shared practice set: what comes in, what goes out, and its QR code (Run, Low)
 
@@ -1054,6 +1073,8 @@ value would silently change review scheduling.
   (Reviewer).
 - § Test Me: every sheet quiz ends with `quitQuiz` or `completeQuiz` ([C2](#c2)).
 
+**In part on `master` (2026-11-28, Phase 2):** `:754` and `:760`, now the ladder's table of answers.
+
 <a id="g2"></a>
 ### G2. Comments and one string that say what the code does not (Read unless noted, Low)
 
@@ -1081,6 +1102,10 @@ value would silently change review scheduling.
   review is a week or more away". The code asks only whether the box is the third or later
   (`Mastery.swift:19-26`), so an item overdue by a month is mastered, and the string does not say
   that a lookup starts it over.
+
+**In part on `master` (2026-11-28, Phase 2):** `PracticeStore.recordAnswer`'s comment and the
+second-attempt comments on `Quiz.firstAttempts`, `ConjugationResult.secondAttemptMatch`, and
+`QuizQuestion.grade(_:)`. The rest is Phase 3's and Phase 11's.
 
 <a id="g3"></a>
 ### G3. Provenance where the plan's rule forbids it (Read, Low)
@@ -1669,6 +1694,9 @@ second attempt, a slip's included, leave the miss on the list.
 
 **Answered (Josh, 2026-11-27): (a). A right re-ask and a right second attempt, a slip's included, leave the miss on the list.**
 
+**Built (2026-11-28, Phase 2).** A right first answer in a cell that cannot raise the item
+([D5](#d5)) still takes the miss off the list, as Konjugieren's plan says for the same case.
+
 <a id="d3"></a>
 **D3. What does a repaired diagnosis do to the record?** ([L2](#l2))
 
@@ -1681,6 +1709,9 @@ second attempt, a slip's included, leave the miss on the list.
 right for the box, once [L10](#l10) has made a slip mean a typing slip.
 
 **Answered (Josh, 2026-11-27): (a). A repaired diagnosis counts as wrong for the record. A slip's repair still counts as right for the box.**
+
+**Built (2026-11-28, Phase 2),** on a re-ask too: a diagnosis's repair counts as wrong wherever it
+comes.
 
 <a id="d4"></a>
 **D4. Should a review ask the form that was missed?** ([L3](#l3))
@@ -1695,6 +1726,10 @@ right for the box, once [L10](#l10) has made a slip mean a typing slip.
 ([D5](#d5) here). The remembered cell is an optional field, so stored records still decode.
 
 **Answered (Josh, 2026-11-27): (a). The record remembers the cell last missed, and for a pattern the verb.**
+
+**Built (2026-11-28, Phase 2).** The draw that replaces the key's own cell is among the cells that
+show the key, not every irregular cell built on it, or a review could ask tienes and never move
+tengo.
 
 <a id="d5"></a>
 **D5. Which answers may raise an irregular verb's key conjugation?** ([L4](#l4))
@@ -1712,6 +1747,9 @@ engine, by comparing the letters it marks irregular in the two forms, and not fr
 persons.
 
 **Answered (Josh, 2026-11-27): (a). A right answer raises a key only on a cell that shows what the key shows, judged from the engine's marked letters.**
+
+**Built (2026-11-28, Phase 2)** as `PracticeItem.mayRaise(_:of:in:)`. Phase 2's How it differed has
+the rule and its two known misses.
 
 <a id="d6"></a>
 **D6. How far can the review card raise an item, and what does dismissing it do?** ([L5](#l5))
@@ -2241,6 +2279,79 @@ miss on day 0 is due in day 1's daily session; a record written before the new f
 Mistakes. Type "tení" for tuve, then "tuve", and look at My Mistakes and Mastery.
 
 **How it differed:**
+
+- **The clock came first, as the phase said.** `Quiz.now` now reaches `practice.recordAnswer`, a
+  record session's items (`QuizRecordSession.items(from:at:)`, whose date is no longer optional),
+  `canContinue`, `askableCount(for:)` (which lost its `at:`), `startDate`, `durationBand`, and the
+  last result's date. `startDate` starts at `distantPast` and is set when a quiz begins, so `Quiz`
+  reads no wall clock of its own.
+- **The answer's kind is `PracticeRecord.Answer`** (`right`, `wrong`, `repairedSlip`,
+  `repairedDiagnosis`, `rightReask`), chosen by `Quiz.practiceAnswer(_:isReask:wasDiagnosed:)`,
+  and `PracticeStore.recordAnswer(to:_:at:)` replaces `isCorrect:`. Three choices the table left
+  open: a diagnosis's repair on a re-ask counts as wrong, like any diagnosis's repair; a right re-ask
+  leaves the box unchanged outright rather than through "not due", so a re-ask after midnight
+  cannot raise it; and an item that a right answer may not raise, entering the record, waits in
+  the first box due tomorrow rather than due at once. A slip's repair or a re-ask that creates an
+  entry leaves `lastAnswerWasRight` nil, which is not a miss.
+- **D5's rule, `PracticeItem.mayRaise(_:of:in:)`,** reads the last word of each form as
+  `TenseBridge` marks it, so a compound is judged by its participle and a negative command by its
+  subjunctive. A key whose own cell is regular (dormí, pedí, seguí) is raised by every irregular cell
+  built on it. Otherwise the cell's marked span must start where the key's does and agree with the
+  key's letters through the key's marked span; for every key but the yo pretérito the cell's span
+  must also reach as far as the key's, and the yo pretérito leaves out its last marked letter, the
+  strong ending (tUVE, dIJE, FUI). A temporary probe printed, for the 120 most frequent irregular
+  verbs, which cells raise and which do not, and counted keys with no raising cell over every
+  irregular verb (none). The first draft required equal spans, which refused empiece, comience, juegue, and niegue,
+  whose marker joins the stem change to the spelling change (empIECe); the rule now lets a cell mark
+  more than the key, and the probe's second run changed those four verbs and nothing else. **Two
+  known misses:** hizo does not raise hice, since its z is not hice's c (hice, hiciste, and hicieron
+  do); and sintamos and sintáis raise sentir's yo presente (convertir's too), because the marker
+  marks only the inserted i of sIento and the i of sIntamos sits in the same place. Neither seemed
+  worth a special case. ve, the tú command, raises veo, and hemos raises he, which is right.
+- **D4.** The missed cell is `PracticeRecord.Entry.lastMissedCell`, an optional `PracticeRecord.Cell`
+  of permanent names (the tense key, the person's raw value, and the verb for a pattern), read only
+  while `lastAnswerWasRight == false` (`missedCell(of:)`). `QuizDraw.recordQuestions` takes a
+  `missedCell` closure; `keyConjugationBand` became `recordedVerbBand`, since a missed pattern's
+  verb is held to it as a key's verb is. The missed verb is skipped if the round already asks it.
+  The due items of the default quiz and the daily session ask the missed cell too, where the level
+  asks it. **The fallback draws among the cells that show the key**, not every irregular cell, or a
+  review could ask tienes and never move tengo. So a review of tener's yo presente now asks tengo,
+  tenga, tengamos, or no tengas at random, where it always asked tengo.
+- **Tests changed** because reviews now draw: `QuizRecordSessionTests`'
+  `aSessionAsksBeyondTheLevelsTensesAndBand`, `aKeyConjugationAsksAnIrregularCellBuiltOnIt`, and
+  `aShortReviewDoesNotContinue`, and `QuizPracticeTests`' two due-item tests, now ask for a cell
+  that exercises and shows the item rather than the key's own cell.
+  `QuizPracticeTests.aSlipRecordsNothingUntilItsSecondAttempt` now expects a raised box and no miss
+  rather than `lastAnswerWasRight == true`. Every call of the record's `isCorrect:` became `.right`
+  or `.wrong`.
+- **The new suite, `PracticeAnswerTests`,** covers each kind of answer in the record, an old record
+  decoding, seventeen cells for `mayRaise`, tienes and ten against tengo twice, a wrong tienes, a
+  review asking tengas, era, pensamos, and tuvieran as missed, a right re-ask leaving the miss
+  (mid-round and on the round's last question) until My Mistakes clears it the next day, "tení"
+  then "tuve" with 5 points, a slip's repair in My Mistakes, and a miss on day 0 asked in day 1's
+  daily session. It uses the new API, so the old code was put back in place instead: answers all
+  `.right` or `.wrong`, `mayRaise` always true, no missed cell, and the record written at `.now`.
+  Every test of behavior failed (44 issues in 7 tests), the clock's test included, and only the
+  record-level tests of the new switch and a wrong tienes, which the old code also sent back,
+  passed.
+- **The run.** 1,539 Swift Testing tests in 97 suites and 11 XCTest tests passed, in about 131
+  seconds, in English. The run is slower than Phase 1's 81 seconds, but the slowest suites
+  (`ConjugationMap`, 32 seconds; `VerbSpotlightTests`) do not touch this code, and the first run
+  of this session, before any test was written, took 125, so the machine was busier. SwiftLint
+  reports 0 violations in 361 files.
+- **In the simulator.** On "Conjugar iPhone 17" (Beginner, Latin America, English), with
+  `-CONJUGAR_QUIZ_FIXTURE diagnoses`: "no zzzz" for no hables, its re-ask answered right,
+  "piensamos" then "pensamos", and "tení" then "tuve" each scored 5, and My Mistakes went from 28
+  to 31 (buscar was also missed, by a mistyped answer). Relaunched without the fixture, My Mistakes
+  asked tener's pretérito yo, pensar's presente nosotros, buscar's pretérito yo, and hablar's
+  negative tú command, in that order, which are the cells missed; three right answers left 28. On
+  "Conjugar iPad Pro 11", in Spanish, whose misses predate the new field, Practicar mis errores
+  asked tuviéramos for tener's yo pretérito, a drawn cell that shows tuv-, and a right answer took
+  it from 10 to 9. The iPad was shut down afterward.
+- **Seen and left alone.** `axe type` cannot type an accented letter. Copying the answer with
+  `xcrun simctl pbcopy <UDID>` and pasting with `axe key-combo --modifiers 227 --key 25` works. A
+  mis-aimed tap by label on the iPhone opened the Daily Challenge, which was quit at its first
+  question. The iPhone's practice record keeps this session's misses.
 
 ## Phase 3: Lookups and the Review Card
 

@@ -139,7 +139,8 @@ Conjugar/
 │   ├── QuizRecordSession.swift # Review and Practice My Mistakes: each one's items from the record, QuizScope.recordSession, and its rounds' questions
 │   │                           #   (beyond the level's tenses and band, a verb's key conjugations together), QuizDraw.canAsk
 │   ├── PracticeItemMapping.swift  # Which practice item a question exercises (an irregular cell's key conjugation, a regular cell's pattern), the key
-│   │                           #   conjugations a lookup schedules, the irregular cells a review asks, the record's tense keys
+│   │                           #   conjugations a lookup schedules, the irregular cells a review asks, which cells show a key and may
+│   │                           #   raise it (mayRaise, from the engine's marked letters), the record's tense keys and cells
 │   ├── PracticeStore.swift     # Current.practice: the practice record's answers, lookups, due and missed items, the review card's offer, reveal,
 │   │                           #   and snooze, the last quiz's results, the Speed Round's best, each level's best ranked score, the daily streak, Reset Practice, and the migration of LearnerVerbs' old review schedules
 │   ├── SpeedRound.swift        # The Speed Round: its constants, the mastered items it may ask, QuizScope.speedRound, and QuizDraw.speedRoundQuestions
@@ -377,7 +378,9 @@ Shared/                         # Compiled into both the app and the widget exte
 ├── QuizActivityAttributes.swift  # The ActivityKit contract shared by LiveActivitiesReal and QuizLiveActivity
 ├── LearnerVerbs.swift          # The learner's record: verbs opened (dates, count) and starred, as JSON in the App Group (the widget reads the snapshot, not this)
 ├── PracticeRecord.swift        # The practice record: PracticeItem (a key conjugation or a pattern, with permanent string keys) and each item's
-│                               #   schedule, last answer, and last lookup, as JSON in the App Group; never sent
+│                               #   schedule, last answer, last lookup, and the cell of a standing miss, as JSON in the App Group; never
+│                               #   sent. PracticeRecord.Answer says how an answer was reached (right, wrong, a slip's or a diagnosis's
+│                               #   repair, a right re-ask) and so what it does to the box and to My Mistakes
 ├── ReviewSchedule.swift        # The practice record's Leitner ladder (1, 3, 7, 14, 30 days): a box and a due date, moved by answers, lookups, and the review card
 ├── WidgetConstants.swift       # App Group id, snapshot filename, and the shared-defaults keys
 ├── WidgetDeeplink.swift        # The links the widgets and the Live Activity attach via .widgetURL(_:); here so that AppRouterTests can route them
@@ -433,6 +436,8 @@ ConjugarTests/
 │   ├── PracticeRecordTests.swift       # The practice record and its store: the ladder through answers and lookups, due and missed order, the
 │   │                                   #   review card's offer and caption, a relaunch, the migration, a reset that stays
 │   ├── QuizPracticeTests.swift         # Every answer recorded as given by every scope, a quit keeping them, and the default quiz's due items
+│   ├── PracticeAnswerTests.swift       # What an answer does to the record: each kind of answer, a re-ask and a repair leaving the miss, which
+│   │                                   #   cells raise a key, the cell missed asked again, the quiz's clock across days, an old record decoding
 │   ├── QuizRecordSessionTests.swift    # Review and My Mistakes: items beyond the level, a verb's key conjugations together, rounds of ten then the rest,
 │   │                                   #   a mistake leaving once right and not returning in Ten More, the region, no score and no counts
 │   ├── QuizHubTests.swift              # The last quiz's results: the stored form, each scope's kind and title, a relaunch, Reset, and
