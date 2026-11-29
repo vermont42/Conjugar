@@ -42,8 +42,11 @@ nonisolated extension QuizDraw {
   /// pensamos, not another verb's nosotros. Otherwise a key conjugation asks a cell drawn from
   /// those built on it that are irregular, allowed, and show what the key shows
   /// (`PracticeItem.mayRaise(_:of:in:)`), so that a right answer moves it; and a pattern asks its
-  /// cell of a regular verb of its ending drawn from `patternBand`. A verb the record names, a key
-  /// conjugation's or a missed pattern's, must be in `recordedVerbBand`, nil for every verb.
+  /// cell of a regular verb of its ending drawn from `patternBand` (`regularVerbs(ending:in:)`). A
+  /// verb the record names, a key conjugation's or a missed pattern's, must be in
+  /// `recordedVerbBand`, nil for every verb. No cell is asked of a verb the quiz does not ask it
+  /// of (`asks(_:in:)`), so a missed command of haber, from before the rule, is reviewed in a cell
+  /// that shows its key.
   static func recordQuestions(
     for items: [PracticeItem],
     recordedVerbBand: FrequencyBand?,
@@ -69,13 +72,13 @@ nonisolated extension QuizDraw {
         guard isInBand(infinitive) else {
           continue
         }
-        if let cell = missed?.conjugationCell, asks(cell),
+        if let cell = missed?.conjugationCell, asks(cell), QuizDraw.asks(infinitive, in: cell),
            PracticeItem.exercised(by: infinitive, tense: cell.tense, personNumber: cell.personNumber) == item {
           drawn.append((item, QuizQuestion(infinitive, cell.tense, cell.personNumber)))
           continue
         }
         let showing = PracticeItem.irregularCells(of: infinitive, builtOn: key).filter { cell in
-          asks(cell) && PracticeItem.mayRaise(key, of: infinitive, in: cell)
+          asks(cell) && QuizDraw.asks(infinitive, in: cell) && PracticeItem.mayRaise(key, of: infinitive, in: cell)
         }
         guard let cell = showing.randomElement(using: &generator) else {
           continue
@@ -86,16 +89,14 @@ nonisolated extension QuizDraw {
           continue
         }
         let used = Set(drawn.map(\.question.verb))
-        if let verb = missed?.verb, !used.contains(verb), isInBand(verb),
+        if let verb = missed?.verb, !used.contains(verb), isInBand(verb), QuizDraw.asks(verb, in: cell),
            PracticeItem.exercised(by: verb, tense: cell.tense, personNumber: cell.personNumber) == item {
           drawn.append((item, QuizQuestion(verb, cell.tense, cell.personNumber)))
           continue
         }
-        let candidates = regularVerbsByEnding[ending.practiceKey] ?? verbs(in: patternBand)
-          .filter { !$0.isIrregular && RegularRoot(infinitive: $0.infinitive) == ending }
-          .map(\.infinitive)
+        let candidates = regularVerbsByEnding[ending.practiceKey] ?? regularVerbs(ending: ending, in: patternBand)
         regularVerbsByEnding[ending.practiceKey] = candidates
-        let fitting = candidates.filter { !used.contains($0) }
+        let fitting = candidates.filter { !used.contains($0) && QuizDraw.asks($0, in: cell) }
         for _ in 0..<attemptsPerPattern {
           guard let verb = fitting.randomElement(using: &generator) else {
             break
@@ -108,6 +109,15 @@ nonisolated extension QuizDraw {
       }
     }
     return drawn
+  }
+
+  /// The regular verbs of an ending that a pattern can ask, from the band. A pattern is its
+  /// ending, so a draw over every verb takes its verb from `frequentBand`, not from the rare
+  /// verbs that are most of every verb.
+  static func regularVerbs(ending: RegularRoot, in frequencyBand: FrequencyBand?) -> [String] {
+    verbs(in: frequencyBand ?? frequentBand)
+      .filter { !$0.isIrregular && RegularRoot(infinitive: $0.infinitive) == ending }
+      .map(\.infinitive)
   }
 
   /// The drawn questions with the due ones placed among them at random.

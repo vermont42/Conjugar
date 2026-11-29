@@ -22,9 +22,13 @@ import Synchronization
 ///   reaches past them, one to three questions ask a rarer compound and no other question does;
 ///   where it does not, at least one question asks a compound.
 /// - The regular questions take the -ar, -er, and -ir endings in turn.
+/// - A draw over every verb, as Advanced's, asks a fifth of its questions (`beyondFrequentShare`)
+///   of verbs beyond the 1,000 most frequent and the rest of verbs within them, so that any verb
+///   can come up but the rare ones, four in five of all verbs, are not half the quiz.
+/// - No question asks a command of a verb nobody commands (`uncommandedVerbs`).
 ///
-/// Every slot gets its role and its irregularity before any verb is drawn, so the counts are exact
-/// rather than likely.
+/// Every slot gets its role, its reach, and its irregularity before any verb is drawn, so the
+/// counts are exact rather than likely.
 nonisolated enum QuizDraw {
   /// The verbs a learner meets most and must know in every tense.
   static let coreVerbs: Set<String> = ["ser", "estar", "haber", "tener", "ir", "hacer"]
@@ -35,6 +39,15 @@ nonisolated enum QuizDraw {
   /// irregular question. Roots, not verbs, so that prever and entrever count with ver.
   static let fewIrregularRoots = 5
   static let maximumIrregularWhereFew = 1
+  /// The band within which a draw over every verb asks most of its questions.
+  static let frequentBand = FrequencyBand.top1000
+  static let beyondFrequentShare = 0.2
+
+  /// How many of `questionCount` questions a draw over every verb asks of verbs beyond
+  /// `frequentBand`: two of ten, one of five.
+  static func beyondFrequentCount(of questionCount: Int) -> Int {
+    Int((Double(questionCount) * beyondFrequentShare).rounded())
+  }
 
   /// The verbs a level's default quiz draws from, the most frequent first.
   static func verbs(for level: QuizLevel) -> [VerbMapEntry] {
@@ -94,10 +107,17 @@ nonisolated enum QuizDraw {
     case free
   }
 
+  /// Whether a slot of a draw over every verb takes a verb within `frequentBand` or beyond it.
+  private enum Reach {
+    case frequent
+    case beyond
+  }
+
   private struct Band {
     let frequencyBand: FrequencyBand?
     let verbs: [VerbMapEntry]
     let reachesRareCompounds: Bool
+    let reachesBeyondFrequent: Bool
     /// The band's infinitives by class number, then by kind (`Kind.rawValue`), each list by
     /// frequency.
     let verbsByClass: [String: [[String]]]
@@ -106,6 +126,7 @@ nonisolated enum QuizDraw {
       self.frequencyBand = frequencyBand
       self.verbs = verbs
       reachesRareCompounds = verbs.contains(where: QuizDraw.isRareCompound)
+      reachesBeyondFrequent = verbs.contains { !$0.isIn(QuizDraw.frequentBand) }
       var verbsByClass: [String: [[String]]] = [:]
       for entry in verbs {
         verbsByClass[entry.classNumber, default: Array(repeating: [], count: Kind.allCases.count)][Self.kind(of: entry).rawValue].append(entry.infinitive)
@@ -159,11 +180,37 @@ nonisolated enum QuizDraw {
 
   private static let irregularityByCell = Mutex<[ConjugationCell: [(classNumber: String, isIrregular: Bool)]]>([:])
 
-  /// One class of a band that can be asked a cell.
+  /// One class of a band that can be asked a cell, without the verbs the quiz does not ask in it.
+  /// Each kind's list is by frequency, so its first `frequentCountByKind` verbs are those within
+  /// `frequentBand`.
   private struct ClassInCell {
     let isIrregular: Bool
     let ending: RegularRoot?
     let verbsByKind: [[String]]
+    let frequentCountByKind: [Int]
+
+    init(isIrregular: Bool, ending: RegularRoot?, verbsByKind: [[String]], cell: ConjugationCell) {
+      self.isIrregular = isIrregular
+      self.ending = ending
+      let asked = cell.tense.isCommand ? verbsByKind.map { $0.filter { QuizDraw.asks($0, in: cell) } } : verbsByKind
+      self.verbsByKind = asked
+      frequentCountByKind = asked.map { verbs in
+        verbs.prefix { VerbMap.shared.entry(for: $0)?.isIn(QuizDraw.frequentBand) ?? false }.count
+      }
+    }
+
+    func verbs(of kind: Kind, reach: Reach?) -> ArraySlice<String> {
+      let verbs = verbsByKind[kind.rawValue]
+      let frequentCount = frequentCountByKind[kind.rawValue]
+      switch reach {
+      case nil:
+        return verbs[...]
+      case .frequent:
+        return verbs[..<frequentCount]
+      case .beyond:
+        return verbs[frequentCount...]
+      }
+    }
   }
 
   private struct BandCell: Hashable {
@@ -181,7 +228,7 @@ nonisolated enum QuizDraw {
       return known
     }
     let computed = classIrregularity(in: cell).compactMap { classNumber, isIrregular in
-      band.verbsByClass[classNumber].map { ClassInCell(isIrregular: isIrregular, ending: endingsByClass[classNumber], verbsByKind: $0) }
+      band.verbsByClass[classNumber].map { ClassInCell(isIrregular: isIrregular, ending: endingsByClass[classNumber], verbsByKind: $0, cell: cell) }
     }
     classesByBandCell.withLock { $0[key] = computed }
     return computed
@@ -203,6 +250,7 @@ nonisolated enum QuizDraw {
   private struct Slot {
     let cell: ConjugationCell
     var role = Role.free
+    var reach: Reach?
     var isIrregular: Bool?
     var ending: RegularRoot?
   }
@@ -212,14 +260,15 @@ nonisolated enum QuizDraw {
     let role: Role
     let isIrregular: Bool?
     let ending: RegularRoot?
+    var reach: Reach?
   }
 
-  /// Verbs held as the band's own lists, unjoined, so that no draw copies a band.
+  /// Verbs held as slices of the band's own lists, unjoined, so that no draw copies a band.
   private struct Candidates {
-    let lists: [[String]]
+    let lists: [ArraySlice<String>]
     let count: Int
 
-    init(lists: [[String]]) {
+    init(lists: [ArraySlice<String>]) {
       self.lists = lists
       count = lists.reduce(0) { $0 + $1.count }
     }
@@ -232,7 +281,7 @@ nonisolated enum QuizDraw {
       var remaining = position
       for list in lists {
         if remaining < list.count {
-          return list[remaining]
+          return list[list.startIndex + remaining]
         }
         remaining -= list.count
       }
@@ -283,10 +332,25 @@ nonisolated enum QuizDraw {
         }
       }
 
+      // The core verbs are all frequent, so the reach goes to the other slots.
+      if band.reachesBeyondFrequent {
+        var beyondNeeded = QuizDraw.beyondFrequentCount(of: cells.count)
+        for index in slots.indices.shuffled(using: &generator) where slots[index].role != .core {
+          let cell = slots[index].cell
+          let role = slots[index].role
+          if beyondNeeded > 0, hasCandidate(cell, role, isIrregular: nil, reach: .beyond) {
+            slots[index].reach = .beyond
+            beyondNeeded -= 1
+          } else if hasCandidate(cell, role, isIrregular: nil, reach: .frequent) {
+            slots[index].reach = .frequent
+          }
+        }
+      }
+
       var flexible: [Int] = []
       for index in slots.indices {
-        let admitsIrregular = hasCandidate(slots[index].cell, slots[index].role, isIrregular: true)
-        let admitsRegular = hasCandidate(slots[index].cell, slots[index].role, isIrregular: false)
+        let admitsIrregular = hasCandidate(slots[index].cell, slots[index].role, isIrregular: true, reach: slots[index].reach)
+        let admitsRegular = hasCandidate(slots[index].cell, slots[index].role, isIrregular: false, reach: slots[index].reach)
         if admitsIrregular, admitsRegular {
           flexible.append(index)
         } else {
@@ -315,7 +379,7 @@ nonisolated enum QuizDraw {
       // give them, as Beginner's presente has only sois and vais irregular for vosotros, unless
       // the half cannot be made otherwise.
       func key(_ index: Int, isIrregular: Bool) -> CandidateKey {
-        CandidateKey(cell: slots[index].cell, role: slots[index].role, isIrregular: isIrregular, ending: nil)
+        CandidateKey(cell: slots[index].cell, role: slots[index].role, isIrregular: isIrregular, ending: nil, reach: slots[index].reach)
       }
       var used: [CandidateKey: Int] = [:]
       for index in slots.indices {
@@ -353,32 +417,58 @@ nonisolated enum QuizDraw {
       for index in slots.indices where slots[index].isIrregular == false && slots[index].role == .free {
         let ending = endings[endingTurn % endings.count]
         endingTurn += 1
-        if !candidates(for: CandidateKey(cell: slots[index].cell, role: .free, isIrregular: false, ending: ending)).isEmpty {
+        if !candidates(for: CandidateKey(cell: slots[index].cell, role: .free, isIrregular: false, ending: ending, reach: slots[index].reach)).isEmpty {
           slots[index].ending = ending
         }
       }
 
       var asked: [QuizQuestion] = []
+      var askedSlots: [Slot] = []
       for slot in slots {
         if let question = question(for: slot, avoiding: asked, using: &generator) {
           asked.append(question)
+          askedSlots.append(slot)
         }
       }
+      handOnLostIrregularity(of: askedSlots, in: &asked, using: &generator)
       return asked
     }
 
-    private mutating func hasCandidate(_ cell: ConjugationCell, _ role: Role, isIrregular: Bool?) -> Bool {
-      !candidates(for: CandidateKey(cell: cell, role: role, isIrregular: isIrregular, ending: nil)).isEmpty
+    /// A cell's room is counted by role, so two roles can both count on the cell's one irregular
+    /// verb (sois, given to a core slot and a free one), and the second slot then falls back to a
+    /// regular verb. Each slot that lost its irregularity this way hands it to a regular free slot
+    /// that can take an irregular verb, so that the half holds.
+    private mutating func handOnLostIrregularity(of slots: [Slot], in asked: inout [QuizQuestion], using generator: inout some RandomNumberGenerator) {
+      func isIrregular(_ index: Int) -> Bool {
+        QuizDraw.isIrregular(asked[index].verb, in: slots[index].cell) == true
+      }
+      var lost = slots.indices.filter { slots[$0].isIrregular == true && !isIrregular($0) }.count
+      for index in slots.indices where lost > 0 && slots[index].role == .free && slots[index].isIrregular == false && !isIrregular(index) {
+        var irregularSlot = slots[index]
+        irregularSlot.isIrregular = true
+        irregularSlot.ending = nil
+        var others = asked
+        others.remove(at: index)
+        if let question = question(for: irregularSlot, avoiding: others, using: &generator),
+           QuizDraw.isIrregular(question.verb, in: irregularSlot.cell) == true {
+          asked[index] = question
+          lost -= 1
+        }
+      }
     }
 
-    /// The band's verbs of the role whose class can be asked the cell with the irregularity
-    /// wanted, by frequency within each class.
+    private mutating func hasCandidate(_ cell: ConjugationCell, _ role: Role, isIrregular: Bool?, reach: Reach? = nil) -> Bool {
+      !candidates(for: CandidateKey(cell: cell, role: role, isIrregular: isIrregular, ending: nil, reach: reach)).isEmpty
+    }
+
+    /// The band's verbs of the role and reach whose class can be asked the cell with the
+    /// irregularity wanted, by frequency within each class.
     private mutating func candidates(for key: CandidateKey) -> Candidates {
       if let known = candidatesByKey[key] {
         return known
       }
       let kinds = band.kinds(for: key.role)
-      var lists: [[String]] = []
+      var lists: [ArraySlice<String>] = []
       for candidateClass in QuizDraw.classes(of: band, in: key.cell) {
         guard
           key.isIrregular.map({ $0 == candidateClass.isIrregular }) ?? true,
@@ -386,8 +476,11 @@ nonisolated enum QuizDraw {
         else {
           continue
         }
-        for kind in kinds where !candidateClass.verbsByKind[kind.rawValue].isEmpty {
-          lists.append(candidateClass.verbsByKind[kind.rawValue])
+        for kind in kinds {
+          let verbs = candidateClass.verbs(of: kind, reach: key.reach)
+          if !verbs.isEmpty {
+            lists.append(verbs)
+          }
         }
       }
       let found = Candidates(lists: lists)
@@ -421,7 +514,8 @@ nonisolated enum QuizDraw {
 
     /// A verb for the slot, confirmed against the engine, preferring one the quiz has not asked.
     /// A slot that no verb fits as assigned, which the class judgment or a crowded cell can
-    /// rarely cause, gives up its ending, then its role, and only then its irregularity.
+    /// rarely cause, gives up its ending, then its role, then its reach, and only then its
+    /// irregularity.
     private mutating func question(for slot: Slot, avoiding asked: [QuizQuestion], using generator: inout some RandomNumberGenerator) -> QuizQuestion? {
       let askedVerbs = Set(asked.map(\.verb))
       func fits(_ verb: String, isIrregular wanted: Bool?, allowingAskedVerb: Bool) -> Bool {
@@ -437,8 +531,9 @@ nonisolated enum QuizDraw {
         return wanted.map { $0 == isIrregular } ?? true
       }
       var keys = [
-        CandidateKey(cell: slot.cell, role: slot.role, isIrregular: slot.isIrregular, ending: slot.ending),
-        CandidateKey(cell: slot.cell, role: slot.role, isIrregular: slot.isIrregular, ending: nil),
+        CandidateKey(cell: slot.cell, role: slot.role, isIrregular: slot.isIrregular, ending: slot.ending, reach: slot.reach),
+        CandidateKey(cell: slot.cell, role: slot.role, isIrregular: slot.isIrregular, ending: nil, reach: slot.reach),
+        CandidateKey(cell: slot.cell, role: .free, isIrregular: slot.isIrregular, ending: nil, reach: slot.reach),
         CandidateKey(cell: slot.cell, role: .free, isIrregular: slot.isIrregular, ending: nil),
         CandidateKey(cell: slot.cell, role: slot.role, isIrregular: nil, ending: nil),
         CandidateKey(cell: slot.cell, role: .free, isIrregular: nil, ending: nil)

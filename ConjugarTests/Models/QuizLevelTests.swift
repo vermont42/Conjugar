@@ -38,10 +38,10 @@ import Testing
       .futuroDeIndicativo, .gerundio
     ])
     #expect(Set(QuizLevel.intermediate.pool.map(\.tense)) == Set(QuizLevel.elementary.pool.map(\.tense)).union([
-      .presenteDeSubjuntivo, .imperativoNegativo, .condicional, .pluscuamperfectoDeIndicativo, .futuroPerfecto
+      .presenteDeSubjuntivo, .imperativoNegativo, .condicional, .pluscuamperfectoDeIndicativo
     ]))
     #expect(Set(QuizLevel.advanced.pool.map(\.tense)) == Set(QuizLevel.intermediate.pool.map(\.tense)).union([
-      .imperfectoDeSubjuntivo1, .imperfectoDeSubjuntivo2, .perfectoDeSubjuntivo, .pluscuamperfectoDeSubjuntivo1,
+      .futuroPerfecto, .imperfectoDeSubjuntivo1, .imperfectoDeSubjuntivo2, .perfectoDeSubjuntivo, .pluscuamperfectoDeSubjuntivo1,
       .pluscuamperfectoDeSubjuntivo2, .condicionalCompuesto, .futuroDeSubjuntivo, .futuroPerfectoDeSubjuntivo,
       .pretéritoAnterior
     ]))
@@ -67,18 +67,18 @@ import Testing
     #expect(weights[.presenteDeIndicativo] == 3)
     #expect(weights[.pretérito] == 3)
     #expect(weights[.imperfectoDeIndicativo] == 3)
-    for tense in [DisplayTense.futuroDeIndicativo, .condicional, .presenteDeSubjuntivo, .imperfectoDeSubjuntivo1,
-      .imperfectoDeSubjuntivo2, .imperativoPositivo, .imperativoNegativo] {
+    for tense in [DisplayTense.futuroDeIndicativo, .condicional, .presenteDeSubjuntivo] {
       #expect(weights[tense] == 2, "\(tense)")
     }
     let compoundTenses: [DisplayTense] = [
       .perfectoDeIndicativo, .pretéritoAnterior, .pluscuamperfectoDeIndicativo, .futuroPerfecto, .condicionalCompuesto,
       .perfectoDeSubjuntivo, .pluscuamperfectoDeSubjuntivo1, .pluscuamperfectoDeSubjuntivo2, .futuroPerfectoDeSubjuntivo
     ]
-    for tense in [DisplayTense.gerundio, .futuroDeSubjuntivo] + compoundTenses {
+    let thinned: [DisplayTense] = [.imperativoPositivo, .imperativoNegativo, .imperfectoDeSubjuntivo1, .imperfectoDeSubjuntivo2]
+    for tense in [DisplayTense.gerundio, .futuroDeSubjuntivo] + thinned + compoundTenses {
       #expect(weights[tense] == 1, "\(tense)")
     }
-    #expect(QuizLevel.advanced.pool.reduce(0) { $0 + $1.weight } == 34)
+    #expect(QuizLevel.advanced.pool.reduce(0) { $0 + $1.weight } == 30)
   }
 
   /// Whatever the region and the second person, a level's quiz asks only its own cells.
@@ -106,7 +106,7 @@ import Testing
   }
 
   /// Under a fixed seed, each tense is drawn in proportion to its weight: a compound about one
-  /// draw in 34 at Advanced, the presente three times as often. The draws are the quiz's own,
+  /// draw in 30 at Advanced, the presente three times as often. The draws are the quiz's own,
   /// made directly. Through `Quiz.start`, the same 6,000 per level took 4.1 seconds
   /// (2026-11-27); `aQuizAsksEachWeightAtItsShare` checks that a quiz draws this way.
   @Test func tensesAppearAtTheirWeight() {

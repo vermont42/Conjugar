@@ -13449,3 +13449,74 @@ vayamos is standard but now mostly literary. The note in the plan quotes it for 
 The new suite fails, with the old rules put back, in every test of the new behavior, 49 issues in
 all. The iPhone, in English, and the iPad, in Spanish, showed each new line, each "Almost!", and
 each correction where the fixtures say they should.
+
+## Commands Nobody Gives, and Verbs a Learner Meets (2026-11-28)
+
+The pedagogy review found that a third of Beginner rounds asked a command that nobody gives:
+"(tú) ¡he!" of haber, "(ustedes) ¡existan!", "(tú) ¡puede!". Two Beginner questions in five were
+commands of any kind, and Advanced drew nearly half its verbs from beyond the 1,000 most frequent,
+so a learner who had climbed the ladder met desmoralizar and pormenorizar more often than tener.
+Phase 5 of the fixes plan took the three together, because all three are about what the quiz
+asks rather than how it grades.
+
+The first job was a list, and Josh had said he would read it before any verb was marked. I read
+the 1,000 most frequent verbs and sorted the ones whose commands nobody gives into five groups:
+the auxiliaries and modals (haber, poder, deber, soler); verbs said of events and things, since
+nobody is told to happen, to last, or to cost (ocurrir, existir, durar, costar); relations between
+things (parecer, significar, pertenecer); gustar's kind, whose person is the one pleased or hurt
+rather than the one acting; and states nobody chooses (nacer, fallecer, merecer). That made 45.
+Ten more were borderline, such as necesitar, poseer, and fluir. A self-help book does say
+"fluye", so I left them askable unless Josh wanted them out. I also listed the verbs I considered
+and kept, because a list of exclusions is easier to judge beside its near misses: morir ("¡muere,
+villano!"), depender ("no dependas de nadie"), suponer ("supón que…"), faltar ("no faltes"), and
+molestar. Josh took the core 45 as drafted. saber and querer were already his ruling: sepan and
+quiéreme are commands people give.
+
+The list lives in one place, `QuizDraw.uncommandedVerbs`, and one function, `QuizDraw.asks(_:in:)`,
+answers whether a quiz asks a verb in a cell. The default draw honors it where the band's verbs
+are cached per cell, so haber simply has no verbs left in a command cell and leaves the core role
+there without a special case. The record's reviews honor it too, so a command of haber that was
+missed before the rule is reviewed in another cell built on he. So do the Speed Round, a quiz over
+chosen verbs, and through the default draw the daily challenge and the widget. No authored
+sentence or choice asked such a command, and a test now keeps it that way.
+
+The weights came next, and the decision asked that the ladder be checked against the Instituto
+Cervantes's *Plan curricular* first. An earlier phase had meant to and found the site down. Today
+it was up. A summarizing fetch could not tell A1 from A2 on the inventory's two-column pages, but
+the raw HTML tags each cell with its level, so a short script split them. The PCIC agrees with the
+ladder in most places and disagrees in three. Its A1 has no imperative at all. It puts the futuro
+simple at B1, because its A2 says the future with the presente and *ir a*. And it puts the futuro
+perfecto at B2. Josh kept commands at Beginner, now at a weight of 1, so a Beginner round is one
+command in four rather than two in five. He kept the futuro at Elementary, since it is the corpus's
+fifth commonest tense. He moved the futuro perfecto, a twentieth of a percent of verb words, up to
+Advanced. The two imperfectos de subjuntivo now weigh 1 each, so together they weigh what the
+presente de subjuntivo does. They had been 11% of Advanced against its 6%.
+
+For Advanced's verbs the decision left the share to me. I chose four in five from the 1,000 most
+frequent: two questions of every ten, and one of a challenge's five, ask a rarer verb. The draw
+already gave each slot a role and an irregularity before choosing any verb, so the counts would be
+exact rather than likely, and the reach became a third assignment beside them. Each class's verb
+lists are sorted by frequency, so "within the 1,000" is a prefix of each list, and the draw takes
+slices rather than copies. One wrinkle surfaced in the test. A round with a choice question draws
+nine slots, and two of nine is 22%, so the share is two of every round's ten, the choice's frequent
+verb included. A record's pattern, whose verb only carries an ending, now draws that verb from the
+1,000 when the band is every verb, where it used to draw from all 4,811 uniformly.
+
+The new suite draws a thousand rounds at each level through `Quiz.start`. With the draw's filter
+taken out it fails 723 times, 254 of them haber's tú command, and the challenge's sixty days fail
+too. With the old weights, the old reach, and the old patterns put back, every test of the new
+behavior fails. The thousand rounds cost about 23 seconds of the suite's run.
+
+The full suite then turned up a flaw that predates this work. One of forty seeded Beginner quizzes
+of thirty asked fourteen irregular cells, not the fifteen the draw promises. Taking the new list's
+filter out did not change it, so the list was not to blame. I instrumented the draw and found the
+slot: Spain's vosotros presente, where only sois and vais are irregular among the 100 most frequent
+verbs. The draw counts a cell's room for irregular verbs by role, so a core slot and a free slot
+both counted on ser. The core slot took it, and the free slot quietly fell back to comenzáis. The
+new weights had merely drawn a mix of cells that walked into it. Now a slot that loses its
+irregularity that way hands it to a regular free slot that can take one, and the draw consults
+the generator for that only when something was lost, so every other quiz comes out as before.
+
+On the simulators I passed the level as a launch argument, so the stored setting stayed where it
+was. Beginner opened on jugar, Advanced on mojar, and the iPad in Spanish on agriar's negative
+command, one of that round's two rare verbs.

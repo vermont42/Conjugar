@@ -100,8 +100,7 @@ nonisolated enum QuizLevel: String, CaseIterable, Sendable {
         QuizPoolEntry(.presenteDeSubjuntivo),
         QuizPoolEntry(.imperativoNegativo),
         QuizPoolEntry(.condicional),
-        QuizPoolEntry(.pluscuamperfectoDeIndicativo),
-        QuizPoolEntry(.futuroPerfecto)
+        QuizPoolEntry(.pluscuamperfectoDeIndicativo)
       ]
     case .advanced:
       return [
@@ -155,16 +154,17 @@ nonisolated struct QuizPoolEntry: Equatable, Sendable {
 
   /// A tense is weighted as a whole, whatever its number of persons, and the same at every
   /// level; the weights never follow what the learner has done. The presente and the two
-  /// common pasts are the most used. A compound tense is haber, which the presente and other
-  /// simple tenses already ask, and a participle that never changes, so a learner who knows
-  /// those gets it right; the gerundio is one form, and the futuro de subjuntivo is rare outside
-  /// legal and literary prose.
+  /// common pasts are the most used. Commands are about one verb word in a hundred, and a level
+  /// of few tenses would otherwise make them a large share of its questions, so each command
+  /// weighs 1. The two imperfectos de subjuntivo are one tense written two ways, and weigh 1
+  /// each. A compound tense is haber, which the presente and other simple tenses already ask,
+  /// and a participle that never changes, so a learner who knows those gets it right; the
+  /// gerundio is one form, and the futuro de subjuntivo is rare outside legal and literary prose.
   var weight: Int {
     switch tense {
     case .presenteDeIndicativo, .pretérito, .imperfectoDeIndicativo:
       return 3
-    case .futuroDeIndicativo, .condicional, .presenteDeSubjuntivo, .imperfectoDeSubjuntivo1, .imperfectoDeSubjuntivo2,
-      .imperativoPositivo, .imperativoNegativo:
+    case .futuroDeIndicativo, .condicional, .presenteDeSubjuntivo:
       return 2
     default:
       return 1

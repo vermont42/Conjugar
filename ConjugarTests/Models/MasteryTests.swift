@@ -80,11 +80,11 @@ struct MasteryTests {
   @Test(arguments: [
     (QuizLevel.beginner, Region.latinAmerica, 24),
     (.elementary, .latinAmerica, 87),
-    (.intermediate, .latinAmerica, 162),
+    (.intermediate, .latinAmerica, 147),
     (.advanced, .latinAmerica, 297),
     (.beginner, .spain, 27),
     (.elementary, .spain, 102),
-    (.intermediate, .spain, 195),
+    (.intermediate, .spain, 177),
     (.advanced, .spain, 357)
   ])
   func eachLevelHasItsPatterns(level: QuizLevel, region: Region, count: Int) {

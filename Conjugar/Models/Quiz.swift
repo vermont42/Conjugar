@@ -674,8 +674,12 @@ class Quiz {
     return personNumbers
   }
 
-  /// Whether the engine gives the cell, which a defective verb's missing cells it does not.
+  /// Whether the quiz asks the verb in the cell (`QuizDraw.asks(_:in:)`) and the engine gives it,
+  /// which a defective verb's missing cells it does not.
   private static func canAsk(_ verb: String, _ tense: DisplayTense, _ personNumber: DisplayPersonNumber) -> Bool {
+    guard QuizDraw.asks(verb, in: tense) else {
+      return false
+    }
     if case .success = TenseBridge.conjugate(infinitive: verb, tense: tense, personNumber: personNumber) {
       return true
     }

@@ -133,7 +133,10 @@ Conjugar/
 │   ├── AnswerFrame.swift       # The shape of an answer: the words around the blank (yo, (tú) ¡no … !, a reflexive me, or a sentence's words) and the answer a filled blank gives, with the frame's words typed in order not repeated and a final period dropped; a sentence's word-by-word tokens
 │   ├── QuizLevel.swift         # The four levels (beginner … advanced): each one's tenses (pool, QuizPoolEntry with the persons it leaves out and its weight), frequency band, name, gauge symbol, and the old difficulty each migrates from
 │   ├── QuizDraw.swift          # The default quiz's verbs: the level's frequency band (or a custom quiz's), half the questions in an irregular cell (judged per cell,
-│   │                           #   isIrregular(_:in:)), the core verbs, one to three rare prefixed compounds, regular endings in turn
+│   │                           #   isIrregular(_:in:)), the core verbs, one to three rare prefixed compounds, regular endings in turn, and over every verb
+│   │                           #   a fifth of the questions beyond the 1,000 most frequent (beyondFrequentShare)
+│   ├── QuizUnaskedCommands.swift  # The 45 verbs whose commands no quiz asks (haber, poder, existir, parecer, gustar, nacer, …) and QuizDraw.asks(_:in:),
+│   │                           #   which every draw of a question consults
 │   ├── QuizDueItems.swift      # The default quiz's due items: up to three a round from the practice record, within the level and band, mixed in at random;
 │   │                           #   recordQuestions, the draw it shares with the record sessions
 │   ├── QuizRecordSession.swift # Review and Practice My Mistakes: each one's items from the record, QuizScope.recordSession, and its rounds' questions
@@ -461,6 +464,8 @@ ConjugarTests/
 │   ├── QuizPersonalBestTests.swift     # The best ranked score at each level (first, beaten, not beaten, per level, none for Ten More, 0, or unranked, across a launch and a reset) and the achievement reports at a finish and a quit
 │   ├── QuizLevelTests.swift            # Each level's tenses and weights, only its own cells drawn, tenses at their weight under a seed;
 │   │                                   #   the setting's default and the migration from the old difficulty
+│   ├── WhatTheQuizAsksTests.swift      # A thousand rounds a level: no command nobody gives (rounds, the challenge, a review, a pattern, chosen verbs, authored content),
+│   │                                   #   commands and the two imperfectos de subjuntivo at their weights' shares, Advanced's fifth beyond the 1,000
 │   ├── QuizVerbMixTests.swift          # The default quiz's verbs under forty seeds: the band, exactly half irregular cells, at most one irregular
 │   │                                   #   imperfecto, the core verbs, rare and frequent compounds, endings, ten questions (nine typed beside a choice), scopes unaffected
 │   ├── QuizScopeTests.swift            # The scoped quiz: My Verbs and Test Me draws, defective verbs, region and vos, ranking, and every scope the app starts pinned for ranking, sheet, and Live Activity

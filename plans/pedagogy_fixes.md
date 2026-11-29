@@ -35,8 +35,8 @@ decisions a phase builds.
 | 1 | Done | 2026-11-28 | `2995bbf` | C1, C2, C10, C11 | D1 |
 | 2 | Done | 2026-11-28 | `cb60316` | L1, L2, L3, L4, C4 | D2, D3, D4, D5 |
 | 3 | Done | 2026-11-28 | `87901d4` | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
-| 4 | Awaiting Josh | 2026-11-28 | | L10, L11, L12, L13, and from G5 row 13 | D8, D9, D10 |
-| 5 | Not started | | | L7, L8, L19 | D11, D12, D13 |
+| 4 | Done | 2026-11-28 | `b7de87d` | L10, L11, L12, L13, and from G5 row 13 | D8, D9, D10 |
+| 5 | Awaiting Josh | 2026-11-28 | | L7, L8, L19 | D11, D12, D13 |
 | 6 | Not started | | | L14, L15, and from S4 what a level asks | D14, D15 |
 | 7 | Not started | | | L9, L18, L21, C6 | D16, D17 |
 | 8 | Not started | | | L16, and from T2 the challenge's pins | D18 |
@@ -370,6 +370,9 @@ it is Josh's to rule on.
 drawn (`QuizDraw.questions`, `recordQuestions`, the Speed Round's draw, and so the challenge and
 the widget), and haber out of the core role in a command cell. See [D11](#d11).
 
+**Fixed on `master` (2026-11-28, Phase 5)**, as suggested: `QuizDraw.uncommandedVerbs`, 45 verbs
+Josh reviewed, and `QuizDraw.asks(_:in:)`, which every draw consults.
+
 <a id="l8"></a>
 ### L8. The weights do not follow use within a level (Run, Medium)
 
@@ -389,6 +392,11 @@ written two ways, and each takes a tense's weight. Phase 4 also records that the
 del Instituto Cervantes* was never checked, because its site was down that day ([G4](#g4)).
 
 **Fix.** See [D12](#d12).
+
+**Fixed on `master` (2026-11-28, Phase 5)**, as D12 says, after the *Plan curricular* comparison,
+which also moved the futuro perfecto from Intermediate to Advanced. Commands are now 25% of
+Beginner, 7% of Elementary, 10% of Intermediate, and 7% of Advanced; the two imperfectos de
+subjuntivo together weigh what the presente de subjuntivo does.
 
 <a id="l9"></a>
 ### L9. Verb Essentials and Verb Models never ask where the -ir stem changers are irregular (Run, Medium)
@@ -647,6 +655,11 @@ from what is used. The ladder gave Advanced "the whole corpus, by choice", and t
 uniform draw over it was not weighed.
 
 **Fix.** See [D13](#d13).
+
+**Fixed on `master` (2026-11-28, Phase 5).** A draw over every verb gives a fifth of its slots
+(two of ten, one of five) a verb beyond the 1,000 most frequent and the rest a verb within them,
+as a reach assigned with the slots' roles. A record's pattern over every verb draws its verb from
+the 1,000.
 
 <a id="l20"></a>
 ### L20. Two lines promise a review the learner will not get (Reviewer, Low)
@@ -1169,7 +1182,8 @@ principio." The rest is Phase 11's.
 - **The *Plan curricular* was never checked.** Phase 4's note says the ladder was checked only
   against `docs/tense_frequency.md`, because cvc.cervantes.es was down that day, and that "a
   later session could still compare it". None did. It bears on [L8](#l8): whether a command
-  belongs at A1 at all.
+  belongs at A1 at all. **Done in Phase 5 (2026-11-28)**; the comparison and Josh's three
+  rulings are under [D12](#d12). Phase 11 has nothing left to do for this bullet.
 - **The Game Center alert greets the first visit to the Quiz tab** (`maybePromptGameCenter`,
   `QuizView.swift:1507-1521`), which Phase 12's note left for Josh. It can appear over a first
   quiz started by a link.
@@ -1925,6 +1939,18 @@ the list from the 1,000 most frequent verbs and brings it to Josh before marking
 
 **Answered (Josh, 2026-11-27): (a). No command of haber, and none of the verbs on a list the session drafts and Josh reviews before any is marked. saber and querer stay.**
 
+**The list (Josh, 2026-11-28): the core 45, drafted from the 1,000 most frequent verbs.**
+Auxiliaries and modals: haber, poder, deber, soler. Events and things: ocurrir, suceder, existir,
+resultar, surgir, transcurrir, funcionar, durar, costar, valer, caber, bastar, sobrar, abundar,
+predominar, estallar, brotar. Relations between things: parecer, significar, consistir, constar,
+corresponder, pertenecer, equivaler, radicar, incidir, conllevar, oscilar, carecer, constituir.
+gustar's kind: gustar, encantar, interesar, importar, doler, apetecer, fascinar. States nobody
+chooses: nacer, fallecer, desconocer, merecer. Ten borderline verbs stay askable: necesitar,
+poseer, afectar, ocasionar, originar, suscitar, coincidir, culminar, emerger, fluir. Considered
+and kept: morir, depender, suponer, faltar, molestar, preocupar, sorprender, aparecer, desaparecer,
+crecer, sufrir, padecer, tardar, pesar, quedar, implicar, causar, provocar. Verbs beyond the 1,000
+were not screened.
+
 <a id="d12"></a>
 **D12. The weights.** ([L8](#l8))
 
@@ -1940,6 +1966,24 @@ answer to borrow.
 
 **Answered (Josh, 2026-11-27): (a), and yes. Commands weigh 1 at every level and the two imperfectos de subjuntivo 1 each, after a session has compared the ladder with the *Plan curricular* and brought Josh any disagreement.**
 
+**The comparison (2026-11-28).** Phase 5 read section 9 (El verbo) of the PCIC's three grammar
+inventories at cvc.cervantes.es (`02_gramatica_inventario_a1-a2.htm`, `_b1-b2`, `_c1-c2`), with
+each table cell split by level. A1: the presente only (regular verbs; ser, estar, haber, ir). A2:
+the presente's common stem changes, saber, and dar; the imperfecto, indefinido, and perfecto; the
+gerundio; and the affirmative imperative of tú, vosotros, usted, and ustedes (di, haz, pon, sal).
+B1: the futuro simple, condicional, pluscuamperfecto, presente de subjuntivo, and the negative
+imperative. B2: the futuro perfecto, condicional compuesto, and the subjunctive's imperfecto (-ra
+and -se), perfecto, and pluscuamperfecto. C2: the pretérito anterior and the futuro de subjuntivo,
+both marked disused in Hispanoamérica. No level names a nosotros command. Three disagreements went
+to Josh, who answered on 2026-11-28:
+
+- **Commands at Beginner** (PCIC A2): **kept at Beginner**, at the new weight of 1.
+- **The futuro at Elementary** (PCIC B1; the corpus's fifth tense at 8.6%): **kept at Elementary**.
+- **The futuro perfecto at Intermediate** (PCIC B2; 0.05% of verb words): **moved to Advanced**.
+
+Elementary leaves out the vosotros command, which the PCIC's A2 has; it was mentioned to Josh and
+not changed.
+
 <a id="d13"></a>
 **D13. Which verbs does Advanced draw?** ([L19](#l19))
 
@@ -1952,6 +1996,12 @@ answer to borrow.
 half of it.
 
 **Answered (Josh, 2026-11-27): (a). Every verb, weighted toward use. The session proposes the share that comes from the 1,000 most frequent and tells Josh what it chose.**
+
+**Chosen (Phase 5, 2026-11-28): four in five.** Two questions of every ten, and one of a
+challenge's five, ask a verb beyond the 1,000 most frequent; the rest ask one within them. The
+uniform draw gave 47%. Two in ten keeps a rare verb in nearly every round, which is what makes
+Advanced every verb, while the forms a learner meets most stay most of the quiz. Josh may move
+`QuizDraw.beyondFrequentShare`.
 
 <a id="d14"></a>
 **D14. What does a round do when its scope has fewer than ten distinct questions?** ([L14](#l14))
@@ -2648,6 +2698,78 @@ over many seeds; and Advanced's share of verbs beyond the 1,000 most frequent is
 **Tell Josh to try:** five Beginner rounds and five Advanced rounds, reading what is asked.
 
 **How it differed:**
+
+- **Josh answered in the session, 2026-11-28,** on one screen of four questions: the core 45
+  verbs, commands kept at Beginner, the futuro kept at Elementary, and the futuro perfecto moved to
+  Advanced. The list and the comparison are under [D11](#d11) and [D12](#d12). cvc.cervantes.es
+  was up. A web-fetch summary could not split A1 from A2, so the session fetched the three pages
+  with `curl` and split section 9's cells by their `headers="p9…a1"` attributes.
+- **The ladder changed, which the phase did not foresee.** `.futuroPerfecto` left Intermediate's
+  pool. Its fifteen sentences now ask at Advanced only; no choice asks it. No string named its
+  level, so no catalog changed. Weights now total 4, 14, 20, and 30.
+- **The list is `QuizDraw.uncommandedVerbs`** in a new `Models/QuizUnaskedCommands.swift`, with
+  `QuizDraw.asks(_:in:)` taking a cell or a tense. The default draw filters each class's verbs
+  when it caches a band's classes for a command cell (`ClassInCell`), so haber falls out of the
+  core role there with no rule of its own, and Name the Form, the challenge, and the widget
+  inherit it. `Quiz.canAsk` (chosen verbs, Test Me, a model, a custom quiz), `recordQuestions`
+  (the missed cell, the cells shown, a pattern's verbs), `QuizDraw.canAsk(_:asks:)`, and the
+  Speed Round's cells and pattern verbs call it too. A Review or My Mistakes refuses an excluded
+  cell as well, not only the default quiz's due items: a missed "(tú) ¡he!" from before the rule
+  is reviewed in another cell that shows he. The widget's fallback question asks no command, so it
+  needed nothing.
+- **The reach.** `QuizDraw.beyondFrequentShare` is 0.2 and `beyondFrequentCount(of:)` rounds it,
+  so ten questions give 2, nine give 2, and five give 1. After the roles, a draw whose band reaches
+  past `frequentBand` (only every verb) shuffles the non-core slots and marks `beyondNeeded` of
+  them `.beyond` and the rest `.frequent`, where candidates exist. Since each class's kind lists
+  are by frequency, `.frequent` is a prefix, held as an `ArraySlice` (`Candidates` now holds
+  slices). A slot gives up its reach after its role and before its irregularity. Other bands draw
+  exactly as before, since the shuffle runs only over every verb. A round with a choice draws nine,
+  two of them beyond, so the share is two of the round's ten.
+- **Beyond the phase: a pattern's verb over every verb comes from the 1,000**
+  (`QuizDraw.regularVerbs(ending:in:)`, used by `recordQuestions` and the Speed Round). An Advanced
+  learner's due pattern otherwise asked a rare verb four times in five. **Left alone:** Verb
+  Essentials at Advanced still draws uniformly over every irregular verb
+  (`VerbEssentials.pool(band:)`), since it is its own exercise and Phase 7 changes what it asks.
+  Josh may want it weighted the same way.
+- **Tests.** The new suite, `WhatTheQuizAsksTests` (12 tests, three of them parameterized),
+  draws 1,000 rounds a level through `Quiz.start` in the Latin America region and pins every item
+  of **Done when**: no excluded cell in any round or in 60 days of challenges at every level and
+  region; at least two core questions in every Beginner round; commands at 25%, 7.1%, 10%, and
+  6.7% within two points; the imperfectos de subjuntivo and the presente de subjuntivo each at 6.7%
+  within 1.5 points; Advanced at 20% beyond the 1,000 within two points, with 99% of rounds at
+  exactly two. It also covers a review of haber, a pattern's tú command over the 1,000 and over
+  every verb (review and Speed Round), a quiz over haber alone, and the authored sentences and
+  choices. `QuizLevelTests` follows the new ladder and weights. Against the old code, put back in
+  pieces: with every verb asked, the old weights, no reach, the old pattern band, and the futuro
+  perfecto at Intermediate, every test of new behavior failed (674 issues), but the two draw tests
+  passed, because they judge through `asks`, which that revert had disabled. With `asks` restored
+  and only the draw's filter removed, the rounds test failed 723 times (haber's affirmative command
+  254 times, deber's 98, poder's 50) and the challenge test failed. The core-verb, Intermediate-band,
+  and authored-content tests pass on both, as guards. The thousand rounds a level cost about 23
+  seconds.
+- **A flaw the new weights exposed, fixed in the draw.** `QuizVerbMixTests.halfTheQuestionsAskAnIrregularCell`
+  failed at Beginner with seed 16: 14 irregular questions of 30, not 15. With the list's filter
+  off it still failed, so the list was not the cause. A cell's irregular room is counted by role,
+  so a core slot and a free slot both counted on Spain's vosotros sois. The core slot took ser,
+  and the free slot fell back to comenzar's regular comenzáis. The new weights simply drew a
+  mix of cells that met it. `Draw.handOnLostIrregularity` now passes each irregularity lost that
+  way to a regular free slot that can take one. It draws only when a slot was lost, so other draws
+  do not change. That test is its failing test.
+- **Tests changed for the new weights and ladder.** `MasteryTests.eachLevelHasItsPatterns`:
+  Intermediate has 147 patterns in Latin America and 177 in Spain (was 162 and 195), and
+  `docs/feature_architecture.md` § Mastery says so. `QuizGradingTests.tuCommandsAreAskedAsOftenAsTheOthers`
+  draws 120 quizzes, not 60, since commands are now a tenth of Intermediate.
+  `aScopedQuizAsksANegativeTuCommand` tries up to five rounds, since one round need no longer ask
+  a negative command. `QuizLevelTests` follows the ladder and the total of 30.
+- **The run.** 1,581 Swift Testing tests in 100 suites and 11 XCTest tests passed, in about 124
+  seconds, in English. SwiftLint reports 0 violations in 365 files.
+- **In the simulator.** On "Conjugar iPhone 17", in English, launched with `-quizLevel beginner`
+  and then `-quizLevel advanced` so that the stored level was left alone, `conjugar://quiz/start`
+  opened a Beginner round (jugar, ellas) and an Advanced round (mojar, yo, ranked 789). On "Conjugar
+  iPad Pro 11", in Spanish at Advanced, the round opened on agriar's negative tú command, one of its
+  two rare verbs. Each quiz was quit, and the iPad was shut down. The shares themselves are the
+  tests' to judge, since a few rounds by eye show little. As Phase 1 noted, the field did not take
+  focus after the link.
 
 ## Phase 6: Distinct Questions and the Ranked Round
 

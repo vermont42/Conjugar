@@ -926,17 +926,28 @@ reads as a whole, and each adds to the one before:
 |---|---|---|---|
 | Beginner | Inicial | A1 | presente; imperativo positivo of tú or vos, usted, and ustedes |
 | Elementary | Elemental | A2 | pretérito; imperfecto; perfecto de indicativo; futuro; gerundio |
-| Intermediate | Intermedio | B1 | presente de subjuntivo; imperativo negativo; imperativo positivo of nosotros and vosotros; condicional; pluscuamperfecto de indicativo; futuro perfecto |
-| Advanced | Avanzado | B2 and above | both imperfectos de subjuntivo; perfecto de subjuntivo; both pluscuamperfectos de subjuntivo; condicional compuesto; futuro de subjuntivo; futuro perfecto de subjuntivo; pretérito anterior |
+| Intermediate | Intermedio | B1 | presente de subjuntivo; imperativo negativo; imperativo positivo of nosotros and vosotros; condicional; pluscuamperfecto de indicativo |
+| Advanced | Avanzado | B2 and above | futuro perfecto; both imperfectos de subjuntivo; perfecto de subjuntivo; both pluscuamperfectos de subjuntivo; condicional compuesto; futuro de subjuntivo; futuro perfecto de subjuntivo; pretérito anterior |
+
+The ladder follows the *Plan curricular del Instituto Cervantes*'s inventories (section 9, El verbo)
+but in two places. The PCIC's A1 has no imperative (the affirmative comes at A2, the negative at B1),
+and Beginner asks the affirmative command, at a weight of 1, since a learner is given commands and
+gives them from the start. The PCIC's futuro simple is B1, since its A2 says the future with the
+presente and *ir a*, and Elementary asks it, as the corpus's fifth commonest tense. The PCIC puts the
+futuro perfecto and the condicional compuesto at B2, and its C2 holds the futuro de subjuntivo and the
+pretérito anterior, both marked disused in Hispanoamérica.
 
 A `QuizPoolEntry` is a tense, the persons it leaves out (a beginner's commands leave out nosotros and
 vosotros), and a weight, the same at every level and never changed by what the learner has done:
 3 for the presente, pretérito, and imperfecto, the most used (`docs/tense_frequency.md` puts the
-imperfecto above the pretérito); 2 for the other simple tenses and the two imperatives; 1 for the
+imperfecto above the pretérito); 2 for the futuro, the condicional, and the presente de subjuntivo;
+1 for each command, which is about one verb word in a hundred and would otherwise be two Beginner
+questions in five; 1 for each imperfecto de subjuntivo, one tense written two ways; and 1 for the
 gerundio, every compound tense (haber, which the simple tenses already ask, and a participle that
-never changes), and the futuro de subjuntivo, which is rare outside legal and literary prose. A
-weight belongs to a tense as a whole, whatever its number of persons. No tense is asked only of
-certain verbs. A stored Easy, Moderate, or Difficult (key `difficulty`) became Elementary,
+never changes), and the futuro de subjuntivo, which is rare outside legal and literary prose. So a
+Beginner round is one command in four, and the levels weigh 4, 14, 20, and 30 in all. A weight
+belongs to a tense as a whole, whatever its number of persons. No tense is asked only of certain
+verbs, but some commands are asked of no verb (**Commands nobody gives**, below). A stored Easy, Moderate, or Difficult (key `difficulty`) became Elementary,
 Intermediate, or Advanced the first time the app ran without a level. The Info tab's filter keeps
 its own three ratings, `InfoDifficulty`, which has nothing to do with the levels; since 2026-11-27 it
 labels them Essential, Common, and All (Esenciales, Comunes, Todos), not E, E & M, and E, M, & D.
@@ -986,7 +997,13 @@ in every process); without one, a shuffling quiz uses the system's, and an unshu
 **Which verbs.** The default quiz draws its verbs from the level's frequency band
 (`QuizLevel.band`): the 100 most frequent verbs at Beginner, 300 at Elementary, 1,000 at
 Intermediate, and every verb at Advanced. No verb with an estimated count (`hitsAreProvisional`)
-sits in the top 1,000. Within the band the draw is uniform, and it is balanced:
+sits in the top 1,000. Within a band of 100, 300, or 1,000 the draw is uniform. Over every verb it
+is weighted toward use: a fifth of the questions (`QuizDraw.beyondFrequentShare`, two of ten, one
+of a challenge's five) ask a verb beyond the 1,000 most frequent and the rest a verb within them.
+A uniform draw would ask nearly half of Advanced's questions of verbs beyond the 1,000
+(desmoralizar, detraer, pormenorizar). A record's pattern, whose verb only
+carries its ending, draws that verb from the 1,000 when the band is every verb
+(`QuizDraw.regularVerbs(ending:in:)`). The draw is balanced:
 
 - **Half the questions**, rounded down, ask a cell in which the verb is irregular. Irregularity is
   judged per cell, not per verb (`QuizDraw.isIrregular(_:in:)`): a cell is irregular when the
@@ -997,7 +1014,8 @@ sits in the top 1,000. Within the band the draw is uniform, and it is balanced:
   other tenses make up the half, so a quiz does not repeat era, iba, and veía. A cell gets no more
   questions of one kind than it has verbs to give them: Beginner's presente has only sois and vais
   irregular for vosotros.
-- **At least two questions** ask a core verb: ser, estar, haber, tener, ir, or hacer.
+- **At least two questions** ask a core verb: ser, estar, haber, tener, ir, or hacer. haber is not
+  core in a command cell, since its commands are not asked.
 - **Prefixed compounds** (`VerbRelations.shared.baseByVerb`): a compound among the 300 most frequent
   verbs (mantener, conseguir) draws as freely as a base verb. Where the band reaches past them
   (Intermediate and Advanced), exactly one to three questions ask a rarer compound and no other
@@ -1005,8 +1023,25 @@ sits in the top 1,000. Within the band the draw is uniform, and it is balanced:
 - **The regular questions** take the -ar, -er, and -ir endings in turn, so -er and -ir verbs are not
   drowned by a band's many -ar verbs.
 
-The draw gives every slot its role (core, compound, free) and its irregularity before choosing any
-verb, so the counts are exact, not likely, at thirty questions or ten. To keep it cheap, it judges
+**Commands nobody gives.** No quiz asks a command of a verb on `QuizDraw.uncommandedVerbs`
+(`Models/QuizUnaskedCommands.swift`), 45 verbs drawn from the 1,000 most frequent: the auxiliaries
+and modals (haber, poder, deber, soler); verbs said of events and things (ocurrir, existir,
+resultar, costar, durar); relations between things (parecer, significar, pertenecer, consistir);
+gustar's kind (gustar, encantar, interesar, importar, doler); and states nobody chooses (nacer,
+fallecer, merecer). saber and querer are not on it, since "sepan que…" and "quiéreme" are
+commands people give. `QuizDraw.asks(_:in:)` answers for every draw: the default quiz's, Name the
+Form's, a challenge's and so the widget's question (each cell's classes leave the verbs out), a
+quiz over chosen verbs (`Quiz.canAsk`), a record's due items, Review, and My Mistakes
+(`recordQuestions`, which reviews a missed command of haber in another cell built on its key),
+and the Speed Round. The verb page and the tutor still show every form, since the forms exist.
+
+The draw gives every slot its role (core, compound, free), its reach over every verb (within the
+1,000 or beyond), and its irregularity before choosing any verb, so the counts are exact, not
+likely, at thirty questions or ten. A slot that no verb fits gives up its ending, its role, and its
+reach, in that order, before its irregularity. A cell's room is counted by role, so a core slot and
+a free one can both count on Beginner's two irregular vosotros forms, sois and vais; a slot that loses its
+irregularity that way hands it to a regular free slot that can take one
+(`handOnLostIrregularity`), so the half holds. To keep it cheap, it judges
 each cell once per model class rather than per verb: a model's features are end-anchored, so a
 class's verbs are irregular in the same cells, with rare exceptions (prever and entrever) that the
 draw catches by judging the verb it chose with the engine. The judgments are cached for the
@@ -1847,8 +1882,8 @@ each counting what the Mastery page counts, an item in the third box or above:
 | Fifty Irregulars / Cincuenta irregulares | `conjugar.achievement.verbs.core50` | 100 | All 50 |
 
 A pattern achievement counts its level's patterns in the learner's tú or vos and region, whatever
-level is chosen (`Mastery(level:…)`), so a Latin American learner needs 24, 87, 162, and 297, and a
-learner in Spain, with vosotros, 27, 102, 195, and 357. A verb counts once every key conjugation
+level is chosen (`Mastery(level:…)`), so a Latin American learner needs 24, 87, 147, and 297, and a
+learner in Spain, with vosotros, 27, 102, 177, and 357. A verb counts once every key conjugation
 that **Advanced** asks of it is mastered, the keys its row shows on the Mastery page at Advanced, so
 that choosing Beginner earns no verb. The verb steps are the most frequent verbs, not any ten of the
 fifty. `AchievementTests` pins each ID literally, since App Store Connect never lets one change.

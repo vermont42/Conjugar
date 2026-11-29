@@ -85,12 +85,11 @@ nonisolated extension QuizDraw {
         guard let cell = item.cell, let ending = item.ending, allows(cell) else {
           return nil
         }
-        let candidates = regularVerbsByEnding[ending.practiceKey] ?? verbs(in: frequencyBand)
-          .filter { !$0.isIrregular && RegularRoot(infinitive: $0.infinitive) == ending }
-          .map(\.infinitive)
+        let candidates = regularVerbsByEnding[ending.practiceKey] ?? regularVerbs(ending: ending, in: frequencyBand)
         regularVerbsByEnding[ending.practiceKey] = candidates
+        let asked = cell.tense.isCommand ? candidates.filter { QuizDraw.asks($0, in: cell) } : candidates
         for _ in 0..<attemptsPerSpeedRoundPattern {
-          guard let verb = candidates.randomElement(using: &generator) else {
+          guard let verb = asked.randomElement(using: &generator) else {
             return nil
           }
           if isIrregular(verb, in: cell) == false {
@@ -129,7 +128,7 @@ nonisolated extension QuizDraw {
     guard VerbMap.shared.entry(for: infinitive) != nil else {
       return []
     }
-    let built = Array(PracticeItem.irregularCells(of: infinitive, builtOn: key)).filter(allows)
+    let built = Array(PracticeItem.irregularCells(of: infinitive, builtOn: key)).filter { allows($0) && QuizDraw.asks(infinitive, in: $0) }
     guard let first = built.first else {
       return []
     }

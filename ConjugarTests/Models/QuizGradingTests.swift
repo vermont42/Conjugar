@@ -226,7 +226,8 @@ import Testing
       let expectedPersons: Set<DisplayPersonNumber> = region == .spain
         ? [.secondSingularTú, .thirdSingular, .firstPlural, .secondPlural, .thirdPlural]
         : [.secondSingularTú, .thirdSingular, .firstPlural, .thirdPlural]
-      let counts = commandPersons(level: .intermediate, region: region, quizzes: 60)
+      // Commands are a tenth of Intermediate's questions, so 120 quizzes ask about 120 of them.
+      let counts = commandPersons(level: .intermediate, region: region, quizzes: 120)
       for tense in [DisplayTense.imperativoPositivo, .imperativoNegativo] {
         let byPerson = counts[tense] ?? [:]
         #expect(Set(byPerson.keys) == expectedPersons, "\(tense.rawValue) in \(region.rawValue): \(byPerson)")
@@ -246,8 +247,13 @@ import Testing
   @Test func aScopedQuizAsksANegativeTuCommand() {
     let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: QuizLevel.intermediate.rawValue]))
     let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
-    quiz.start(scope: .myVerbs(["hablar", "comer", "vivir", "tener", "poner", "decir", "hacer", "salir", "venir", "ir"]))
-    #expect(quiz.questions.contains { $0.tense == .imperativoNegativo && $0.personNumber == .secondSingularTú })
-    quiz.quit()
+    // A command weighs 1 of Intermediate's 20, so a round need not ask one; five rounds do.
+    var asksOne = false
+    for _ in 0..<5 where !asksOne {
+      quiz.start(scope: .myVerbs(["hablar", "comer", "vivir", "tener", "poner", "decir", "hacer", "salir", "venir", "ir"]))
+      asksOne = quiz.questions.contains { $0.tense == .imperativoNegativo && $0.personNumber == .secondSingularTú }
+      quiz.quit()
+    }
+    #expect(asksOne)
   }
 }
