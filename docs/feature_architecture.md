@@ -485,7 +485,7 @@ conjugar://<route>[/<target>][?<item>=<value>&…]
 | `quiz` | `tab` | None | The Quiz tab alone, starting nothing: the quiz under way, or the results of one just finished. The Live Activity's link, since the activity lingers on the Lock Screen after its round |
 | `quiz` | `set` | A custom quiz's stored form (`tenses`, and `verbs` or `infinitives`); `level`, while a part is left to it; `source`, `sharedLink` or `qrCode` | A practice set in a sheet over whatever tab is open, with Start (see [Practice sets](#practice-sets)). A link that names nothing this version knows shows "Practice Set Not Found" |
 | `quiz` | `daily` | `source`; the reminder sends `reminder` | The Quiz tab, starting a daily session unless a quiz is under way. Results on screen give way to it (see [Daily Session and Streak](#daily-session-and-streak)) |
-| `quiz` | `challenge` | `date` (`yyyy-MM-dd`), `level`, `region` (`spain` or `latinAmerica`), `version` (`DailyChallenge.contentVersion`), `source`; shared text sends `challengeLink`, the quiz widget `challengeWidget` with no key and no version | The Quiz tab, starting that day's challenge unless a quiz is under way. A part left out or not understood is the learner's own: today, their level, their region. A challenge already taken opens the hub with a note giving its result; a day after today starts nothing, with a note; a link from another version notes that the questions may differ before it starts (see [Daily Challenge](#daily-challenge)) |
+| `quiz` | `challenge` | `date` (`yyyy-MM-dd`), `level`, `region` (`spain` or `latinAmerica`), `version` (`DailyChallenge.contentVersion`), `source`; shared text sends `challengeLink`, the quiz widget `challengeWidget` with no key and no version | The Quiz tab, starting that day's challenge unless a quiz is under way. A part left out or not understood is the learner's own: today, their level, their region. A challenge already taken opens the hub with a note giving its result; a day that has begun nowhere starts nothing, with a note; a link from another version notes that the questions may differ before it starts (see [Daily Challenge](#daily-challenge)) |
 | `game` | None, `boss`, or `end` | None | The game, full screen over any tab (see `docs/game.md`) |
 | `list` | A collection's key (`top100`, `goVerbs`, `model-31`, `model-4B`; see [Collections](#collections)) | `source`; a shared collection sends `sharedLink` | The Models tab, with the collection's page pushed, or for a model the model's page. An unknown key, or an alias class's (`model-31-1`), is ignored |
 
@@ -1241,8 +1241,8 @@ the clock. So every quiz the sheet starts ends with `quitQuiz` or `completeQuiz`
 **What the tab does with a quiz link.** `QuizLinkAction.action(for:isQuizInProgress:isShowingResults:isChallengeTaken:now:)`
 decides it for `quiz/start`, `quiz/daily`, and `quiz/challenge` alike: a quiz under way is returned
 to and the request dropped; a challenge already taken shows the hub with a note giving that
-challenge's result (`showChallengeResult`); a challenge of a day after the learner's today starts
-nothing and says so (`challengeNotYet`); otherwise the quiz starts, popping the results first when
+challenge's result (`showChallengeResult`); a challenge of a day that has begun nowhere on Earth
+starts nothing and says so (`challengeNotYet`); otherwise the quiz starts, popping the results first when
 they are up, since they are pushed with `navigationDestination(isPresented:)`, apart from the tab's
 path, and would stay over the new quiz. A challenge whose link came from another content version
 starts only after a note says so (`notesAnotherVersion`). `QuizView` shows the three notes as one
@@ -2005,7 +2005,7 @@ app left during the challenge, leaves it taken with the rest missed, and that re
 hub and can be shared; a challenge quit before any answer is not taken. `Quiz.start(scope:)`
 refuses a challenge already taken. The store keeps one result a key, the earliest day first, up to
 `DailyChallengeResult.keptCount` (400), dropping the earliest days beyond it; since no link opens a
-day after today, today's result is never the one dropped, however many links are opened. They are
+day that has begun nowhere, today's result is never the one dropped, however many links are opened. They are
 JSON under `dailyChallengeResults` in the App Group. **Reset Practice keeps them**, since forgetting
 one would reopen its challenge. The last result's kind is `challenge`.
 
@@ -2036,10 +2036,12 @@ desafío en Conjugar:", and "Descarga Conjugar en el App Store:".
 **The link.** `AppRouter` sets `pendingChallenge`, a `DailyChallengeRequest`, which `QuizView`
 resolves against today and the settings, then starts unless a quiz is under way; results on screen
 give way to it. A link to a challenge already taken opens the hub with a note giving its result and
-Share Result, since the hub's row shows only today's at the learner's level. A link dated after the
-learner's today starts nothing, with a note naming the day, so that no one sees a day's questions
-before it; a friend in a time zone ahead shares a day that has not begun here, and the note asks
-for the link again on that day. A link whose `version` differs from this build's opens a note that
+Share Result, since the hub's row shows only today's at the learner's level. A link opens once its
+day has begun anywhere (`Key.hasNotBegunAnywhere(now:)`, the date at UTC+14,
+`DailyChallenge.earliestTimeZone`), so that a friend in Tokyo can share the morning's challenge with
+a learner in California for whom it is still the day before. A day that has begun nowhere starts
+nothing, with a note naming the day, so that no one sees a day's questions before it begins
+somewhere. A link whose `version` differs from this build's opens a note that
 the questions may differ, with Take the Challenge and Not Now; a link with no version, as the quiz
 widget's, is this build's.
 

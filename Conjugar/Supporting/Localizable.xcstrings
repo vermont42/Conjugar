@@ -1498,13 +1498,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This challenge is for %@, which has not begun here yet. Open the link again on that day."
+            "value" : "This challenge is for %@, which has not begun anywhere yet. Open the link again on that day."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este desafío es del %@, que aún no ha empezado aquí. Abre el enlace de nuevo ese día."
+            "value" : "Este desafío es del %@, que aún no ha empezado en ningún lugar. Abre el enlace de nuevo ese día."
           }
         }
       }

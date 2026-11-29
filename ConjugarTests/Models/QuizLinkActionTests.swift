@@ -71,20 +71,27 @@ import Testing
     }
   }
 
-  /// A link dated after the learner's today would show a day's questions before the day, so it
-  /// starts nothing and says so. Today's and an earlier day's start.
-  @Test func aLinkDatedTomorrowStartsNothing() {
-    let tomorrow = DailyChallenge.Key(day: "2026-11-29", level: .beginner, region: .spain)
-    let late = DailyChallenge.calendar.date(byAdding: .hour, value: 11, to: Self.now) ?? Self.now
-    for now in [Self.now, late] {
-      let action = QuizLinkAction.action(for: .challenge(tomorrow, source: .challengeLink), isQuizInProgress: false, isShowingResults: false, isChallengeTaken: false, now: now)
-      #expect(action == .challengeNotYet(tomorrow))
+  /// A link to a day that has begun nowhere would show its questions before the day, so it starts
+  /// nothing and says so. A day that has begun anywhere opens, wherever the learner is: at 09:59
+  /// UTC it is 23:59 on the 28th at UTC+14, where days begin first, and at 10:00 it is the 29th.
+  @Test func aLinkToADayBegunNowhereStartsNothing() throws {
+    let beforeTheLineIslands = try #require(ISO8601DateFormatter().date(from: "2026-11-28T09:59:00Z"))
+    let atTheLineIslands = try #require(ISO8601DateFormatter().date(from: "2026-11-28T10:00:00Z"))
+    func key(_ day: String) -> DailyChallenge.Key {
+      DailyChallenge.Key(day: day, level: .beginner, region: .spain)
     }
-    for day in ["2026-11-28", "2026-11-01"] {
-      let key = DailyChallenge.Key(day: day, level: .beginner, region: .spain)
-      let action = QuizLinkAction.action(for: .challenge(key, source: .challengeLink), isQuizInProgress: false, isShowingResults: false, isChallengeTaken: false, now: Self.now)
-      #expect(action == .start(.challenge(key, source: .challengeLink), popsResults: false))
+    func action(_ day: String, now: Date) -> QuizLinkAction {
+      QuizLinkAction.action(for: .challenge(key(day), source: .challengeLink), isQuizInProgress: false, isShowingResults: false, isChallengeTaken: false, now: now)
     }
+    func starts(_ day: String) -> QuizLinkAction {
+      .start(.challenge(key(day), source: .challengeLink), popsResults: false)
+    }
+
+    #expect(action("2026-11-29", now: beforeTheLineIslands) == .challengeNotYet(key("2026-11-29")))
+    #expect(action("2026-11-28", now: beforeTheLineIslands) == starts("2026-11-28"))
+    #expect(action("2026-11-29", now: atTheLineIslands) == starts("2026-11-29"))
+    #expect(action("2026-11-30", now: atTheLineIslands) == .challengeNotYet(key("2026-11-30")))
+    #expect(action("2026-11-01", now: atTheLineIslands) == starts("2026-11-01"))
   }
 
   /// A link from another version says so before its challenge starts.

@@ -13650,11 +13650,16 @@ twelve friends' links pushed today's result out and today's challenge came back.
 result per key, sorted by day, and drops the earliest days past a cap of 400. Since no link may name
 a day after today, today's result is always among the latest and never the one dropped.
 
-That rule, no day after today, has a cost I flagged for Josh. A friend in Tokyo shares their
-challenge on the morning of the 30th; for a learner in California it is still the 29th, and the
-link waits a day. The alternative, accepting any day that has begun somewhere on Earth, would let
-anyone preview tomorrow's challenge from two in the morning Pacific time. The link now at least
-says why it did nothing.
+The plan's first form of that rule, no day after the learner's today, had a cost I flagged for
+Josh. A friend in Tokyo shares their challenge on the morning of the 30th; for a learner in
+California it is still the 29th, and the link would wait a day. The alternative was to accept any
+day that has begun somewhere on Earth, which lets a hand-made link open tomorrow's challenge from
+two in the morning Pacific time. Josh chose the alternative after the commit. It costs less than it
+sounds: opening tomorrow's challenge early is taking it early, since its first answer keeps the
+result. The rule now compares the link's day with the date at UTC+14, where days begin first, and a
+day that has begun nowhere gets a note saying so rather than silence. Its test uses two instants in
+UTC a minute apart, either side of midnight in the Line Islands, so it holds in any time zone the
+suite runs in.
 
 "The same for everyone" failed in two ways. A vos learner was asked the tú questions in vos, and vos
 is regular exactly where tú is most irregular: piensas against pensás, haz against hacé. On about

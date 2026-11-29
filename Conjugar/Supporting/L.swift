@@ -1167,7 +1167,7 @@ nonisolated enum L {
       String(localized: "DailyChallenge.notNow")
     }
 
-    /// The note for a link to a day that has not begun where the learner is.
+    /// The note for a link to a day that has begun nowhere yet.
     static func notYet(date: String) -> String {
       String(localized: "DailyChallenge.notYet \(date)")
     }

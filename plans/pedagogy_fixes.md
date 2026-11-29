@@ -39,7 +39,7 @@ decisions a phase builds.
 | 5 | Done | 2026-11-28 | `5accf50` | L7, L8, L19 | D11, D12, D13 |
 | 6 | Done | 2026-11-28 | `04909a4` | L14, L15, and from S4 what a level asks | D14, D15 |
 | 7 | Done | 2026-11-28 | `b6d77ed` | L9, L18, L21, C6 | D16, D17 |
-| 8 | Awaiting Josh | 2026-11-29 | | L16, and from T2 the challenge's pins | D18 |
+| 8 | Done | 2026-11-29 | `98d1538` | L16, and from T2 the challenge's pins | D18 |
 | 9 | Not started | | | L17, L20, C3, C7, C8 | D19 |
 | 10 | Not started | | | P1, P2, P3, P4, P6 | D20, D21, D22 |
 | 11 | Not started | | | P5, G1, G2, G3, G4, G5 | None; Josh reads the staged text |
@@ -633,7 +633,8 @@ result as it stands, the unanswered questions counted wrong, so a quit or an app
 leaves it taken, and `Quiz.start` refuses a taken challenge. The draw admits no tú cell whose vos
 form differs in irregularity. A link carries `version`, `DailyChallenge.contentVersion`, and a link
 from another version opens a note before its challenge. The store keeps one result a key, up to
-400, dropping the earliest days; a link dated after today starts nothing and says so; the hub's row
+400, dropping the earliest days; a link to a day that has begun nowhere starts nothing and says so
+(Josh's ruling of 2026-11-29, under D18); the hub's row
 reads its key at the tap; and a taken challenge's link shows its result with Share Result. The
 challenge's path samples through `SeededSampling`, not the standard library.
 
@@ -2146,6 +2147,10 @@ Conjugar's alone. Phase 23's session chose today's behavior without asking.
 
 **Answered (Josh, 2026-11-27): (a), (a), and (a). A challenge is taken from its first answer, the link carries a content version, and the draw takes no second-person-singular cell whose tú and vos forms differ in irregularity.**
 
+**A link's date (Josh, 2026-11-29), asked after Phase 8:** a link opens once its day has begun
+anywhere on Earth, not only in the learner's time zone, so that a friend ahead can share the
+morning's challenge. Only a day that has begun nowhere is refused.
+
 <a id="d19"></a>
 **D19. Does leaving the app pause the Speed Round?** ([L17](#l17))
 
@@ -3106,14 +3111,22 @@ quiz to vos and compare a challenge with a friend's in tú.
 - **The store.** One result a key, sorted by day, cap 400 (`DailyChallengeResult.keptCount`), the
   earliest days dropped. Because no link opens a day after today, today's result is never the one
   dropped, so the cap is a size limit and not the thing that keeps a challenge taken.
-- **A date after today.** Refused as the phase says, and beyond it with a note naming the day
-  ("This challenge is for November 30, 2026, which has not begun here yet. Open the link again on
-  that day."), since starting nothing in silence reads as a broken link. **For Josh:** this refuses
-  a real case. A friend in Tokyo who shares their challenge on the morning of the 30th sends a
-  learner in California, still on the 29th, a link that will not open until the 30th there. The
-  alternative is to refuse only a day that has not begun anywhere (the date at UTC+14), which lets
-  that link through but lets a hand-made link open tomorrow's challenge from about 2 a.m. Pacific.
-  The test pins the phase's rule; say if you want the other.
+- **A date not yet begun.** First built as the phase says, refusing a day after the learner's
+  today, with a note naming the day, since starting nothing in silence reads as a broken link. That
+  refused a real case: a friend in Tokyo who shares their challenge on the morning of the 30th sends
+  a learner in California, still on the 29th, a link that would not open until the 30th there. Asked
+  after the commit, **Josh chose on 2026-11-29 to accept any day that has begun anywhere**:
+  `Key.hasNotBegunAnywhere(now:)` compares the day with the date at UTC+14
+  (`DailyChallenge.earliestTimeZone`, through the new `CalendarDay.string(for:in:)`). A hand-made
+  link can now open tomorrow's challenge from about 2 a.m. Pacific, which takes it early rather than
+  previewing it, since its first answer keeps the result. The note now says "which has not begun
+  anywhere yet" ("que aún no ha empezado en ningún lugar"). `QuizLinkActionTests.aLinkToADayBegunNowhereStartsNothing`,
+  which replaced `aLinkDatedTomorrowStartsNothing`, uses instants in UTC on either side of midnight
+  at UTC+14, so it holds in any time zone, and it fails against the learner's-today rule. On
+  "Conjugar iPhone 17", in English, on the 29th Pacific (the 30th at UTC+14), a link to Spain's
+  Elementary challenge of the 30th started it (hacer, nosotros), quit before an answer, and one of
+  December 1 showed the note. The suite then passed again, 1,615 Swift Testing tests in 102 suites
+  and 11 XCTest tests, and SwiftLint reports 0 violations.
 - **A taken challenge's link.** `QuizLinkAction.showHub` became `showChallengeResult(key)`: the
   hub, with a note giving that challenge's date, level, and points and a Share Result button, since
   the hub's row shows only today's at the learner's level and a friend's link is often another
@@ -3156,7 +3169,7 @@ quiz to vos and compare a challenge with a friend's in tú.
   `aChallengeQuitBeforeAnyAnswerIsNotTaken`, `twelveChallengesFromLinksDoNotReopenTodays`,
   `theStoreDropsTheEarliestDaysBeyondItsCap`, `aChallengesResultIsReplacedAsItGoes`, and
   `aLinkWithAnotherContentVersionIsRecognized`; in `QuizLinkActionTests`,
-  `aLinkDatedTomorrowStartsNothing` and `aLinkFromAnotherVersionNotesItBeforeStarting`. Changed:
+  `aLinkToADayBegunNowhereStartsNothing` and `aLinkFromAnotherVersionNotesItBeforeStarting`. Changed:
   `finishingKeepsTheResultOnceAndPostsNoScore` (a second start is refused),
   `theSharedTextIsTheAgreedText` and `aLinkNamesItsChallengeAndOpensIt` (the version),
   `everyRequestInEveryState`, and `aQuitChallengeKeepsNothing` and `theStoreKeepsTheLatestResults`,

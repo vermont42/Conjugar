@@ -20,6 +20,13 @@ nonisolated enum CalendarDay {
   }
 
   static func string(for date: Date) -> String {
+    string(for: date, in: .current)
+  }
+
+  /// The day of `date` as the Gregorian calendar names it in `timeZone`.
+  static func string(for date: Date, in timeZone: TimeZone) -> String {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
     let components = calendar.dateComponents([.year, .month, .day], from: date)
     return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
   }

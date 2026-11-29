@@ -17,7 +17,7 @@ enum QuizLinkAction: Equatable {
   /// The challenge was taken already: the hub, with the results and any pushed page popped, and
   /// a note giving that challenge's result, which may be another day's or level's than the hub's.
   case showChallengeResult(DailyChallenge.Key)
-  /// The challenge is of a day after the learner's today: a note saying so, and nothing started.
+  /// The challenge's day has begun nowhere yet: a note saying so, and nothing started.
   case challengeNotYet(DailyChallenge.Key)
   /// Starts `scope`, popping the results first when they are on screen, since they are pushed
   /// apart from the tab's path and would otherwise stay over the new quiz. `notesAnotherVersion`
@@ -32,7 +32,7 @@ enum QuizLinkAction: Equatable {
   }
 
   /// `isChallengeTaken` says whether a challenge request's day, level, and region have a result
-  /// already, and `now` is the learner's today. The other requests ignore both.
+  /// already, and `now` says which days have begun. The other requests ignore both.
   static func action(
     for request: Request,
     isQuizInProgress: Bool,
@@ -52,7 +52,7 @@ enum QuizLinkAction: Equatable {
       if isChallengeTaken {
         return .showChallengeResult(key)
       }
-      if key.isAfterToday(now: now) {
+      if key.hasNotBegunAnywhere(now: now) {
         return .challengeNotYet(key)
       }
       return .start(.challenge(key, source: source), popsResults: isShowingResults, notesAnotherVersion: isFromAnotherVersion)

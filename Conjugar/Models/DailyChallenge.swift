@@ -212,6 +212,9 @@ nonisolated enum DailyChallenge {
     return túIsIrregular == vosIsIrregular
   }
 
+  /// Where each day begins first: the Line Islands of Kiribati, at UTC+14.
+  static let earliestTimeZone = TimeZone(secondsFromGMT: 14 * 3_600) ?? .gmt
+
   /// The day whose challenges `contentVersion` draws.
   static let referenceDay = "2026-11-24"
 
@@ -270,8 +273,8 @@ nonisolated extension Region {
 nonisolated struct DailyChallengeResult: Codable, Equatable, Sendable {
   static let storageKey = "dailyChallengeResults"
   /// Far more than a learner's own challenges and any links they open would fill in months. The
-  /// earliest days go first, and no link names a day after today, so today's result is never the
-  /// one dropped.
+  /// earliest days go first, and no link names a day that has begun nowhere, so today's result is
+  /// never the one dropped.
   static let keptCount = 400
 
   let key: DailyChallenge.Key
@@ -366,10 +369,12 @@ nonisolated extension DailyChallenge.Key {
     return formatter.string(from: date)
   }
 
-  /// Whether the key's day comes after `now`'s, the learner's today. No link opens such a
-  /// challenge, since it would let a learner see a day's questions before the day.
-  func isAfterToday(now: Date) -> Bool {
-    day > DailyChallenge.dayString(for: now)
+  /// Whether the key's day has begun nowhere on Earth at `now`. No link opens such a challenge,
+  /// since it would show a day's questions before the day. A day that has begun anywhere opens,
+  /// so that a friend in Tokyo can share the morning's challenge with a learner in California for
+  /// whom it is still the day before.
+  func hasNotBegunAnywhere(now: Date) -> Bool {
+    day > CalendarDay.string(for: now, in: DailyChallenge.earliestTimeZone)
   }
 }
 
