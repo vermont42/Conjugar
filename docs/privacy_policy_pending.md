@@ -1322,3 +1322,22 @@ section; apply this wording in place of that one.
 ```
 - Hasta dónde se desplazó en la página de un verbo (el principio, los tiempos simples, los tiempos compuestos, la etimología, los ejemplos o los verbos relacionados) y, aproximadamente, cuánto tiempo estuvo a la vista la página (menos de 5 segundos, de 5 a 15 segundos, de 15 a 60 segundos o más)
 ```
+
+## A shorter round over a small scope (pedagogy fixes plan, Phase 6, 2026-11-28)
+
+No round asks the same question twice now, so a quiz over chosen verbs that have fewer than ten
+distinct questions at the level asks a shorter round: a collection over ser's model at Beginner
+asks nine. Its `completeQuiz` then sends a `questionCount` below ten, and a later round of a scope
+that runs out of new questions can end between the tens. The count says how small the scope is,
+which the learner chose, and depends on no answer. The score bullet as the no-quiz-score section
+rewrote it already says "how many questions it has asked when you complete a round", with no "of
+ten", so no wording changes in either language. Apply nothing for this section beyond that
+section's text.
+
+### English
+
+No change. The bullet stays as the no-quiz-score section gives it.
+
+### Spanish
+
+Sin cambios. El punto queda como lo da la sección sobre la puntuación del cuestionario.

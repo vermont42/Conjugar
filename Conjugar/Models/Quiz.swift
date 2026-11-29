@@ -199,12 +199,17 @@ class Quiz {
     AnalyticsBand.quizDuration(now().timeIntervalSince(startDate))
   }
 
-  /// Whether the results offer Ten More: a finished round of a scope that continues. A Review or
+  /// Whether the results offer Ten More: a finished round of a scope that continues. A quiz over
+  /// chosen verbs continues only while they hold a question the session has not asked, so a
+  /// collection over one verb's model, whose first round asked all it has, offers none. A Review or
   /// My Mistakes session continues only while the record holds an item it can ask that the
   /// session has not asked.
   var canContinue: Bool {
     guard quizState == .finished, scope.continues, !questions.isEmpty else {
       return false
+    }
+    if let verbs = scope.verbs, !scope.isVerbEssentials {
+      return hasUnaskedQuestion(verbs: verbs, pool: scope.pool(level: lastLevel), asked: Set(questions.map(\.key)))
     }
     guard let session = scope.recordSession else {
       return true
@@ -371,15 +376,15 @@ class Quiz {
     reminderSchedulerOverride ?? Current.reminderScheduler
   }
 
-  /// A round as asked: `draw(_:after:reserving:)`'s questions, shuffled where the scope shuffles,
-  /// and in the default quiz one choice between two sentences, placed anywhere but first.
+  /// A round as asked: `draw(_:after:)`'s questions, shuffled where the scope shuffles, with the
+  /// default quiz's choice between two sentences anywhere but first.
   private func drawRound(_ scope: QuizScope, after prior: [Question] = []) -> [Question] {
-    let choice = scope.mixesChoiceQuestions ? choiceQuestion(after: prior) : nil
-    var drawn = draw(scope, after: prior, reserving: choice == nil ? 0 : 1)
+    var drawn = draw(scope, after: prior)
     if shouldShuffle, scope.shufflesQuestions {
       drawn.shuffle(using: &generator)
     }
-    if let choice, !drawn.isEmpty {
+    if let index = drawn.firstIndex(where: { $0.choice != nil }) {
+      let choice = drawn.remove(at: index)
       drawn.insert(choice, at: QuizDraw.choicePosition(in: drawn.count, using: &generator))
     }
     return drawn
@@ -396,25 +401,23 @@ class Quiz {
     )?.quizQuestion
   }
 
-  /// A round of the scope's questions at `lastLevel`, after the session's questions so far. The
-  /// default quiz's rounds each mix in up to three items the practice record says are due
-  /// (`QuizDraw.dueQuestions`); a quiz whose verbs or tenses were chosen asks only what was
-  /// chosen; a Review or My Mistakes asks the record's items, beyond the level's tenses; Verb
-  /// Essentials asks five verbs' key conjugations, of the band or of a model and the known models;
-  /// a daily session is filled first from the due items the level asks and the band holds, then
-  /// with the default quiz's draw; a challenge asks its key's five, the same on every device.
-  /// `reserving` leaves room in the default quiz's round for questions placed after the draw.
-  private func draw(_ scope: QuizScope, after prior: [Question] = [], reserving: Int = 0) -> [Question] {
+  /// A round of the scope's questions at `lastLevel`, after the session's questions so far, none
+  /// asked twice in the round. The default quiz's round is `QuizDraw.round`'s mix of ten, with one
+  /// choice between two sentences from the second level up and, from Ten More on, up to three
+  /// items the practice record says are due (`QuizDraw.dueQuestions`), so that every ranked round
+  /// is the level's own mix; a quiz whose verbs or tenses were chosen asks only what was chosen; a
+  /// Review or My Mistakes asks the record's items, beyond the level's tenses; Verb Essentials
+  /// asks five verbs' key conjugations, of the band or of a model and the known models; a daily
+  /// session is filled first from the due items the level asks and the band holds, then with the
+  /// default quiz's draw; a challenge asks its key's five, the same on every device.
+  private func draw(_ scope: QuizScope, after prior: [Question] = []) -> [Question] {
     if let challenge = scope.challenge {
       return DailyChallenge.questions(for: challenge, secondSingular: secondSingular)
     }
     if scope.isSpeedRound {
-      let pool = lastLevel.pool
       return QuizDraw.speedRoundQuestions(
         for: speedRoundItems(),
-        levelAsks: { cell in
-          pool.first { $0.tense == cell.tense }.map { personNumbers(for: $0).contains(cell.personNumber) } ?? false
-        },
+        levelAsks: { [self] cell in lastLevel.asks(cell, secondSingular: secondSingular, region: lastRegion) },
         allows: sessionAllows,
         band: lastLevel.band,
         count: scope.questionCount,
@@ -458,31 +461,45 @@ class Quiz {
       return scopedQuestions(verbs: verbs, count: scope.questionCount, pool: pool, after: prior)
     }
     let band = scope.band(level: lastLevel)
+    let priorKeys = Set(prior.map(\.key))
     if scope.isDaily {
-      let due = dueQuestions(pool: pool, band: band, limit: scope.questionCount)
-      let drawn = mixedQuestions(count: scope.questionCount - due.count, pool: pool, band: band)
-      return QuizDraw.mixing(due, into: drawn, using: &generator)
+      let due = dueQuestions(band: band, limit: scope.questionCount, excluding: priorKeys)
+      return mixedQuestions(count: scope.questionCount, pool: pool, band: band, placing: due, after: prior)
     }
-    let due = scope.mixesDueItems ? dueQuestions(pool: pool, band: band) : []
-    let drawn = mixedQuestions(count: scope.questionCount - reserving - due.count, pool: pool, band: band)
-    return QuizDraw.mixing(due, into: drawn, using: &generator)
+    let choice = scope.mixesChoiceQuestions ? choiceQuestion(after: prior) : nil
+    let due = scope.mixesDueItems && !prior.isEmpty ? dueQuestions(band: band, excluding: priorKeys) : []
+    return mixedQuestions(count: scope.questionCount, pool: pool, band: band, placing: [choice].compactMap(\.self) + due, after: prior)
   }
 
-  private func dueQuestions(pool: [QuizPoolEntry], band: FrequencyBand?, limit: Int = QuizDraw.dueItemLimit) -> [Question] {
-    QuizDraw.dueQuestions(for: practice.dueItems(at: now()), band: band, asks: { cell in
-      pool.first { $0.tense == cell.tense }.map { personNumbers(for: $0).contains(cell.personNumber) } ?? false
-    }, missedCell: practice.missedCell(of:), limit: limit, using: &generator)
+  /// The due items the level asks, at most `limit`, none asked already in the session.
+  private func dueQuestions(band: FrequencyBand?, limit: Int = QuizDraw.dueItemLimit, excluding asked: Set<QuizQuestion.Key>) -> [Question] {
+    QuizDraw.dueQuestions(
+      for: practice.dueItems(at: now()),
+      band: band,
+      asks: { [self] cell in lastLevel.asks(cell, secondSingular: secondSingular, region: lastRegion) },
+      missedCell: practice.missedCell(of:),
+      limit: limit,
+      using: &generator
+    )
+    .filter { !asked.contains($0.key) }
   }
 
   /// The quiz over a band's verbs, the default quiz's over the level's: each question's tense
   /// drawn from the pool by weight and its person the next of the tense's rotation, then the
-  /// verbs from the band, balanced (`QuizDraw`).
-  private func mixedQuestions(count: Int, pool: [QuizPoolEntry], band: FrequencyBand?) -> [Question] {
+  /// verbs from the band, balanced, with `placed` among them (`QuizDraw.round`), and none that the
+  /// session asked before while another fits.
+  private func mixedQuestions(
+    count: Int,
+    pool: [QuizPoolEntry],
+    band: FrequencyBand?,
+    placing placed: [Question] = [],
+    after prior: [Question] = []
+  ) -> [Question] {
     var cells: [ConjugationCell] = []
     while cells.count < count, let entry = pool.weightedRandomElement(using: &generator) {
       cells.append(ConjugationCell(tense: entry.tense, personNumber: personNumber(for: entry)))
     }
-    return QuizDraw.questions(cells: cells, band: band, using: &generator)
+    return QuizDraw.round(cells: cells, band: band, placing: placed, excluding: Set(prior.map(\.key)), using: &generator)
   }
 
   /// Name the Form's round: the default quiz's draw over the level's tenses and band, each cell's
@@ -495,7 +512,7 @@ class Quiz {
     var attempts = 0
     while questions.count < count, attempts < Self.recognitionDrawAttempts {
       attempts += 1
-      for drawn in mixedQuestions(count: count - questions.count, pool: pool, band: band) {
+      for drawn in mixedQuestions(count: count - questions.count, pool: pool, band: band, after: prior + questions) {
         guard
           let question = QuizQuestion.recognition(drawn.verb, drawn.tense, drawn.personNumber, choices: choices),
           let prompt = question.recognition?.prompt.lowercased(),
@@ -542,13 +559,14 @@ class Quiz {
   /// (a defective verb's) or vosotros in the Latin America region.
   ///
   /// A full-length quiz draws its tenses by weight as the tab's quiz does and puts the scope's
-  /// verbs in them in turn, avoiding a repeated question where another verb can take the cell. A
-  /// tense that none of the verbs has is left out. A shorter quiz, such as Test Me's three
-  /// questions, asks distinct cells in different tenses instead, one tense at a time, the heavier
-  /// tenses likelier to come first.
+  /// verbs in them in turn. A tense that none of the verbs has is left out. A shorter quiz, such
+  /// as Test Me's three questions, asks distinct cells in different tenses instead, one tense at a
+  /// time, the heavier tenses likelier to come first.
   ///
-  /// A later round passes the session's questions so far as `prior`, so that its verbs take
-  /// turns with the earlier rounds' and a cell already asked goes to another verb where one fits.
+  /// No round asks a question twice, so a scope of fewer distinct questions than the round's
+  /// length, such as ser's model at Beginner, asks a shorter round of what it has. A later round
+  /// passes the session's questions so far as `prior`, so that its verbs take turns with the
+  /// earlier rounds' and it asks none of their questions until the scope has no other left.
   private func scopedQuestions(verbs: [String], count: Int, pool tensePool: [QuizPoolEntry], after prior: [Question]) -> [Question] {
     var pool = verbs.filter { VerbMap.shared.entry(for: $0) != nil }
     guard !pool.isEmpty, count > 0 else {
@@ -557,29 +575,32 @@ class Quiz {
     if shouldShuffle {
       pool.shuffle(using: &generator)
     }
-    var asked = prior.map { QuizQuestion($0.verb, $0.tense, $0.personNumber) }
-    let target = asked.count + count
+    let priorKeys = Set(prior.map(\.key))
+    var askedCounts: [String: Int] = [:]
+    for question in prior where !question.isReask {
+      askedCounts[question.verb, default: 0] += 1
+    }
+    var round: [Question] = []
+    var roundKeys: Set<QuizQuestion.Key> = []
     var nextVerb = 0
 
-    /// A verb that can be asked in a cell, preferring one not already asked there, then the one
-    /// asked least, then the next in turn. The turn passes to the verb after the one chosen, so a
-    /// defective verb, which fits few cells, still gets its share of the cells it fits.
-    func verb(for tense: DisplayTense, _ personNumber: DisplayPersonNumber, allowingRepeat: Bool) -> String? {
-      var best: (offset: Int, isRepeat: Bool, count: Int)?
+    /// A verb that can be asked in a cell, not already asked there in this round nor, while
+    /// `excludingPrior`, in the session; of those, the one asked least, then the next in turn. The
+    /// turn passes to the verb after the one chosen, so a defective verb, which fits few cells,
+    /// still gets its share of the cells it fits.
+    func verb(for tense: DisplayTense, _ personNumber: DisplayPersonNumber, excludingPrior: Bool) -> String? {
+      var best: (offset: Int, count: Int)?
       for offset in 0..<pool.count {
         let candidate = pool[(nextVerb + offset) % pool.count]
-        guard Quiz.canAsk(candidate, tense, personNumber) else {
+        let key = QuizQuestion.Key(verb: candidate, cell: ConjugationCell(tense: tense, personNumber: personNumber))
+        guard !roundKeys.contains(key), !excludingPrior || !priorKeys.contains(key), Quiz.canAsk(candidate, tense, personNumber) else {
           continue
         }
-        let isRepeat = asked.contains { $0 == QuizQuestion(candidate, tense, personNumber) }
-        guard allowingRepeat || !isRepeat else {
+        let count = askedCounts[candidate, default: 0]
+        if let current = best, current.count <= count {
           continue
         }
-        let count = asked.filter { $0.verb == candidate }.count
-        if let current = best, (current.isRepeat ? 1 : 0, current.count) <= (isRepeat ? 1 : 0, count) {
-          continue
-        }
-        best = (offset, isRepeat, count)
+        best = (offset, count)
       }
       guard let best else {
         return nil
@@ -589,27 +610,44 @@ class Quiz {
       return chosen
     }
 
+    func ask(_ question: Question) {
+      round.append(question)
+      roundKeys.insert(question.key)
+      askedCounts[question.verb, default: 0] += 1
+    }
+
     if count >= QuizScope.roundLength {
       var entries = tensePool
-      while asked.count < target, let entry = entries.weightedRandomElement(using: &generator) {
+      var excludingPrior = true
+      while round.count < count {
+        guard let entry = entries.weightedRandomElement(using: &generator) else {
+          // Every tense has run out of questions the session has not asked: the rest of the round
+          // asks earlier rounds' questions, or, should those run out too, the round is shorter.
+          guard excludingPrior, !prior.isEmpty else {
+            break
+          }
+          excludingPrior = false
+          entries = tensePool
+          continue
+        }
         // The rotation's person first, then the tense's others, for a verb that lacks it.
         let first = personNumber(for: entry)
         let personNumbers = personNumbers(for: entry)
         let start = personNumbers.firstIndex(of: first) ?? 0
         var placed: Question?
         for personNumber in personNumbers[start...] + personNumbers[..<start] {
-          if let chosen = verb(for: entry.tense, personNumber, allowingRepeat: true) {
+          if let chosen = verb(for: entry.tense, personNumber, excludingPrior: excludingPrior) {
             placed = QuizQuestion(chosen, entry.tense, personNumber)
             break
           }
         }
         if let placed {
-          asked.append(placed)
+          ask(placed)
         } else {
           entries.removeAll { $0 == entry }
         }
       }
-      return Array(asked.dropFirst(prior.count))
+      return round
     }
 
     let entries = shouldShuffle ? tensePool.weightedShuffled(using: &generator) : tensePool
@@ -618,24 +656,35 @@ class Quiz {
       return shouldShuffle ? personNumbers.shuffled(using: &generator) : personNumbers
     }
     var askedInRound = true
-    while asked.count < target, askedInRound {
+    while round.count < count, askedInRound {
       askedInRound = false
-      for index in entries.indices where asked.count < target {
+      for index in entries.indices where round.count < count {
         while !cellsByTense[index].isEmpty {
           let personNumber = cellsByTense[index].removeFirst()
-          if let chosen = verb(for: entries[index].tense, personNumber, allowingRepeat: false) {
-            asked.append(QuizQuestion(chosen, entries[index].tense, personNumber))
+          if let chosen = verb(for: entries[index].tense, personNumber, excludingPrior: true) {
+            ask(QuizQuestion(chosen, entries[index].tense, personNumber))
             askedInRound = true
             break
           }
         }
       }
     }
-    return Array(asked.dropFirst(prior.count))
+    return round
   }
 
-  /// The persons a quiz may ask in a level's tense: those of `personNumbers(in:region:)` that the level
-  /// asks.
+  /// Whether a scope of chosen verbs has a question in its tenses that the session has not asked,
+  /// which Ten More needs.
+  private func hasUnaskedQuestion(verbs: [String], pool: [QuizPoolEntry], asked: Set<QuizQuestion.Key>) -> Bool {
+    pool.contains { entry in
+      personNumbers(for: entry).contains { personNumber in
+        let cell = ConjugationCell(tense: entry.tense, personNumber: personNumber)
+        return verbs.contains { !asked.contains(QuizQuestion.Key(verb: $0, cell: cell)) && Quiz.canAsk($0, entry.tense, personNumber) }
+      }
+    }
+  }
+
+  /// The persons a quiz may ask in a pool's tense: those of `personNumbers(in:region:)` that the
+  /// entry asks. A custom quiz's pool is its own, so this reads the entry, not the level.
   private func personNumbers(for entry: QuizPoolEntry) -> [DisplayPersonNumber] {
     personNumbers(in: entry.tense, region: lastRegion).filter(entry.asks)
   }
@@ -789,7 +838,8 @@ class Quiz {
   /// running. The diagnosis comes first, since it says more than "Almost!". Any other answer is recorded: a right one advances at
   /// once, earning half its points on a second attempt, and a wrong one holds the question with
   /// its correction and stops the clock. An answer the question does not take now
-  /// (`acceptsTypedAnswer`) changes nothing and returns nil.
+  /// (`acceptsTypedAnswer`), or a second attempt the same as the first, as a double tap on Check
+  /// sends, changes nothing and returns nil, so the question still waits on its second attempt.
   @discardableResult
   func process(proposedAnswer: String) -> ConjugationResult? {
     guard acceptsTypedAnswer else {
@@ -797,6 +847,9 @@ class Quiz {
     }
     if scope.isSpeedRound {
       return processSpeedRoundAnswer(proposedAnswer)
+    }
+    if let firstAttempt, AnswerSpelling.normalized(firstAttempt) == AnswerSpelling.normalized(proposedAnswer) {
+      return nil
     }
     let question = questions[currentQuestionIndex]
     let correctAnswer: String
@@ -908,11 +961,14 @@ class Quiz {
   /// names what to check. Any other answer is recorded in the session but not in the practice
   /// record, since recognizing a form is no evidence of producing it: a right one advances, earning
   /// half its points on a second attempt, and a wrong one holds the question with its correction.
-  /// An answer while the quiz is not under way, or while a correction holds the question, changes
-  /// nothing and returns nil.
+  /// An answer while the quiz is not under way, or while a correction holds the question, or a
+  /// second attempt the same as the first, changes nothing and returns nil.
   @discardableResult
   func processRecognition(_ answer: RecognitionAnswer) -> ConjugationResult? {
     guard quizState == .inProgress, !isHeld, let question = currentQuestion, let recognition = question.recognition else {
+      return nil
+    }
+    if firstAttempt == answer.summary {
       return nil
     }
     let grade = recognition.grade(answer)

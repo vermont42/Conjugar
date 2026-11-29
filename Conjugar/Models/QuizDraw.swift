@@ -26,9 +26,12 @@ import Synchronization
 ///   of verbs beyond the 1,000 most frequent and the rest of verbs within them, so that any verb
 ///   can come up but the rare ones, four in five of all verbs, are not half the quiz.
 /// - No question asks a command of a verb nobody commands (`uncommandedVerbs`).
+/// - No question is asked twice in a round, and none that the session asked before while another
+///   fits.
 ///
 /// Every slot gets its role, its reach, and its irregularity before any verb is drawn, so the
-/// counts are exact rather than likely.
+/// counts are exact rather than likely. A round's choice and its due items take slots of the mix
+/// (`round(cells:band:placing:excluding:using:)`), so the counts are of the whole round.
 nonisolated enum QuizDraw {
   /// The verbs a learner meets most and must know in every tense.
   static let coreVerbs: Set<String> = ["ser", "estar", "haber", "tener", "ir", "hacer"]
@@ -86,11 +89,34 @@ nonisolated enum QuizDraw {
 
   /// One question per cell, in the cells' order, from the band, or from every verb when it is nil.
   static func questions(cells: [ConjugationCell], band frequencyBand: FrequencyBand?, using generator: inout some RandomNumberGenerator) -> [QuizQuestion] {
+    round(cells: cells, band: frequencyBand, using: &generator)
+  }
+
+  /// A round of the default quiz, one question per cell, in the cells' order, with no two the same
+  /// (`QuizQuestion.Key`).
+  ///
+  /// The questions in `placing`, a round's choice and its due items, are part of the mix rather
+  /// than added to it: once every slot has its role, each takes a slot of its own role, core, a
+  /// compound, or free, that could have held a verb of its irregularity, and its reach and
+  /// irregularity then count toward the round's, so that half of the whole round asks an irregular
+  /// cell and a fifth of a round over every verb a verb beyond `frequentBand`. A slot so taken asks
+  /// the placed question in place of its cell, and a placed question that is the same as an
+  /// earlier one is dropped.
+  ///
+  /// No drawn question is one of `excluding`, a session's earlier rounds, while another fits its
+  /// slot.
+  static func round(
+    cells: [ConjugationCell],
+    band frequencyBand: FrequencyBand?,
+    placing placed: [QuizQuestion] = [],
+    excluding excluded: Set<QuizQuestion.Key> = [],
+    using generator: inout some RandomNumberGenerator
+  ) -> [QuizQuestion] {
     guard let band = bands[frequencyBand], !cells.isEmpty else {
       return []
     }
     var draw = Draw(band: band)
-    return draw.questions(cells: cells, using: &generator)
+    return draw.questions(cells: cells, placing: placed, excluding: excluded, using: &generator)
   }
 
   private enum Kind: Int, CaseIterable {
@@ -248,11 +274,14 @@ nonisolated enum QuizDraw {
   }
 
   private struct Slot {
-    let cell: ConjugationCell
+    var cell: ConjugationCell
     var role = Role.free
     var reach: Reach?
     var isIrregular: Bool?
     var ending: RegularRoot?
+    /// A question placed in the slot (`round(cells:band:placing:excluding:using:)`), which the slot
+    /// asks in place of a drawn one.
+    var placed: QuizQuestion?
   }
 
   private struct CandidateKey: Hashable {
@@ -306,7 +335,12 @@ nonisolated enum QuizDraw {
       self.band = band
     }
 
-    mutating func questions(cells: [ConjugationCell], using generator: inout some RandomNumberGenerator) -> [QuizQuestion] {
+    mutating func questions(
+      cells: [ConjugationCell],
+      placing placed: [QuizQuestion],
+      excluding excluded: Set<QuizQuestion.Key>,
+      using generator: inout some RandomNumberGenerator
+    ) -> [QuizQuestion] {
       var slots = cells.map { Slot(cell: $0) }
 
       var roleNeeds: [(role: Role, count: Int)] = [(.core, QuizDraw.minimumCoreQuestions)]
@@ -332,10 +366,12 @@ nonisolated enum QuizDraw {
         }
       }
 
+      place(placed, in: &slots)
+
       // The core verbs are all frequent, so the reach goes to the other slots.
       if band.reachesBeyondFrequent {
-        var beyondNeeded = QuizDraw.beyondFrequentCount(of: cells.count)
-        for index in slots.indices.shuffled(using: &generator) where slots[index].role != .core {
+        var beyondNeeded = QuizDraw.beyondFrequentCount(of: cells.count) - slots.filter { $0.placed != nil && $0.reach == .beyond }.count
+        for index in slots.indices.shuffled(using: &generator) where slots[index].role != .core && slots[index].placed == nil {
           let cell = slots[index].cell
           let role = slots[index].role
           if beyondNeeded > 0, hasCandidate(cell, role, isIrregular: nil, reach: .beyond) {
@@ -348,7 +384,7 @@ nonisolated enum QuizDraw {
       }
 
       var flexible: [Int] = []
-      for index in slots.indices {
+      for index in slots.indices where slots[index].placed == nil {
         let admitsIrregular = hasCandidate(slots[index].cell, slots[index].role, isIrregular: true, reach: slots[index].reach)
         let admitsRegular = hasCandidate(slots[index].cell, slots[index].role, isIrregular: false, reach: slots[index].reach)
         if admitsIrregular, admitsRegular {
@@ -357,10 +393,13 @@ nonisolated enum QuizDraw {
           slots[index].isIrregular = admitsIrregular
         }
       }
-      let fewTenses = fewIrregularTenses(among: slots)
+      let fewTenses = fewIrregularTenses(among: slots.filter { $0.placed == nil })
       var preferred: [Int] = []
       var deferred: [Int] = []
       var irregularWhereFew: [DisplayTense: Int] = [:]
+      for slot in slots where slot.placed != nil && slot.isIrregular == true {
+        irregularWhereFew[slot.cell.tense, default: 0] += 1
+      }
       for index in flexible.shuffled(using: &generator) {
         let tense = slots[index].cell.tense
         if fewTenses.contains(tense) {
@@ -382,7 +421,7 @@ nonisolated enum QuizDraw {
         CandidateKey(cell: slots[index].cell, role: slots[index].role, isIrregular: isIrregular, ending: nil, reach: slots[index].reach)
       }
       var used: [CandidateKey: Int] = [:]
-      for index in slots.indices {
+      for index in slots.indices where slots[index].placed == nil {
         if let isIrregular = slots[index].isIrregular {
           used[key(index, isIrregular: isIrregular), default: 0] += 1
         }
@@ -414,7 +453,7 @@ nonisolated enum QuizDraw {
 
       let endings: [RegularRoot] = [.ar, .er, .ir]
       var endingTurn = 0
-      for index in slots.indices where slots[index].isIrregular == false && slots[index].role == .free {
+      for index in slots.indices where slots[index].isIrregular == false && slots[index].role == .free && slots[index].placed == nil {
         let ending = endings[endingTurn % endings.count]
         endingTurn += 1
         if !candidates(for: CandidateKey(cell: slots[index].cell, role: .free, isIrregular: false, ending: ending, reach: slots[index].reach)).isEmpty {
@@ -422,34 +461,86 @@ nonisolated enum QuizDraw {
         }
       }
 
+      let placedQuestions = slots.compactMap(\.placed)
       var asked: [QuizQuestion] = []
       var askedSlots: [Slot] = []
       for slot in slots {
-        if let question = question(for: slot, avoiding: asked, using: &generator) {
+        if let question = slot.placed ?? question(for: slot, avoiding: asked + placedQuestions, excluding: excluded, using: &generator) {
           asked.append(question)
           askedSlots.append(slot)
         }
       }
-      handOnLostIrregularity(of: askedSlots, in: &asked, using: &generator)
+      handOnLostIrregularity(of: askedSlots, in: &asked, excluding: excluded, using: &generator)
       return asked
+    }
+
+    /// Gives each question to place a slot of its own role that could have held its
+    /// irregularity, else a free slot, else any, a core slot last. The slot takes the question's
+    /// cell, reach, and irregularity, which the rest of the draw counts. A question the same as one
+    /// placed already is dropped.
+    private mutating func place(_ questions: [QuizQuestion], in slots: inout [Slot]) {
+      var keys: Set<QuizQuestion.Key> = []
+      for question in questions where keys.insert(question.key).inserted {
+        let role = role(of: question)
+        let isIrregular = QuizDraw.isIrregular(question.verb, in: question.cell) ?? false
+        let open = slots.indices.filter { slots[$0].placed == nil }
+        let index = open.first { slots[$0].role == role && hasCandidate(slots[$0].cell, role, isIrregular: isIrregular) }
+          ?? open.first { slots[$0].role == .free && hasCandidate(slots[$0].cell, .free, isIrregular: isIrregular) }
+          ?? open.first { slots[$0].role == .free }
+          ?? open.first { slots[$0].role != .core }
+          ?? open.first
+        guard let index else {
+          return
+        }
+        slots[index].cell = question.cell
+        slots[index].isIrregular = isIrregular
+        slots[index].reach = reach(of: question)
+        slots[index].placed = question
+      }
+    }
+
+    /// The role a question's verb would fill in this band.
+    private func role(of question: QuizQuestion) -> Role {
+      guard let entry = VerbMap.shared.entry(for: question.verb) else {
+        return .free
+      }
+      if QuizDraw.isCore(entry.infinitive) {
+        return .core
+      }
+      if band.reachesRareCompounds, QuizDraw.isRareCompound(entry) {
+        return .rareCompound
+      }
+      return entry.isCompound && !band.reachesRareCompounds ? .compound : .free
+    }
+
+    private func reach(of question: QuizQuestion) -> Reach? {
+      guard band.reachesBeyondFrequent else {
+        return nil
+      }
+      return VerbMap.shared.entry(for: question.verb)?.isIn(QuizDraw.frequentBand) == false ? .beyond : .frequent
     }
 
     /// A cell's room is counted by role, so two roles can both count on the cell's one irregular
     /// verb (sois, given to a core slot and a free one), and the second slot then falls back to a
     /// regular verb. Each slot that lost its irregularity this way hands it to a regular free slot
     /// that can take an irregular verb, so that the half holds.
-    private mutating func handOnLostIrregularity(of slots: [Slot], in asked: inout [QuizQuestion], using generator: inout some RandomNumberGenerator) {
+    private mutating func handOnLostIrregularity(
+      of slots: [Slot],
+      in asked: inout [QuizQuestion],
+      excluding excluded: Set<QuizQuestion.Key>,
+      using generator: inout some RandomNumberGenerator
+    ) {
       func isIrregular(_ index: Int) -> Bool {
         QuizDraw.isIrregular(asked[index].verb, in: slots[index].cell) == true
       }
       var lost = slots.indices.filter { slots[$0].isIrregular == true && !isIrregular($0) }.count
-      for index in slots.indices where lost > 0 && slots[index].role == .free && slots[index].isIrregular == false && !isIrregular(index) {
+      for index in slots.indices where lost > 0 && slots[index].role == .free && slots[index].placed == nil && slots[index].isIrregular == false && !isIrregular(index) {
         var irregularSlot = slots[index]
         irregularSlot.isIrregular = true
         irregularSlot.ending = nil
         var others = asked
         others.remove(at: index)
-        if let question = question(for: irregularSlot, avoiding: others, using: &generator),
+        if let question = question(for: irregularSlot, avoiding: others, excluding: excluded, using: &generator),
            QuizDraw.isIrregular(question.verb, in: irregularSlot.cell) == true {
           asked[index] = question
           lost -= 1
@@ -516,13 +607,31 @@ nonisolated enum QuizDraw {
     /// A slot that no verb fits as assigned, which the class judgment or a crowded cell can
     /// rarely cause, gives up its ending, then its role, then its reach, and only then its
     /// irregularity.
-    private mutating func question(for slot: Slot, avoiding asked: [QuizQuestion], using generator: inout some RandomNumberGenerator) -> QuizQuestion? {
-      let askedVerbs = Set(asked.map(\.verb))
+    /// A question one of `excluded` is asked only when no other fits the slot.
+    private mutating func question(
+      for slot: Slot,
+      avoiding asked: [QuizQuestion],
+      excluding excluded: Set<QuizQuestion.Key>,
+      using generator: inout some RandomNumberGenerator
+    ) -> QuizQuestion? {
+      let askedKeys = Set(asked.map(\.key))
+      if !excluded.isEmpty, let question = question(for: slot, avoiding: askedKeys.union(excluded), askedVerbs: Set(asked.map(\.verb)), using: &generator) {
+        return question
+      }
+      return question(for: slot, avoiding: askedKeys, askedVerbs: Set(asked.map(\.verb)), using: &generator)
+    }
+
+    private mutating func question(
+      for slot: Slot,
+      avoiding askedKeys: Set<QuizQuestion.Key>,
+      askedVerbs: Set<String>,
+      using generator: inout some RandomNumberGenerator
+    ) -> QuizQuestion? {
       func fits(_ verb: String, isIrregular wanted: Bool?, allowingAskedVerb: Bool) -> Bool {
         guard allowingAskedVerb || !askedVerbs.contains(verb) else {
           return false
         }
-        guard !asked.contains(QuizQuestion(verb, slot.cell.tense, slot.cell.personNumber)) else {
+        guard !askedKeys.contains(QuizQuestion.Key(verb: verb, cell: slot.cell)) else {
           return false
         }
         guard let isIrregular = QuizDraw.isIrregular(verb, in: slot.cell) else {

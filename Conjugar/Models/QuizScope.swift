@@ -183,8 +183,10 @@ nonisolated struct QuizScope: Equatable, Sendable {
     recordSession == nil && !isVerbEssentials && !isSpeedRound && !isChallenge
   }
 
-  /// Whether each round mixes in items the practice record says are due: only the default quiz,
-  /// since a quiz over chosen verbs or tenses should ask what was chosen.
+  /// Whether the rounds from Ten More on mix in items the practice record says are due: only the
+  /// default quiz, since a quiz over chosen verbs or tenses should ask what was chosen. The first
+  /// round, the ranked one, mixes in none, so that every ranked round of a level asks the level's
+  /// own mix and no learner's weak points; the daily session and Review ask them.
   var mixesDueItems: Bool {
     isRanked
   }

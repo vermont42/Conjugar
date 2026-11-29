@@ -178,13 +178,10 @@ struct Mastery {
       return cached
     }
     let patterns = level.pool.map { entry in
-      (
-        tense: entry.tense,
-        personNumbers: Quiz.personNumbers(in: entry.tense, secondSingular: secondSingular, region: region).filter(entry.asks)
-      )
+      (tense: entry.tense, personNumbers: level.personNumbers(in: entry.tense, secondSingular: secondSingular, region: region))
     }
     let asks = { (cell: ConjugationCell) -> Bool in
-      patterns.contains { $0.tense == cell.tense && $0.personNumbers.contains(cell.personNumber) }
+      level.asks(cell, secondSingular: secondSingular, region: region)
     }
     let verbs = coreVerbs.compactMap { infinitive -> (infinitive: String, keys: [PracticeItem.Key])? in
       let keys = keyConjugations(of: infinitive, askedBy: asks)

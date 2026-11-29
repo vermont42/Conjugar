@@ -211,7 +211,8 @@ import Testing
 
   @Test func aWrongRepairShowsItsOwnDiagnosis() {
     let quiz = startedQuiz()
-    quiz.process(proposedAnswer: infinitive)
+    // A slip, then the infinitive, whose diagnosis the correction shows.
+    #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "x") == nil)
     #expect(quiz.process(proposedAnswer: infinitive) == .noMatch)
     #expect(quiz.correction?.diagnosis == infinitiveDiagnosis)
 

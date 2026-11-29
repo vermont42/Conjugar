@@ -125,19 +125,20 @@ Conjugar/
 │   │
 │   │  ── quiz, settings vocabulary, services ──
 │   ├── Quiz.swift              # @Observable quiz state: questions, closure-based timer, scoring, Live Activity hooks; start(scope:), the level's weighted draw through an injectable random source (randomSource:), the scoped draw, per-tense person rotation, the held correction (correction, continueAfterCorrection()), a slip's or a diagnosed error's second attempt (firstAttempt, firstAttemptDiagnosis, secondAttemptPrompt), re-asks, Ten More (continueSession()), the session's computed score and counts (firstRoundScore, questionReached), the record of a quiz in progress, a default round's one choice (drawRound, submitChoice, chosenOption), the Speed Round's answers, batches, and clock (processSpeedRoundAnswer, clockTicked(), speedRoundMiss, speedRoundItems()), DEBUG fixtures (screenshot, grading, frames, corrections, slips, diagnoses, essentials, recognition, sentences, choices, speedRound)
-│   ├── QuizQuestion.swift      # One question (verb, tense, person, isReask; reasked()): its written answer, every accepted spelling (shownSpellings, acceptedAnswers), grade(_:), its frame, and answer(filling:)
+│   ├── QuizQuestion.swift      # One question (verb, tense, person, isReask; reasked()) and its Key (verb and cell, what makes two the same): its written answer, every accepted spelling (shownSpellings, acceptedAnswers), grade(_:), its frame, and answer(filling:)
 │   ├── QuizCorrection.swift    # A wrong answer held on its question: its AnswerDifference, its AnswerDiagnosis, and whether the question will be asked again
 │   ├── QuizClock.swift         # Setting enum: whether the quiz shows the time (hide, the default, or show)
 │   ├── QuizAbandonment.swift   # The quizzes in progress, kept in the defaults so the next launch sends abandonQuiz for one the app was left during
 │   ├── AnswerDifference.swift  # Which letters of a wrong answer and of the nearest right one differ, by an edit-distance alignment; QuizQuestion.difference(from:)
 │   ├── AnswerFrame.swift       # The shape of an answer: the words around the blank (yo, (tú) ¡no … !, a reflexive me, or a sentence's words) and the answer a filled blank gives, with the frame's words typed in order not repeated and a final period dropped; a sentence's word-by-word tokens
-│   ├── QuizLevel.swift         # The four levels (beginner … advanced): each one's tenses (pool, QuizPoolEntry with the persons it leaves out and its weight), frequency band, name, gauge symbol, and the old difficulty each migrates from
+│   ├── QuizLevel.swift         # The four levels (beginner … advanced): each one's tenses (pool, QuizPoolEntry with the persons it leaves out and its weight), asks(_:secondSingular:region:) for a cell, frequency band, name, gauge symbol, and the old difficulty each migrates from
 │   ├── QuizDraw.swift          # The default quiz's verbs: the level's frequency band (or a custom quiz's), half the questions in an irregular cell (judged per cell,
 │   │                           #   isIrregular(_:in:)), the core verbs, one to three rare prefixed compounds, regular endings in turn, and over every verb
-│   │                           #   a fifth of the questions beyond the 1,000 most frequent (beyondFrequentShare)
+│   │                           #   a fifth of the questions beyond the 1,000 most frequent (beyondFrequentShare); round(cells:band:placing:excluding:using:),
+│   │                           #   the default round's composition, in which the choice and the due items take slots of the mix and no question repeats
 │   ├── QuizUnaskedCommands.swift  # The 45 verbs whose commands no quiz asks (haber, poder, existir, parecer, gustar, nacer, …) and QuizDraw.asks(_:in:),
 │   │                           #   which every draw of a question consults
-│   ├── QuizDueItems.swift      # The default quiz's due items: up to three a round from the practice record, within the level and band, mixed in at random;
+│   ├── QuizDueItems.swift      # The default quiz's due items: up to three a round, from Ten More on, from the practice record, within the level and band;
 │   │                           #   recordQuestions, the draw it shares with the record sessions
 │   ├── QuizRecordSession.swift # Review and Practice My Mistakes: each one's items from the record, QuizScope.recordSession, and its rounds' questions
 │   │                           #   (beyond the level's tenses and band, a verb's key conjugations together), QuizDraw.canAsk
@@ -467,7 +468,9 @@ ConjugarTests/
 │   ├── WhatTheQuizAsksTests.swift      # A thousand rounds a level: no command nobody gives (rounds, the challenge, a review, a pattern, chosen verbs, authored content),
 │   │                                   #   commands and the two imperfectos de subjuntivo at their weights' shares, Advanced's fifth beyond the 1,000
 │   ├── QuizVerbMixTests.swift          # The default quiz's verbs under forty seeds: the band, exactly half irregular cells, at most one irregular
-│   │                                   #   imperfecto, the core verbs, rare and frequent compounds, endings, ten questions (nine typed beside a choice), scopes unaffected
+│   │                                   #   imperfecto, the core verbs, rare and frequent compounds, endings, ten questions (the choice one of them), scopes unaffected
+│   ├── DistinctQuestionsTests.swift    # No round of any scope repeats a question; a one-verb model's short round and no Ten More; Ten More's unasked
+│   │                                   #   questions first; the ranked round half irregular, choice included, with no due item; the same second attempt unspent
 │   ├── QuizScopeTests.swift            # The scoped quiz: My Verbs and Test Me draws, defective verbs, region and vos, ranking, and every scope the app starts pinned for ranking, sheet, and Live Activity
 │   ├── CustomQuizTests.swift           # The custom quiz: the stored form and its keys, the scope, never ranked, and sessions over chosen tenses, verbs, or both
 │   ├── PracticeSetTests.swift          # Practice sets: the pinned link, every set's round trip, links that name nothing, My Verbs as a capped list, the level that travels, the scope and its session, the share text, the QR code read back; the quiz/set route (in AppRouterTests)

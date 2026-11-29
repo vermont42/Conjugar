@@ -100,15 +100,28 @@ struct QuizPracticeTests {
     }
   }
 
-  @Test func theDefaultQuizMixesInAtMostThreeDueItemsTheMostOverdueFirst() {
-    let practice = practiceWithDueVerbs()
+  /// The first round is ranked, so it is the level's own mix, and the due items wait for Ten More.
+  @Test func tenMoreMixesInAtMostThreeDueItemsTheMostOverdueFirst() {
+    let practice = practiceWithDueVerbs(["tener", "conocer", "ir", "hacer"])
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start())
-
+    let firstRound = quiz.questions
     #expect(quiz.questionCount == QuizScope.roundLength)
-    // hacer, ir, and ser were looked up longest ago; tener waits, unless the draw asks it anyway.
-    for verb in ["hacer", "ir", "ser"] {
-      #expect(asksYoPresente(of: verb, in: quiz.questions), "\(verb)")
+    // Wrong answers move nothing a later round's due items depend on.
+    for _ in 0..<(QuizScope.roundLength * 3) where quiz.quizState == .inProgress {
+      if quiz.process(proposedAnswer: "zzzz") == nil {
+        quiz.process(proposedAnswer: "zzzy")
+      }
+      quiz.continueAfterCorrection()
+    }
+    let firstRoundEnd = quiz.questions.count
+    #expect(quiz.continueSession())
+
+    let tenMore = quiz.questions.dropFirst(firstRoundEnd)
+    #expect(tenMore.count == QuizScope.roundLength)
+    // hacer, ir, and conocer were looked up longest ago; tener waits, unless the draw asks it anyway.
+    for verb in ["hacer", "ir", "conocer"] where !asksYoPresente(of: verb, in: firstRound) {
+      #expect(asksYoPresente(of: verb, in: tenMore), "\(verb)")
     }
     let due = practice.dueItems()
     #expect(QuizDraw.dueQuestions(for: due, band: .top100, asks: { _ in true }, using: &Self.generator).count == QuizDraw.dueItemLimit)

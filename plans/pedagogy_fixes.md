@@ -36,8 +36,8 @@ decisions a phase builds.
 | 2 | Done | 2026-11-28 | `cb60316` | L1, L2, L3, L4, C4 | D2, D3, D4, D5 |
 | 3 | Done | 2026-11-28 | `87901d4` | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
 | 4 | Done | 2026-11-28 | `b7de87d` | L10, L11, L12, L13, and from G5 row 13 | D8, D9, D10 |
-| 5 | Awaiting Josh | 2026-11-28 | | L7, L8, L19 | D11, D12, D13 |
-| 6 | Not started | | | L14, L15, and from S4 what a level asks | D14, D15 |
+| 5 | Done | 2026-11-28 | `5accf50` | L7, L8, L19 | D11, D12, D13 |
+| 6 | Awaiting Josh | 2026-11-28 | | L14, L15, and from S4 what a level asks | D14, D15 |
 | 7 | Not started | | | L9, L18, L21, C6 | D16, D17 |
 | 8 | Not started | | | L16, and from T2 the challenge's pins | D18 |
 | 9 | Not started | | | L17, L20, C3, C7, C8 | D19 |
@@ -555,6 +555,15 @@ included, and across a session's rounds while unasked questions remain. Ignore a
 equal to the first, with the line announced again. What a scope with fewer than ten distinct
 questions does is [D14](#d14).
 
+**Fixed on `master` (2026-11-28, Phase 6)** as D14 says. A question is its verb and cell
+(`QuizQuestion.Key`). The default round's due items and choice take slots of the draw, which
+avoids every question placed or drawn (`QuizDraw.round(cells:band:placing:excluding:using:)`);
+`scopedQuestions` never repeats a question in a round, so ser's model at Beginner asks its eight
+or nine; and Ten More excludes the session's questions while others fit, then fills the round with
+them. `Quiz.canContinue` offers Ten More over chosen verbs only while one of their questions is
+unasked. A second attempt the same as the first, spacing and case aside, returns nil and changes
+nothing, typed or in Name the Form. The re-ask's placement is unchanged, as the phase said.
+
 <a id="l15"></a>
 ### L15. What a ranked round holds (Run for the mix, Read for the rest; Low)
 
@@ -573,6 +582,12 @@ questions does is [D14](#d14).
   region, with nothing remembered across sessions.
 
 **Fix.** See [D15](#d15), then correct the doc to say what holds.
+
+**Fixed on `master` (2026-11-28, Phase 6)** as D15 says. `QuizDraw.round` draws ten slots; the
+choice and, from Ten More on, the due items take slots of their verb's role that could have held
+their irregularity, and count toward the half and the fifth. Every ranked round now asks exactly
+five irregular questions of ten, the choice included, and Advanced exactly two verbs beyond the
+1,000. The first round mixes in no due item. The choice keeps its ten points.
 
 <a id="l16"></a>
 ### L16. The daily challenge is not taken once, and not the same for everyone (Run, Medium)
@@ -1376,7 +1391,9 @@ kind, used by both sites. Each mode's own state in its case.
   (`GapSentence.swift:254-266`).
 - **"Would this level ask it":** the same closure in `Quiz.dueQuestions` (`:470-472`), in the
   Speed Round's branch of `Quiz.draw` (`:414-416`), and in `Mastery.layout` (`:186-188`).
-  [L20](#l20) needs a fourth.
+  [L20](#l20) needs a fourth. **Fixed on `master` (2026-11-28, Phase 6):**
+  `QuizLevel.asks(_:secondSingular:region:)`, with `personNumbers(in:secondSingular:region:)`,
+  which all three call.
 - **A regular verb for a pattern:** drawn in `QuizDraw.recordQuestions`
   (`QuizDueItems.swift:55-73`) and again in `speedRoundQuestions` (`SpeedRound.swift:84-100`),
   each with its own constant of eight attempts.
@@ -2016,6 +2033,11 @@ should a second attempt identical to the first be ignored?
 
 **Answered (Josh, 2026-11-27): (a), yes, and yes. A small scope's round is shorter, Ten More avoids the session's earlier questions while others remain, and a second attempt identical to the first is ignored.**
 
+**Built (2026-11-28, Phase 6)** with one reading the answer left open: once a scope's unasked
+questions run out mid-round, Ten More fills the round with the session's earlier questions, none
+twice, so a round is shorter than ten only when the scope itself has fewer than ten. Ten More is
+offered only while an unasked question remains. Josh may prefer a round of only the unasked ones.
+
 <a id="d15"></a>
 **D15. What is the mix a promise about, and what does a ranked round hold?** ([L15](#l15))
 
@@ -2032,6 +2054,9 @@ should a second attempt identical to the first be ignored?
 items: the first round would have none, and Ten More, the daily session, and Review ask them.
 
 **Answered (Josh, 2026-11-27): the mix (a), due items (b), the points (a). The mix is of the whole round of ten, due items join from Ten More on, and the choice keeps its ten points. The second narrows the rule that a default session mixes in up to three due items.**
+
+**Built (2026-11-28, Phase 6),** and the daily session's due items take slots of its mix too, so
+half a daily session is irregular however many items are due.
 
 <a id="d16"></a>
 **D16. Should the exercises ask a key's irregular cell when its own is regular?** ([L9](#l9))
@@ -2801,6 +2826,84 @@ what D15 says; the same answer submitted twice leaves the second attempt unspent
 part-wrong answer and a double tap on Check.
 
 **How it differed:**
+
+- **A question is its verb and cell,** `QuizQuestion.Key` (with `QuizQuestion.cell`), since
+  `QuizQuestion`'s own equality also compares a re-ask, a step, a sentence, and a choice, and a
+  choice of ser's presente asks the same form as a typed one.
+- **The composition is `QuizDraw.round(cells:band:placing:excluding:using:)`.** `Draw.questions`
+  gives every slot its role, then places each question it is handed (`place(_:in:)`): a slot of
+  the role its verb would fill that could have held its irregularity, else a free slot that could,
+  else any free slot, else any, a core slot last. Only then are the reach and the irregularity of
+  the other slots assigned, counting the placed ones, so the half and Advanced's fifth are of all
+  ten. A placed question keeps its own cell. `QuizDraw.questions(cells:band:using:)` is the same
+  call with nothing placed, and draws exactly as before, so the challenge is unchanged. The
+  verbs of `excluding` are refused while another fits the slot; a slot that only an excluded
+  question fits takes it. `QuizDraw.mixing` and `Quiz.draw`'s `reserving:` are gone.
+- **The choice is drawn inside `Quiz.draw`** and handed to `round` with the due items, and
+  `drawRound` moves it after the shuffle to a position other than the first, as
+  `choicePosition` placed it before.
+- **Beyond the phase: the daily session** uses the same composition, its due items placed in the
+  mix rather than inserted beside a shorter draw. Three irregular due items made six irregular
+  questions of ten before. Due items in Ten More skip a question the session already asked.
+- **D14's open reading, put under D14:** when a scope of chosen verbs runs out of unasked
+  questions mid-round, Ten More fills the round with earlier ones, none twice in the round, so a
+  round is short only when the whole scope is. Ten More is offered while an unasked question
+  remains (`Quiz.hasUnaskedQuestion`, which stops at the first it finds). ser and tener at
+  Beginner, eighteen questions, ask ten, then the other eight and two of the first ten, then offer
+  nothing. A draw over a band never runs out in practice, so its `canContinue` is unchanged.
+  `scopedQuestions` lost `allowingRepeat`: the verb chosen for a cell is one not asked there in
+  the round nor, while any remain, in the session, then the one asked least, then the next in turn.
+- **The same second attempt.** `process(proposedAnswer:)` compares the two through
+  `AnswerSpelling.normalized`, so a changed spacing or case is the same answer, and
+  `processRecognition(_:)` compares the answer's `summary` (infinitive as typed, tense, person).
+  Both return nil, and the view's existing path for nil already plays the pop and announces the
+  line again, so `QuizView` needed no change.
+- **"Would this level ask it"** is `QuizLevel.asks(_:secondSingular:region:)` over
+  `QuizLevel.personNumbers(in:secondSingular:region:)`. The default quiz's due items, the Speed
+  Round's further cells, and `Mastery.layout` call it. `Quiz.personNumbers(for:)` stays for a
+  pool's entry, since a custom quiz's pool is its own.
+- **Tests.** The new suite, `DistinctQuestionsTests` (11 tests, one parameterized over the four
+  levels), pins every item of **Done when**: no round of nine scopes repeats a question over three
+  rounds and twenty seeds, with due core verbs; ser's model asks its nine in Spain and offers no
+  Ten More; Ten More over tener at Elementary asks none of the first round's; ser and tener fill
+  and then stop; a hundred ranked rounds a level are exactly half irregular, choice included, never
+  open on the choice, and at Advanced ask exactly two verbs beyond the 1,000; a ranked first
+  round is the same with items due as with none; Ten More's and the daily session's due items
+  keep the half; `round` places what it is handed once; and the same answer, typed or named, is not
+  spent. Against the old rules, put back inside the new code (the guard off, due items in the
+  first round and inserted beside a shorter draw, the choice outside the draw, repeats allowed in a
+  scoped round, Ten More always offered, no exclusion in the draw): 7 of the 10 tests then in the
+  suite failed, with 555 issues, the parameterized one 207 times (four irregular of ten at
+  Elementary). The daily test, added after, failed on the old daily draw with six irregular of ten.
+  Ten More's due-item test passed on the old code by chance (the old first round used up three of
+  the four due items) and `theRoundPlacesItsQuestionsInTheMix` calls the new function directly.
+- **Tests changed.** Five tests typed the same wrong answer twice to reach a correction and now
+  type a different one: `AnswerDiagnosisTests.aWrongRepairShowsItsOwnDiagnosis` (a slip, then the
+  infinitive), `QuizGuardTests.aNameTheFormAnswerDuringAHeldCorrectionChangesNothing`,
+  `QuizSecondAttemptTests.aSecondSlipGoesToTheCorrection`, and
+  `QuizLeaderboardTests.aSecondAttemptCountsAndAReaskDoesNot`, which also now answers rightly up to
+  the first question whose answer with an x added is a slip, since under the new draw the first
+  question of its unshuffled Elementary round is one where that is no slip. `QuizPracticeTests.theDefaultQuizMixesInAtMostThreeDueItemsTheMostOverdueFirst`
+  became `tenMoreMixesInAtMostThreeDueItemsTheMostOverdueFirst`.
+  `QuizVerbMixTests.aTenQuestionQuizMixesToo` now expects exactly five irregular of ten.
+- **Docs.** `docs/feature_architecture.md`: the due items, a round over chosen verbs, the draw's
+  composition, Rounds and Ten More, the second attempt, the choice questions, the daily session,
+  and `completeQuiz`'s row. `docs/privacy_policy_pending.md` records the shorter `questionCount`;
+  the staged bullet already says "a round" with no "of ten", so no wording changes.
+  `docs/project_structure.md` for the changed files and the new suite.
+- **The run.** 1,592 Swift Testing tests in 101 suites and 11 XCTest tests passed, in about 147
+  seconds, in English. SwiftLint reports 0 violations in 366 files.
+- **In the simulator.** On "Conjugar iPhone 17", in English, launched with `-quizLevel beginner`
+  (its region is Latin America): ser's model's Quiz asked eight questions, five presentes and three
+  commands, none twice, and the results ("Correct: 8 / 8") offered only Done. In Name the Form,
+  vuelve answered "volvar" with the presente and él earned "Check the infinitive. Try once more.";
+  Check again left the line and the field as they were, with no correction; "volver" then scored
+  5. On "Conjugar iPad Pro 11", in Spanish at Inicial: ser's model asked eight, "Correctas: 8 / 8",
+  with only Listo. In a typed question over decir, which a tap by label opened, "dice" earned the
+  regular-form line, a second Return left it as it was, and "di" scored 5. The iPad was shut down.
+- **Seen and left alone.** The results of an eight-question round show 80 as the score, out of 80
+  rather than 100, which is right for its length but has no "of" to say so. The iPhone's Name the
+  Form quiz was quit at its second question.
 
 ## Phase 7: The Exercises and Their Content
 

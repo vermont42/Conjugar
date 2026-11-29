@@ -37,6 +37,21 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
     self.personNumber = personNumber
   }
 
+  /// What makes two questions the same question: the verb and the cell, however each is asked. A
+  /// choice and a typed question of the same verb and cell ask the same form.
+  struct Key: Hashable, Sendable {
+    let verb: String
+    let cell: ConjugationCell
+  }
+
+  var key: Key {
+    Key(verb: verb, cell: cell)
+  }
+
+  var cell: ConjugationCell {
+    ConjugationCell(tense: tense, personNumber: personNumber)
+  }
+
   /// The same question, to be asked again, in `step`.
   func reasked(inStep step: Int? = nil) -> QuizQuestion {
     var question = self

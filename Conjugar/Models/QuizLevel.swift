@@ -133,6 +133,21 @@ nonisolated enum QuizLevel: String, CaseIterable, Sendable {
   func entry(for tense: DisplayTense) -> QuizPoolEntry? {
     pool.first { $0.tense == tense }
   }
+
+  /// The persons the level asks in a tense, in the learner's tú or vos and region
+  /// (`Quiz.personNumbers(in:secondSingular:region:)`). None for a tense the level does not ask.
+  func personNumbers(in tense: DisplayTense, secondSingular: DisplayPersonNumber, region: Region) -> [DisplayPersonNumber] {
+    guard let entry = entry(for: tense) else {
+      return []
+    }
+    return Quiz.personNumbers(in: tense, secondSingular: secondSingular, region: region).filter(entry.asks)
+  }
+
+  /// Whether the level asks the cell, in the learner's tú or vos and region. The default quiz's
+  /// due items, the Speed Round's further cells, and the Mastery page all ask this.
+  func asks(_ cell: ConjugationCell, secondSingular: DisplayPersonNumber, region: Region) -> Bool {
+    personNumbers(in: cell.tense, secondSingular: secondSingular, region: region).contains(cell.personNumber)
+  }
 }
 
 /// One tense a level asks, the persons it may not ask there, and how often it is drawn.

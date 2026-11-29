@@ -6,7 +6,8 @@
 //
 
 /// How the default quiz mixes in items the practice record says are due, so that a learner who
-/// never opens a review still relearns.
+/// never opens a review still relearns. They take slots of the round's mix
+/// (`round(cells:band:placing:excluding:using:)`), from Ten More on (`QuizScope.mixesDueItems`).
 nonisolated extension QuizDraw {
   /// At most this many of a round's questions come from the record.
   static let dueItemLimit = 3
@@ -118,15 +119,6 @@ nonisolated extension QuizDraw {
     verbs(in: frequencyBand ?? frequentBand)
       .filter { !$0.isIrregular && RegularRoot(infinitive: $0.infinitive) == ending }
       .map(\.infinitive)
-  }
-
-  /// The drawn questions with the due ones placed among them at random.
-  static func mixing(_ due: [QuizQuestion], into drawn: [QuizQuestion], using generator: inout some RandomNumberGenerator) -> [QuizQuestion] {
-    var questions = drawn
-    for question in due {
-      questions.insert(question, at: Int.random(in: 0...questions.count, using: &generator))
-    }
-    return questions
   }
 
   private static let attemptsPerPattern = 8

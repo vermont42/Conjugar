@@ -68,8 +68,22 @@ import Testing
     let spy = GameCenterSpy()
     let (quiz, _) = makeQuiz(level: .elementary, gameCenter: spy)
     quiz.start()
+    // Right answers up to the first question whose right answer with an x added is a slip, which
+    // a short form such as va is not.
+    func asksForASlip() -> Bool {
+      guard let question = quiz.currentQuestion, question.choice == nil else {
+        return false
+      }
+      return question.isSlip(rightAnswer(quiz) + "x", askedTenses: quiz.askedTenses)
+    }
+    for _ in 0..<5 where !asksForASlip() {
+      if !quiz.chooseIfAsked() {
+        quiz.process(proposedAnswer: rightAnswer(quiz))
+      }
+    }
     #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "x") == nil)
     #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .secondAttemptMatch)
+    quiz.chooseIfAsked()
     #expect(quiz.process(proposedAnswer: "zzzz") == .noMatch)
     quiz.continueAfterCorrection()
     finishRight(quiz)

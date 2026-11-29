@@ -13520,3 +13520,55 @@ the generator for that only when something was lost, so every other quiz comes o
 On the simulators I passed the level as a launch argument, so the stored setting stayed where it
 was. Beginner opened on jugar, Advanced on mojar, and the iPad in Spanish on agriar's negative
 command, one of that round's two rare verbs.
+
+## No Question Twice, and a Ranked Round That Is the Level's Own (2026-11-28)
+
+Phase 6 of the pedagogy fixes took on two findings about what a round holds. The first was that a
+round could ask the same question twice. The default quiz drew its due items and its balanced mix
+separately, so a Beginner with tener due could be asked tengo by both. A quiz over a small
+collection filled its ten by repeating: ser's model, which is ser alone, repeated a question in
+every round the review drew. The second was that the mix the docs promised, half the questions
+in an irregular cell, was a promise about nine questions, not ten. From Elementary up the choice
+between two sentences was added after the draw, and the due items were added beside it, outside
+the balance entirely.
+
+Josh had already answered both decisions. A small scope gets a shorter round. Ten More avoids the
+session's earlier questions while others remain. The mix is of the whole round. And the ranked
+first round mixes in no due items, so that every score on a level's board comes from that level's
+own mix rather than partly from one learner's weak points. Due items wait for Ten More, the daily
+session, and Review.
+
+The interesting part was making the choice and the due items part of the mix rather than
+additions to it. The draw already assigns every slot a role (core verb, compound, free), a reach
+over every verb, and an irregularity before it picks any verb, which is why its counts are exact.
+So the questions handed in from outside now arrive after the roles and before everything else.
+Each takes a slot of the role its verb would fill, one that could have held its irregularity, and
+then the reach and the irregularity of the remaining slots are worked out counting it. A due
+review of conozco takes a free irregular slot, and the draw finds four other irregular questions
+instead of five. The same composition now serves the daily session, which used to place three
+irregular reviews beside a draw that had already made its own half, for six of ten.
+
+Distinctness needed a notion of sameness. `QuizQuestion`'s equality compares whether it is a
+re-ask, its step, its sentence, and its choice, so a choice question about soy is not equal to a
+typed question asking soy, though both ask the same form. A small `Key` of verb and cell settled
+it. For a collection, the round now draws without replacement; when a later round runs out of
+unasked questions it fills itself with earlier ones, none twice, and Ten More is offered only
+while something unasked remains. The decision did not say which way to go when a scope has, say,
+eighteen questions, so I chose a full second round of the eight new ones and two old ones over a
+round of eight, and wrote that down for Josh.
+
+The last fix was small. After "Try once more.", a double tap on Check used to grade the same text
+as the second attempt and go straight to the correction. Now an identical second attempt changes
+nothing, and the view's existing path for an answer that waits announces the line again.
+
+Five older tests had reached a correction by typing the same wrong answer twice, which is exactly
+what no longer counts, so they now type a different one. Against the old rules put back in place,
+the new suite failed 555 times. One of its tests passed anyway, by luck: the old first round had
+used up three of the four due items, leaving Ten More only one, and one irregular review did not
+upset the half. The daily session with three due items showed the difference, six irregular of
+ten before and five after.
+
+On the iPhone, ser's model at Beginner in the Latin America region asked its eight questions,
+five presentes and three commands, and its results offered only Done. On the iPad, in Spanish, a
+second Return after "dice" for decir's tú command left the regular-form line where it was, and
+"di" then scored its five.

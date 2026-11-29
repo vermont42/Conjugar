@@ -825,16 +825,20 @@ second. Every read and write of the record goes by the quiz's injected clock (`Q
 the session's duration and the results' date, so a test can answer on one day and review on the
 next.
 
-**Due items in the default quiz.** Each round of the default quiz (`QuizScope.mixesDueItems`, the
-ranked scope) mixes in up to three due items (`QuizDraw.dueQuestions`), the most overdue first,
-placed at random among a draw of seven, in Ten More rounds too. A key conjugation asks the cell
+**Due items in the default quiz.** From Ten More on, each round of the default quiz
+(`QuizScope.mixesDueItems`, the ranked scope) mixes in up to three due items
+(`QuizDraw.dueQuestions`), the most overdue first, none the session has asked already. The first
+round, the ranked one, mixes in none, so that every ranked round of a level asks the level's own
+mix and a board's scores are not partly the learners' own weak points; the daily session and
+Review ask the due items from the first question. A key conjugation asks the cell
 missed while its miss stands, and otherwise a cell drawn from the irregular cells built on it that
 show it and that the level asks (tú or vos, region, and the level's persons included), of its verb,
 if the verb is in the band. A pattern asks the verb missed, if it is in the band, and otherwise its
 cell of a regular verb of its ending from the band. An item the level does not ask, or a verb beyond the band, waits for a review
-session. Due questions sit outside the mix of `QuizDraw`, which balances the rest, so a round with
-due items may have fewer than five irregular questions. A scoped or custom quiz asks only what was
-chosen.
+session. Due questions take slots of the round's mix (`QuizDraw.round(cells:band:placing:excluding:using:)`),
+a slot of the role their verb would fill and that could have held their irregularity, so a round
+with due items still asks exactly five irregular questions where the cells allow it. A scoped or
+custom quiz asks only what was chosen.
 
 **The migration.** On the first launch with no stored record, the store reads `LearnerVerbs`' old
 per-verb `review` schedules (or, for an entry from before them, a start at its last open) and gives
@@ -984,10 +988,15 @@ in every process); without one, a shuffling quiz uses the system's, and an unshu
   verbs** below. `QuizDraw` keeps its per-band data by `FrequencyBand?` (nil for every verb), so a
   custom quiz over a band other than the level's is mixed the same way.
 - **A round over chosen verbs** (My Verbs, a collection) draws tenses by weight the same way and
-  puts the scope's verbs into them, preferring a verb not already asked in that cell, then the verb
-  asked least, then the next in turn, so a defective verb gets its share of the cells it has. A
-  tense none of the verbs has is left out. Ten More passes the session's questions so far, so a
-  later round goes on taking turns with the earlier ones.
+  puts the scope's verbs into them, a verb not already asked in that cell, then the verb asked
+  least, then the next in turn, so a defective verb gets its share of the cells it has. A tense
+  none of the verbs has is left out. No round asks a question twice (a question is its verb and
+  cell, `QuizQuestion.Key`), so a scope with fewer distinct questions than ten asks a shorter round
+  of what it has: ser's model at Beginner in Spain asks nine. Ten More passes the session's
+  questions so far, so a later round takes turns with the earlier ones and asks none of their
+  questions until the scope has no other left, then fills the round with them. `Quiz.canContinue`
+  offers Ten More over chosen verbs only while one of their questions is unasked, so ser's model
+  offers none.
 - **Shorter** (Test Me) takes distinct cells one tense at a time, in an order drawn by weight, so the
   presente tends to come first. A beginner's three questions span its two tenses.
 - **Each** skips a cell the engine does not give for that verb (a defective verb's), asks tú or vos
@@ -1037,7 +1046,13 @@ and the Speed Round. The verb page and the tutor still show every form, since th
 
 The draw gives every slot its role (core, compound, free), its reach over every verb (within the
 1,000 or beyond), and its irregularity before choosing any verb, so the counts are exact, not
-likely, at thirty questions or ten. A slot that no verb fits gives up its ending, its role, and its
+likely, at thirty questions or ten. The default round is one call, `QuizDraw.round(cells:band:placing:excluding:using:)`:
+ten cells, and the round's choice and, from Ten More on, its due items as questions to place.
+After the roles, each placed question takes a slot of its verb's role that could have held its
+irregularity (else a free slot, else any, a core slot last), and its reach and irregularity count
+toward the round's, so the half and the fifth are of all ten questions, the choice included, which
+counts by its right sentence's verb and cell. No question of a round repeats another, and none
+repeats one of `excluding`, the session's earlier rounds, while another fits its slot. A slot that no verb fits gives up its ending, its role, and its
 reach, in that order, before its irregularity. A cell's room is counted by role, so a core slot and
 a free one can both count on Beginner's two irregular vosotros forms, sois and vais; a slot that loses its
 irregularity that way hands it to a regular free slot that can take one
@@ -1091,7 +1106,10 @@ edit, with a pop and a light tap, and VoiceOver announces the line. A right seco
 `.secondAttemptMatch`, 5 points, and is counted apart from `correctCount` (`secondAttemptCount`);
 `firstAttempts` keeps the slip for the results, which show "Correct: 8 / 10 · Second Try: 1" and a
 "First Try:" line on the row. A wrong second attempt, a second slip included, goes to the
-correction. One more try is all a question gets, whatever earns it. In the practice record a slip's
+correction. A second attempt the same as the first (a double tap on Check, or Return pressed
+again), spacing and case aside, is no attempt: `process(proposedAnswer:)` returns nil, changing
+nothing, and the view announces the line again. Name the Form's `processRecognition(_:)` does the
+same for the same infinitive, tense, and person. One more try is all a question gets, whatever earns it. In the practice record a slip's
 right repair moves the item as a right answer does but leaves a miss standing, and a diagnosis's
 right repair counts as wrong (see **The ladder**).
 
@@ -1180,8 +1198,10 @@ questions so far, re-asks not included, and `score`, `correctCount`, `secondAtte
 `reaskCount`, and `reaskCorrectCount` are computed from `questions` and `results` rather than kept
 alongside them. A round ends when the last question in `questions`, re-asks included, is answered.
 The results then offer Ten More while `Quiz.canContinue` (a finished round, not a quit, of a scope
-that `continues`): `continueSession()` appends a fresh draw of ten at the session's level, so every
-round has a first round's mix, and the score, the clock, and the questions so far carry on.
+that `continues`, and over chosen verbs one with a question still unasked): `continueSession()`
+appends a fresh draw of ten at the session's level, so every round has a first round's mix, and
+the score, the clock, and the questions so far carry on. A round over a scope with fewer than ten
+distinct questions is shorter, so `questionCount` can be below ten there.
 `roundCount` counts the rounds. Only the first round of a ranked session posts, and only its own
 questions' points (`firstRoundScore`, re-asks not counted), so every ranked score has the same
 ceiling, 100. The results' counts ("Correct: 8 / 10 · Second Try: 1 · Asked Again: 1 / 2") and
@@ -1356,7 +1376,7 @@ opens, so `startQuiz` with `verbPage` counts the same taps. Ten More sends no si
 | `tapSharePracticeSet` | `method` (`link` or `qrCode`) and `customChoice`, never which tenses or verbs | On Share Link or Show QR Code |
 | `viewPracticeSet` | `outcome` (`opened`, or `invalid` for a link that names nothing) and `source` | Once for each practice-set sheet a link opens |
 | `tapKeepPracticeSet` | None | On Keep as My Custom Quiz |
-| `completeQuiz` | `duration`, `questionCount` (10, 20, …, or 20, 40, … for Verb Essentials) except for a record session or a model's mixed practice | At each round's results |
+| `completeQuiz` | `duration`, `questionCount` (10, 20, …, or 20, 40, … for Verb Essentials; below ten, or between the tens, for chosen verbs whose distinct questions run out, which says how small the scope is) except for a record session or a model's mixed practice | At each round's results |
 | `quitQuiz` | `duration`, `questionNumber` except for a record session or a model's mixed practice | On Quit |
 | `abandonQuiz` | `questionNumber` except for a record session or a model's mixed practice | At the next launch, for each quiz the app was left during |
 
@@ -1632,8 +1652,9 @@ would use: "De niña, Ana jugaba al tenis todos los sábados." over "…jugó…
 of the difficulty of Spanish tenses lies (the pretérito or the imperfecto, the subjuntivo or the
 indicativo, the imperfecto de subjuntivo or the condicional after si), and typing a form never asks
 it. **Not a mode:** every default round from Elementary up, Ten More's included, asks exactly one
-(`QuizScope.mixesChoiceQuestions`, the ranked scope), so every ranked round of
-a level asks the same mix. My Verbs, custom quizzes, record sessions, and the exercises ask none,
+(`QuizScope.mixesChoiceQuestions`, the ranked scope), in one of the round's ten slots, never the
+first, so every ranked round of a level asks the same mix. The choice is part of that mix: it
+takes a slot of its verb's role and irregularity, and counts toward the half and the fifth. My Verbs, custom quizzes, record sessions, and the exercises ask none,
 and Beginner, whose tenses offer no contrast, has none.
 
 **The content** (`Models/ChoiceQuestions.json`, `Models/ChoiceQuestion.swift`). Each item has an id
@@ -1799,7 +1820,8 @@ there is a streak. Finishing one a day builds a streak. The name is Daily Sessio
 
 **What it asks.** The due items that the level asks and the band holds, most overdue first, up to
 all ten (`Quiz.draw`, through `QuizDraw.dueQuestions` with the round's length as its limit), then
-the default quiz's balanced draw for the rest, the due questions placed among them at random. A due
+the default quiz's balanced draw for the rest, the due questions taking slots of its mix, so that
+half the session still asks an irregular cell. A due
 item the level does not ask (a yo pretérito at Beginner) or whose verb is beyond the band waits for
 Review, as in the default quiz. No choice question, since a choice moves nothing in the record.
 `QuizScope.isDaily` turns off ranking and Ten More; the session starts the Live Activity and is

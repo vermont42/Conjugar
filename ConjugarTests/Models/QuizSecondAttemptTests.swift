@@ -64,7 +64,8 @@ import Testing
     let quiz = startedQuiz()
     let answer = slip(quiz)
     quiz.process(proposedAnswer: answer)
-    #expect(quiz.process(proposedAnswer: answer) == .noMatch)
+    // Another slip, since the same answer again is not a second attempt.
+    #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "y") == .noMatch)
     #expect(quiz.isHeld)
     #expect(!quiz.isAwaitingSecondAttempt)
     #expect(!quiz.isClockRunning)

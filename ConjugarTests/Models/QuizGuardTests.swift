@@ -76,9 +76,9 @@ import Testing
     #expect(quiz.start(scope: .recognition()))
     let recognition = try #require(quiz.currentQuestion?.recognition)
     let wrong = RecognitionAnswer(infinitive: "zzzz", tense: .presenteDeIndicativo, personNumber: .firstSingular)
-    // A part right earns one more try, which the second wrong answer uses.
+    // A part right earns one more try, which another wrong answer uses.
     if quiz.processRecognition(wrong) == nil {
-      #expect(quiz.processRecognition(wrong) == .noMatch)
+      #expect(quiz.processRecognition(RecognitionAnswer(infinitive: "zzzy", tense: .presenteDeIndicativo, personNumber: .firstSingular)) == .noMatch)
     }
     #expect(quiz.isHeld)
     let held = Snapshot(quiz)
