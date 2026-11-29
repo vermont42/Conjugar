@@ -99,10 +99,12 @@ nonisolated enum ConjugationMatch {
     }
   }
 
-  private static let foldedMarks: Set<Unicode.Scalar> = ["\u{0301}", "\u{0308}"]
-  private static let bareMarks: Set<Unicode.Scalar> = ["\u{0301}", "\u{0308}", "\u{0303}"]
+  // A grave accent (U+0300) folds as the acute does, since a keyboard set to French or Italian
+  // types sè for sé.
+  private static let foldedMarks: Set<Unicode.Scalar> = ["\u{0301}", "\u{0300}", "\u{0308}"]
+  private static let bareMarks: Set<Unicode.Scalar> = ["\u{0301}", "\u{0300}", "\u{0308}", "\u{0303}"]
 
-  /// "habló" → "hablo", "pingüino" → "pinguino", "año" unchanged.
+  /// "habló" → "hablo", "hablò" → "hablo", "pingüino" → "pinguino", "año" unchanged.
   static func foldingAccents(_ text: String) -> String {
     removing(foldedMarks, from: text)
   }

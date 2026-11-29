@@ -800,12 +800,12 @@ class Quiz {
     if let answer = question.writtenAnswer {
       let isRight = question.grade(proposedAnswer) == .totalMatch
       if !isRight, firstAttempt == nil {
-        if let diagnosis = question.diagnosis(of: proposedAnswer) {
+        if let diagnosis = question.diagnosis(of: proposedAnswer, askedTenses: askedTenses) {
           firstAttempt = proposedAnswer
           firstAttemptDiagnosis = diagnosis
           return nil
         }
-        if question.isSlip(proposedAnswer) {
+        if question.isSlip(proposedAnswer, askedTenses: askedTenses) {
           firstAttempt = proposedAnswer
           return nil
         }
@@ -851,11 +851,18 @@ class Quiz {
       }
       correction = QuizCorrection(
         difference: question.difference(from: proposedAnswer),
-        diagnosis: question.diagnosis(of: proposedAnswer),
+        diagnosis: question.diagnosis(of: proposedAnswer, askedTenses: askedTenses),
         willBeReasked: willBeReasked
       )
     }
     return result
+  }
+
+  /// The tenses the session asks: its pool at its level, and every tense its questions ask, a
+  /// review's beyond the level included. An answer right but for its accents is not said to be a
+  /// cell outside them (`QuizQuestion.diagnosis(of:askedTenses:)`).
+  var askedTenses: Set<DisplayTense> {
+    Set(scope.pool(level: lastLevel).map(\.tense)).union(questions.map(\.tense))
   }
 
   /// How a typed answer reached its result, for the practice record. A diagnosis's repair counts as
@@ -1276,7 +1283,10 @@ extension Quiz {
     QuizQuestion("predecir", .futuroDeIndicativo, .firstSingular),      // predeciré
     QuizQuestion("huir", .pretérito, .firstSingular),                   // huí
     QuizQuestion("adecuar", .presenteDeIndicativo, .firstSingular),     // adecúo
-    QuizQuestion("tener", .presenteDeIndicativo, .thirdPlural)          // ellos tienen, ustedes tienen
+    QuizQuestion("tener", .presenteDeIndicativo, .thirdPlural),         // ellos tienen, ustedes tienen
+    QuizQuestion("ir", .imperativoPositivo, .firstPlural),              // vamos, vayamos
+    QuizQuestion("hablar", .presenteDeSubjuntivo, .firstSingular),      // hable, que hable, que yo hable
+    QuizQuestion("arrepentir", .imperativoNegativo, .secondSingularTú)  // arrepientas, no arrepientas, te arrepientas
   ]
 
   static let framesFixture: [Question] = [
@@ -1310,10 +1320,15 @@ extension Quiz {
     QuizQuestion("enseñar", .condicional, .thirdSingular),              // ensenaria: ñ and an accent
     QuizQuestion("hablar", .imperativoNegativo, .secondSingularTú),     // hablez: one letter, beside the frame's "no"
     QuizQuestion("decir", .perfectoDeIndicativo, .thirdPlural),         // han dicjo: one letter in a compound
+    QuizQuestion("saber", .presenteDeIndicativo, .firstSingular),       // sè: a grave accent, another try
+    QuizQuestion("estar", .presenteDeIndicativo, .thirdSingular),       // esta: a dropped accent, not the regular form
     QuizQuestion("hablar", .pretérito, .thirdSingular),                 // hablo: the presente, so a diagnosis
     QuizQuestion("comer", .pretérito, .firstSingular),                  // comio: comió, the wrong person, so a correction
     QuizQuestion("hablar", .presenteDeSubjuntivo, .firstSingular),      // hablé: the pretérito, so a diagnosis
-    QuizQuestion("ser", .presenteDeIndicativo, .firstSingular)          // sot: too short for a one-letter slip
+    QuizQuestion("ser", .presenteDeIndicativo, .firstSingular),         // sot: too short for a one-letter slip; soy. is right
+    QuizQuestion("dar", .imperativoNegativo, .secondSingularTú),        // ds: two letters typed, too short beside the frame's "no"
+    QuizQuestion("atrever", .imperativoPositivo, .secondSingularTú),    // atreve: no answer without its pronoun, corrected to atrévete
+    QuizQuestion("hablar", .futuroDeIndicativo, .firstSingular)         // hablare: below Advanced a dropped accent, another try; at it the futuro de subjuntivo
   ]
 
   static let diagnosesFixture: [Question] = [
@@ -1331,7 +1346,11 @@ extension Quiz {
     QuizQuestion("hablar", .presenteDeIndicativo, .secondSingularTú),   // hablás: the form for vos
     QuizQuestion("hablar", .perfectoDeIndicativo, .firstSingular),      // ha hablado: the form for él
     QuizQuestion("hablar", .pretérito, .thirdSingular),                 // hablo: the presente de indicativo (yo)
-    QuizQuestion("comer", .presenteDeIndicativo, .firstSingular)        // comer: the infinitivo
+    QuizQuestion("comer", .presenteDeIndicativo, .firstSingular),       // comer: the infinitivo
+    QuizQuestion("decir", .pretérito, .thirdPlural),                    // dijieron: the ending loses its i after the j
+    QuizQuestion("hablar", .pretérito, .secondSingularTú),              // hablastes: the tú pretérito has no final s
+    QuizQuestion("oír", .presenteDeIndicativo, .secondSingularTú),      // oies: an i between vowels is written y
+    QuizQuestion("decir", .imperativoPositivo, .secondSingularTú)       // dice: the regular form, as hace for haz
   ]
 
   static let essentialsFixture: [Question] = VerbEssentials.steps(for: [

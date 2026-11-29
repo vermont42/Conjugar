@@ -34,8 +34,8 @@ decisions a phase builds.
 |---:|---|---|---|---|---|
 | 1 | Done | 2026-11-28 | `2995bbf` | C1, C2, C10, C11 | D1 |
 | 2 | Done | 2026-11-28 | `cb60316` | L1, L2, L3, L4, C4 | D2, D3, D4, D5 |
-| 3 | Awaiting Josh | 2026-11-28 | | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
-| 4 | Not started | | | L10, L11, L12, L13 | D8, D9, D10 |
+| 3 | Done | 2026-11-28 | `87901d4` | L5, L6, P7, and from G2 the schedule's comment and Mastery's intro | D6, D7 |
+| 4 | Awaiting Josh | 2026-11-28 | | L10, L11, L12, L13, and from G5 row 13 | D8, D9, D10 |
 | 5 | Not started | | | L7, L8, L19 | D11, D12, D13 |
 | 6 | Not started | | | L14, L15, and from S4 what a level asks | D14, D15 |
 | 7 | Not started | | | L9, L18, L21, C6 | D16, D17 |
@@ -444,6 +444,13 @@ into `¡no [ ]!` is right.
 the frame's words not. Add the grave accent and strip a trailing period. The first three need
 new diagnosis lines or a ruling: see [D8](#d8).
 
+**Fixed on `master` (2026-11-28, Phase 4).** As suggested, and the three errors are named under
+D8. The minimum is `AnswerSlip.isSlip(_:of:supplied:)`'s, given the frame's words by
+`AnswerFrame.suppliedWords`. The grave accent folds in `ConjugationMatch`'s marks, for search's
+`.folded` too. A period is trimmed with the frame's punctuation, at either end. The frame's words
+typed in their order are not repeated, whichever of them were typed, so "no arrepientas" and "te
+arrepientas" both give no te arrepientas.
+
 <a id="l11"></a>
 ### L11. A reflexive-only verb's command is right without its pronoun (Run, Medium)
 
@@ -463,6 +470,11 @@ rests on "the quiz asks no pronominal verb", which was true when it was written.
 
 **Fix.** In `shownSpellings`, add the bare form only where the frame supplies the pronoun or the
 form is a gerundio. See [D9](#d9).
+
+**Fixed on `master` (2026-11-28, Phase 4).** As suggested, judged by the reflexive-only quiz frame's
+supplied words. The diagnoser's constructions also leave out the bare form in the affirmative
+command, or "arrepiente" was told its stem change was missing, and the match against another cell
+takes a reflexive-only verb's cells only with their pronoun, or "atreve" was "the presente (él)".
 
 <a id="l12"></a>
 ### L12. Some diagnoses name the wrong lesson (Run, Low)
@@ -486,6 +498,11 @@ points away from what the learner needs.
 **Fix.** In `regularForm()`, also count the form built with only the spelling and stem-vowel
 features as regular. For the accent cases, see [D10](#d10).
 
+**Fixed on `master` (2026-11-28, Phase 4).** dice, tiene, and viene get the line hace gets, and the
+comment on `diagnosis(of:askedTenses:)` and `docs/feature_architecture.md` now say why. hablare and
+hablara are ruled under D10. esta for está, which D10 did not rule, is now "Almost!": the
+regular-form line is never said of an answer right but for its accents.
+
 <a id="l13"></a>
 ### L13. "vayamos" is marked wrong for ir's nosotros command (Run, Low)
 
@@ -499,6 +516,9 @@ second attempt, though many courses drill the subjunctive behind que. A subject 
 same place is forgiven.
 
 **Fix.** See [D10](#d10).
+
+**Fixed on `master` (2026-11-28, Phase 4).** vayamos is accepted, and a leading que is forgiven
+before the subjunctive tenses. See D10.
 
 <a id="l14"></a>
 ### L14. A round can ask the same question twice (Run, Medium)
@@ -1164,6 +1184,9 @@ principio." The rest is Phase 11's.
 Row 13 (`:41`, `:64`) rules on iros and -aos "while the quiz asks no pronominal verb".
 Reflexive-only verbs are drawn now ([L11](#l11)). The ruling still holds. The audit also never
 weighed vayamos ([L13](#l13)).
+
+**Fixed on `master` (2026-11-28, Phase 4).** Row 13 now says that reflexive-only verbs are asked and
+that the ruling holds, since irse is not one of them, and row 14 records vayamos.
 
 ## Accessibility and Localization
 
@@ -1831,6 +1854,20 @@ search field empty (`browse`) do not demote, since neither is a search's result.
 
 **Answered (Josh, 2026-11-27): (b). The three errors are named, with new lines that Josh reviews in both languages before they ship.**
 
+**Built (2026-11-28, Phase 4), for Josh to review.** Each is the right form with one change. The
+lines:
+
+| Case | Example | English | Spanish |
+|---|---|---|---|
+| `iAfterPreteriteJ` | dijieron, trajiera, condujiese | In decir, the ending loses its i after the pretérito’s j. | En decir, la terminación pierde la i tras la j del pretérito. |
+| `preteriteFinalS` | hablastes, tuvistes; for vos too | The pretérito for tú has no final s. | El pretérito de tú no lleva s final. |
+| `iBetweenVowels` | oies, huio, construien | In oír, an i between vowels is written y. | En oír, la i entre vocales se escribe y. |
+
+The j check covers the cells built on the pretérito's third person plural (the pretérito ellos,
+both imperfect subjunctives, the futuro de subjuntivo), and only verbs whose infinitive has no j,
+so tejieron stays right. The y check covers verbs whose infinitive has no y, so ayudar's y is never
+called an i. leió keeps its older line, which names the ending.
+
 <a id="d9"></a>
 **D9. Is a reflexive-only verb's command right without its pronoun?** ([L11](#l11))
 
@@ -1841,6 +1878,9 @@ search field empty (`browse`) do not demote, since neither is a search's result.
 **Recommended: (a).** The bare gerundio stays accepted.
 
 **Answered (Josh, 2026-11-27): (a). Only the form with its pronoun is right for a reflexive-only verb's affirmative command. The bare gerundio stays accepted.**
+
+**Built (2026-11-28, Phase 4).** "atreve", "queja", and "arrepiente" go to the correction at once,
+with no diagnosis, and it shows atrévete.
 
 <a id="d10"></a>
 **D10. Three rulings on what is right and what a line says.** ([L12](#l12), [L13](#l13))
@@ -1856,6 +1896,18 @@ search field empty (`browse`) do not demote, since neither is a search's result.
   Within the pool, hablo for habló keeps its line.
 
 **Answered (Josh, 2026-11-27): vayamos is accepted once the session has read the *Diccionario panhispánico de dudas* on ir and shown Josh the entry; a leading que is forgiven before the subjunctive tenses only; and an accent-only miss that lands on a tense outside the session's says "Almost!".**
+
+**Built (2026-11-28, Phase 4).** **The entry, for Josh.** rae.es refused the scripted fetch, as it
+did for the variant audit, and Claude in Chrome was not connected, so the session read the DPD's
+[ir](https://www.rae.es/dpd/ir) entry through search-engine extracts, as the audit's first pass
+did. They say that vamos is "hoy la primera persona del plural del presente de indicativo", that it
+is used "con más frecuencia que vayamos" as the exhortation, as a remnant of its old subjunctive
+value, and that vayamos in that sense "ha quedado casi relegada a la lengua literaria". So vayamos
+is standard and rarer. It is accepted in the quiz only, and the verb page keeps vamos. Josh may
+want the page read in Chrome before he commits. **que** is forgiven before the eight subjunctive
+tenses, simple and compound, then a subject pronoun (que yo hable), but not before a negative
+command. **The session's tenses** are `Quiz.askedTenses`: the scope's pool at the level, and every
+tense the session's questions ask, so a review's tenses beyond the level count.
 
 <a id="d11"></a>
 **D11. Which commands should the quiz never ask?** ([L7](#l7))
@@ -2515,6 +2567,57 @@ Josh ruled.
 question's comment, and the new ones above.
 
 **How it differed:**
+
+- **The DPD was read through search-engine extracts,** not the page: rae.es answered the scripted
+  fetch with a 403, and Claude in Chrome was not connected. D10's note quotes what the extracts
+  give. vayamos is built, since every extract agrees that it is standard. Josh may want the page
+  itself read before he commits.
+- **The session's tenses** are a new `Quiz.askedTenses`, passed to
+  `QuizQuestion.diagnosis(of:askedTenses:)` and `isSlip(_:askedTenses:)`. The parameter defaults to
+  nil, which counts every tense as asked, so callers outside a quiz and the older tests keep their
+  behavior.
+- **esta for está is now "Almost!"** L12 listed it and D10 did not rule on it. The regular-form line
+  is not said of an answer that is right but for its accents, and since esta is no other cell of
+  estar, it is a slip. Josh may prefer the old line.
+- **Two holes the fixes opened, closed in the same change.** With the bare affirmative command no
+  longer accepted, the diagnoser still built it as a construction, so "arrepiente" for arrepiéntete
+  was told "the stem's e becomes i", and "atreve" matched atrever's bare presente and was told "That
+  is the form of the Presente de Indicativo (él)". The constructions now leave the bare form out of
+  the affirmative command, and the cell match takes a reflexive-only verb's cells with their pronoun
+  only.
+- **dijieron's check reaches the subjunctives built on the same stem** (dijiera, dijiese, dijere),
+  where the error is the same one. The phase named only the pretérito.
+- **The frame's words** are now not repeated when the learner types any of them in their order,
+  which also covers "te arrepientas", as the old rule did, and "no arrepientas", which it did not.
+  The answer is still wrong when they are typed out of order ("te no arrepientas").
+- **The fixtures grew.** `slips` gained sè, esta, ds, atreve, and hablare (15 questions);
+  `diagnoses` gained dijieron, hablastes, oies, and dice (19); `grading` gained vamos, que hable, and
+  no te arrepientas (13). `QuizSecondAttemptTests.theSlipsFixtureBehavesAsItsCommentsSay` and
+  `AnswerDiagnosisTests.theDiagnosesFixtureBehavesAsItsCommentsSay` follow them, the first now
+  composing each answer through its frame as the view does.
+  `ReflexivePronounTests.theQuizAcceptsTheFormWithAndWithoutItsPronoun` now expects "arrepiente" to
+  be wrong for the tú command.
+- **Tests.** The new suite, `NearMissTests` (20 tests, two of them parameterized), pins every item
+  of **Done when**. Since its tests use the new API, the old rules were put back temporarily
+  instead: no grave accent, the minimum on the whole answer, no period trimmed, the old overlap, no
+  que, the bare command accepted, no vayamos, no analogy checks, the feature-less regular form only,
+  and no filter on the matched cells. 15 of the 20 tests failed, with the two fixture tests and the
+  reflexive test, 49 issues in all. The five that passed pin what did not change: a frame's words
+  typed out of order, a dropped accent in a tense the session asks, que before the indicative, the
+  English lines, and `askedTenses` itself.
+- **The run.** 1,569 Swift Testing tests in 99 suites and 11 XCTest tests passed, in about 145
+  seconds, in English. SwiftLint reports 0 violations in 363 files.
+- **In the simulator.** On "Conjugar iPhone 17", in English, at Beginner: `grading` took all 13
+  answers, vayamos, "que hable", and "no arrepientas" included. `slips` gave "Almost!" for sè, esta,
+  and hablare, a right answer for "soy.", and the correction at once for "ds" (showing no des) and
+  for "atreve" (showing atrévete). `diagnoses` showed the three new lines and dice's regular-form
+  line, each repaired at 5 points. On "Conjugar iPad Pro 11", in Spanish, at Advanced, `diagnoses`
+  showed the four lines in Spanish. The iPad was shut down afterward.
+- **Seen and left alone.** The fixture runs left records behind: the iPhone's practice record holds
+  this session's misses, and the iPad's Advanced best is now 170 from a 19-question fixture round.
+  The correction of "atreve" against atrévete marks the v of the answer and the év and t of the right
+  one, which is the alignment's cheapest path but reads oddly. After `conjugar://quiz/start` the
+  field again did not take focus until tapped, as Phase 1 noted.
 
 ## Phase 5: What the Quiz Asks
 

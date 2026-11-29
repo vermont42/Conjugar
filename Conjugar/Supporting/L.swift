@@ -180,6 +180,18 @@ nonisolated enum L {
       String(localized: "Diagnosis.stemChangeMisplaced \(infinitive)")
     }
 
+    static func iAfterPreteriteJ(_ infinitive: String) -> String {
+      String(localized: "Diagnosis.iAfterPreteriteJ \(infinitive)")
+    }
+
+    static func preteriteFinalS(_ pronoun: String) -> String {
+      String(localized: "Diagnosis.preteriteFinalS \(pronoun)")
+    }
+
+    static func iBetweenVowels(_ infinitive: String) -> String {
+      String(localized: "Diagnosis.iBetweenVowels \(infinitive)")
+    }
+
     static func regularForm(_ infinitive: String, _ tense: String) -> String {
       String(localized: "Diagnosis.regularForm \(infinitive) \(tense)")
     }

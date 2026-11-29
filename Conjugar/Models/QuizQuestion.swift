@@ -93,9 +93,11 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
 
   /// Every spelling the quiz takes as right, irregularity-marked where the engine marks it, as
   /// the quiz would show it: the written answer first; a reflexive-only verb's form without its
-  /// pronoun (arrepiento beside me arrepiento); and each standard variant of the cell
+  /// pronoun where the frame supplies the pronoun (arrepiento beside me arrepiento) and in the
+  /// gerundio (me estoy arrepintiendo is Spanish); and each standard variant of the cell
   /// (`StandardVariants`), such as frito beside freído or the rió that the 2010 *Ortografía*
-  /// retired beside rio, with and without that pronoun.
+  /// retired beside rio, with that pronoun and, where the bare form is taken, without it. An
+  /// affirmative command's pronoun is the blank's to type, so atreve is no answer for atrévete.
   var shownSpellings: [String] {
     var spellings: [String] = []
     func add(_ spelling: String) {
@@ -106,15 +108,18 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
     if let writtenAnswer {
       add(writtenAnswer)
     }
-    if case let .success(bare) = TenseBridge.conjugate(infinitive: verb, tense: tense, personNumber: personNumber) {
+    let isReflexiveOnly = ReflexivePronoun.isReflexiveOnly(verb)
+    let takesBareForm = !isReflexiveOnly || tense == .gerundio || framesSupplyReflexivePronoun
+    if takesBareForm, case let .success(bare) = TenseBridge.conjugate(infinitive: verb, tense: tense, personNumber: personNumber) {
       add(bare)
     }
-    let isReflexiveOnly = ReflexivePronoun.isReflexiveOnly(verb)
     for variant in StandardVariants.forms(infinitive: verb, tense: tense, personNumber: personNumber) {
       if isReflexiveOnly {
         add(ReflexivePronoun.attach(to: variant, tense: tense, personNumber: personNumber))
       }
-      add(variant)
+      if takesBareForm {
+        add(variant)
+      }
     }
     // A sentence is the prompt, and in it either imperfect subjunctive is right.
     if sentence != nil, let other = tense.otherImperfectSubjunctive {
@@ -123,6 +128,16 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
       }
     }
     return spellings
+  }
+
+  /// Whether the cell's frame, as a reflexive-only verb's, puts the reflexive pronoun before the
+  /// blank: a finite form's `yo me [ ]` and a negative command's `¡no te [ ]!`. A sentence's frame
+  /// supplies the same words as the quiz's (`GapSentence.frame(personNumber:)`).
+  private var framesSupplyReflexivePronoun: Bool {
+    guard let pronoun = ReflexivePronoun.pronoun(for: personNumber) else {
+      return false
+    }
+    return AnswerFrame.quizFrame(tense: tense, personNumber: personNumber, isReflexiveOnly: true).suppliedWords.contains(pronoun)
   }
 
   /// `shownSpellings`, lowercased: every answer the quiz takes as right.
@@ -144,14 +159,11 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
 
   /// The answer that a filled blank gives, ready for `grade(_:)`: the frame's own words of the
   /// answer, such as a negative command's "no", then the blank. A subject pronoun of the asked
-  /// person typed into the blank is dropped first, so that "yo me arrepiento" in `yo me [ ]` does
-  /// not become "me yo me arrepiento".
+  /// person typed into the blank is dropped first, and before a subjunctive a que, so that "yo me
+  /// arrepiento" in `yo me [ ]` does not become "me yo me arrepiento", nor "que me arrepienta"
+  /// "me que me arrepienta".
   func answer(filling blank: String) -> String {
-    var typed = AnswerSpelling.normalized(blank)
-    for pronoun in AnswerSpelling.leadingPronouns(tense: tense, personNumber: personNumber) where typed.hasPrefix(pronoun + " ") {
-      typed = String(typed.dropFirst(pronoun.count + 1))
-      break
-    }
+    let typed = AnswerSpelling.withoutLeadingWords(AnswerSpelling.normalized(blank), tense: tense, personNumber: personNumber)
     return frame.answer(filling: typed)
   }
 

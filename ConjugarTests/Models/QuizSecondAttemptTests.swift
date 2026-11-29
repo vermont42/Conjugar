@@ -111,20 +111,29 @@ import Testing
       (QuizQuestion("ir", .futuroDeIndicativo, .firstSingular), "ire"),
       (QuizQuestion("enseñar", .condicional, .thirdSingular), "ensenaria"),
       (QuizQuestion("hablar", .imperativoNegativo, .secondSingularTú), "no hablez"),
-      (QuizQuestion("decir", .perfectoDeIndicativo, .thirdPlural), "han dicjo")
+      (QuizQuestion("decir", .perfectoDeIndicativo, .thirdPlural), "han dicjo"),
+      (QuizQuestion("saber", .presenteDeIndicativo, .firstSingular), "sè"),
+      (QuizQuestion("estar", .presenteDeIndicativo, .thirdSingular), "esta")
     ]
     let errors: [(QuizQuestion, String)] = [
       (QuizQuestion("hablar", .pretérito, .thirdSingular), "hablo"),
       (QuizQuestion("comer", .pretérito, .firstSingular), "comio"),
       (QuizQuestion("hablar", .presenteDeSubjuntivo, .firstSingular), "hablé"),
-      (QuizQuestion("ser", .presenteDeIndicativo, .firstSingular), "sot")
+      (QuizQuestion("ser", .presenteDeIndicativo, .firstSingular), "sot"),
+      (QuizQuestion("dar", .imperativoNegativo, .secondSingularTú), "ds"),
+      (QuizQuestion("atrever", .imperativoPositivo, .secondSingularTú), "atreve")
     ]
-    #expect(Quiz.slipsFixture == slips.map(\.0) + errors.map(\.0))
+    let hablaré = QuizQuestion("hablar", .futuroDeIndicativo, .firstSingular)
+    #expect(Quiz.slipsFixture == slips.map(\.0) + errors.map(\.0) + [hablaré])
     for (question, answer) in slips {
-      #expect(question.isSlip(answer), "\(answer)")
+      #expect(question.isSlip(question.answer(filling: answer)), "\(answer)")
     }
     for (question, answer) in errors {
-      #expect(!question.isSlip(answer), "\(answer)")
+      #expect(!question.isSlip(question.answer(filling: answer)), "\(answer)")
     }
+    let soy = QuizQuestion("ser", .presenteDeIndicativo, .firstSingular)
+    #expect(soy.grade(soy.answer(filling: "soy.")) == .totalMatch)
+    #expect(hablaré.isSlip("hablare", askedTenses: Set(QuizLevel.elementary.pool.map(\.tense))))
+    #expect(!hablaré.isSlip("hablare", askedTenses: Set(QuizLevel.advanced.pool.map(\.tense))))
   }
 }

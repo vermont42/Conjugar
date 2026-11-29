@@ -80,6 +80,11 @@ nonisolated enum StandardVariants {
     if infinitive == "satisfacer", tense == .imperativoAfirmativo(.secondSingular) {
       forms.append("satisface")
     }
+    // The DPD's entry on ir: vamos is the commoner exhortation, and the subjunctive vayamos, in
+    // that sense now mostly literary, is still standard.
+    if infinitive == "ir", tense == .imperativoAfirmativo(.firstPlural) {
+      forms.append("vayamos")
+    }
     return forms.map { $0.lowercased() }
   }
 

@@ -13393,3 +13393,59 @@ In the simulator, a seeded iPhone offered ir's card with four items due for Revi
 to the background, and a widget link to tener, no card came back, Review still counted four, and
 tener's keys sat in the fourth box as before, with Mastery still counting tener. The iPad, in
 Spanish, did the same with its own record and showed the new Spanish intro.
+
+## A Slip Is a Typing Slip (2026-11-28)
+
+Phase 4 of the pedagogy fixes was about the line between a typing slip and a real error. A slip
+earns "Almost! Try once more." and, since Phase 2, a slip's repair counts as a right answer in the
+practice record. So whatever the slip rule lets through is a grammatical error the record forgets.
+The review had found four ways through it. dijieron for dijeron is one inserted letter, but the
+missing i is the very rule a learner of decir's pretérito is learning. hablastes for hablaste is one
+added letter, and the classic analogical error of the second person. oies for oyes is one changed
+letter, and the spelling rule of oír. And the rule's four-letter minimum counted the frame's own
+words, so "ds" typed after `¡no` was judged as the five letters of "no des" and earned a second try,
+while "sot" for soy was too short.
+
+Josh had ruled that the three errors get lines of their own. Each is an exact construction, the
+right form with one change, as every other diagnosis is. The j check puts the i back after a strong
+pretérito's j, but only for a verb whose infinitive has no j, because tejer's tejieron is right. The
+y check writes each y between vowels as i, but only for a verb whose infinitive has no y, so that
+ayudar's y is never called an i. I extended the j check to the subjunctives built on the same stem
+(dijiera, dijiese), where the error is the same one. The English and Spanish lines are drafts, and
+Josh reviews them before anything ships. The minimum now counts the blank's own letters: the
+auxiliary of a compound counts and the frame's "no" or "te" does not.
+
+Three small holes went with it. A grave accent now folds like an acute, since a French or Italian
+keyboard types sè. A final period is dropped with the frame's punctuation, so "soy." is right. And
+the frame's words typed by the learner are no longer repeated when typed in their order: "no
+arrepientas" in `¡no te [ ]!` used to become "no te no arrepientas".
+
+The reflexive-only command was the other half. Since the quiz began asking atreverse and quejarse,
+"atreve" had scored full points for atrévete, and a typo of either was corrected toward the form
+Spanish does not have. The bare form is now accepted only where the frame supplies the pronoun, and
+in the gerundio. Removing it exposed two diagnoses that leaned on it. "arrepiente" was told that its
+stem's e becomes i, because the diagnoser still treated the bare command as something a model could
+build, and "atreve" was told it was the presente (él), which for this verb is se atreve. Both are
+closed: the constructions leave the bare command out, and a reflexive-only verb matches another cell
+only with its pronoun.
+
+dice for di used to be named as the presente (él), while hace for haz got the regular-form line.
+They are one error, the textbook rule that the tú command is the él presente, so the regular-form
+check now also builds the form with only the spelling and stem-vowel changes, and dice, tiene, and
+viene get the line hace gets.
+
+Josh's last rulings concerned accents and two forms. A dropped accent that lands on a tense the
+session never asks, such as hablare for hablaré below Advanced, is now a slip rather than "That is
+the form of the Futuro de Subjuntivo". The quiz passes its tenses (its pool at the level, plus every
+tense its questions ask) down to the slip and diagnosis checks. hablo for habló keeps its line,
+because the presente is in every pool. I also made esta for está a slip. The ruling did not cover
+it, but the regular-form line it got pointed at estar's irregularity when the learner had only
+dropped an accent. A leading que is forgiven before the subjunctive tenses, as a subject pronoun
+is. And vayamos is accepted beside vamos for ir's nosotros command. The ruling asked that the
+*Diccionario panhispánico de dudas* be read first. rae.es refused the fetch and Chrome was not
+connected, so I read the entry through search extracts: vamos is the commoner exhortation, and
+vayamos is standard but now mostly literary. The note in the plan quotes it for Josh.
+
+The new suite fails, with the old rules put back, in every test of the new behavior, 49 issues in
+all. The iPhone, in English, and the iPad, in Spanish, showed each new line, each "Almost!", and
+each correction where the fixtures say they should.

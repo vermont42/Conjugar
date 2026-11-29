@@ -28,6 +28,13 @@ nonisolated enum AnswerDiagnosis: Equatable, Sendable {
   case stemChangeMissing(infinitive: String, from: String, to: String)
   /// piensamos for pensamos: a stem change where the verb makes none.
   case stemChangeMisplaced(infinitive: String)
+  /// dijieron for dijeron, trajiera for trajera: the regular ending's i kept after the j of a
+  /// pretérito stem.
+  case iAfterPreteriteJ(infinitive: String)
+  /// hablastes for hablaste: the s of the other second-person forms added to the pretérito's.
+  case preteriteFinalS(person: DisplayPersonNumber)
+  /// oies for oyes, huio for huyo: an i written between vowels where the verb writes y.
+  case iBetweenVowels(infinitive: String)
   /// tení for tuve, hacido for hecho: the form a regular verb would have. `tense` is where the
   /// irregularity lies, which in a compound tense is the participle.
   case regularForm(infinitive: String, tense: DisplayTense)
@@ -59,6 +66,12 @@ extension AnswerDiagnosis {
       return L.Diagnosis.stemChangeMissing(infinitive, from, to)
     case let .stemChangeMisplaced(infinitive):
       return L.Diagnosis.stemChangeMisplaced(infinitive)
+    case let .iAfterPreteriteJ(infinitive):
+      return L.Diagnosis.iAfterPreteriteJ(infinitive)
+    case let .preteriteFinalS(person):
+      return L.Diagnosis.preteriteFinalS(person.pronoun)
+    case let .iBetweenVowels(infinitive):
+      return L.Diagnosis.iBetweenVowels(infinitive)
     case let .regularForm(infinitive, tense):
       return L.Diagnosis.regularForm(infinitive, tense.titleCaseName)
     case let .otherImperfectSubjunctive(givenIsRa):
@@ -96,8 +109,14 @@ nonisolated extension QuizQuestion {
   /// The diagnosis of a wrong answer, or nil when it is right or nothing certain can be said.
   /// The checks run from the most specific explanation to the least and stop at the first that
   /// fits, since one answer can fit several: dice for decir's di is both the form a regular verb
-  /// would have and the presente (él), and the first says more about the learner's error.
-  func diagnosis(of answer: String) -> AnswerDiagnosis? {
+  /// would have, but for its stem vowel, and the presente (él), and the first says more about the
+  /// learner's error, which is the textbook rule that the tú command is the él presente.
+  ///
+  /// `askedTenses` are the tenses the session asks, nil for every tense. An answer right but for
+  /// its accents is not said to be a cell in a tense the session does not ask, since hablare for
+  /// hablaré at a level without the futuro de subjuntivo is a dropped accent, and
+  /// `isSlip(_:askedTenses:)` then calls it a slip.
+  func diagnosis(of answer: String, askedTenses: Set<DisplayTense>? = nil) -> AnswerDiagnosis? {
     guard grade(answer) != .totalMatch, writtenAnswer != nil, let model = Conjugator.model(for: verb) else {
       return nil
     }
@@ -107,10 +126,11 @@ nonisolated extension QuizQuestion {
     }
     // The engine writes a construction such as leió as the 2010 Ortografía would, leio.
     let candidates = Set(typed + typed.map(Orthography.currentSpelling(of:)))
-    let diagnoser = AnswerDiagnoser(question: self, candidates: candidates, model: model)
+    let diagnoser = AnswerDiagnoser(question: self, candidates: candidates, model: model, askedTenses: askedTenses)
     return diagnoser.negativeCommand()
       ?? diagnoser.spelling()
       ?? diagnoser.stemChange()
+      ?? diagnoser.analogy()
       ?? diagnoser.regularForm()
       ?? diagnoser.otherCell()
   }
@@ -122,6 +142,7 @@ nonisolated private struct AnswerDiagnoser {
   let question: QuizQuestion
   let candidates: Set<String>
   let model: VerbModel
+  let askedTenses: Set<DisplayTense>?
 
   private var verb: String {
     question.verb
@@ -140,7 +161,8 @@ nonisolated private struct AnswerDiagnoser {
   }
 
   /// The asked cell as `model` would write it, bare and, for a reflexive-only verb, with its
-  /// pronoun too.
+  /// pronoun too, or with it alone in an affirmative command, whose bare form is no answer
+  /// (arrepiente is neither arrepiéntete nor any error of it).
   private func forms(of model: VerbModel) -> Set<String> {
     guard case let .success(form) = TenseBridge.conjugate(infinitive: verb, tense: question.tense, personNumber: question.personNumber, model: model) else {
       return []
@@ -152,7 +174,8 @@ nonisolated private struct AnswerDiagnoser {
     guard ReflexivePronoun.isReflexiveOnly(verb) else {
       return [form]
     }
-    return [form, ReflexivePronoun.attach(to: form, tense: tense, personNumber: question.personNumber).lowercased()]
+    let written = ReflexivePronoun.attach(to: form, tense: tense, personNumber: question.personNumber).lowercased()
+    return tense == .imperativoPositivo ? [written] : [form, written]
   }
 
   private func isAnswer(_ model: VerbModel) -> Bool {
@@ -252,15 +275,83 @@ nonisolated private struct AnswerDiagnoser {
     return nil
   }
 
-  /// The cell as a regular verb would have it. Said only where the verb is irregular in more than
-  /// its spelling and stem vowel, which the checks before this one name, so that leer's leiste is
-  /// not called the form of a regular verb.
-  func regularForm() -> AnswerDiagnosis? {
-    guard isAnswer(VerbModel(base: model.base)), let rightForm else {
+  /// An ending made by analogy with another: the -ieron of a regular pretérito after a j
+  /// (dijieron), the s of the other second-person forms (hablastes), or an i between vowels where
+  /// the verb writes y (oies). Each is the right form with exactly that change.
+  func analogy() -> AnswerDiagnosis? {
+    guard let rightForm else {
       return nil
     }
+    if let construction = Self.iAfterJ(in: rightForm, of: verb, tense: question.tense, personNumber: question.personNumber), isAnswer(construction) {
+      return .iAfterPreteriteJ(infinitive: citationForm)
+    }
+    if question.tense == .pretérito, question.personNumber == .secondSingularTú || question.personNumber == .secondSingularVos,
+       isAnswer(rightForm + "s") {
+      return .preteriteFinalS(person: question.personNumber)
+    }
+    if let construction = Self.iForY(in: rightForm, of: verb), isAnswer(construction) {
+      return .iBetweenVowels(infinitive: citationForm)
+    }
+    return nil
+  }
+
+  private func isAnswer(_ construction: String) -> Bool {
+    !withPronoun(construction, tense: question.tense).isDisjoint(with: candidates)
+  }
+
+  /// dijeron with the i of a regular ending put back after its j: dijieron. Only in the cells
+  /// built on the pretérito's third person plural, where a regular -er or -ir verb's ending
+  /// begins with ie (comieron, comiera, comiese, comiere), and only for a verb whose infinitive
+  /// has no j, so that the j is the strong pretérito's (decir, traer, conducir) and not a stem's
+  /// own (tejer, whose tejieron is right).
+  private static func iAfterJ(in form: String, of verb: String, tense: DisplayTense, personNumber: DisplayPersonNumber) -> String? {
+    switch tense {
+    case .pretérito where personNumber == .thirdPlural:
+      break
+    case .imperfectoDeSubjuntivo1, .imperfectoDeSubjuntivo2, .futuroDeSubjuntivo:
+      break
+    default:
+      return nil
+    }
+    guard !verb.contains("j"), verb.hasSuffix("er") || verb.hasSuffix("ir") || verb.hasSuffix("ír") else {
+      return nil
+    }
+    var letters = Array(form)
+    guard let j = letters.lastIndex(of: "j"), j + 1 < letters.count, "eé".contains(letters[j + 1]) else {
+      return nil
+    }
+    letters.insert("i", at: j + 1)
+    return String(letters)
+  }
+
+  /// oyes with each y between vowels written i: oies. Only for a verb whose infinitive has no y,
+  /// so that the y is the conjugation's (oír, huir, construir) and not the stem's (ayudar).
+  private static func iForY(in form: String, of verb: String) -> String? {
+    guard !verb.contains("y") else {
+      return nil
+    }
+    var letters = Array(form)
+    let vowels: Set<Character> = ["a", "e", "i", "o", "u", "á", "é", "í", "ó", "ú"]
+    var changed = false
+    for index in letters.indices.dropFirst().dropLast() where letters[index] == "y" && vowels.contains(letters[index - 1]) && vowels.contains(letters[index + 1]) {
+      letters[index] = "i"
+      changed = true
+    }
+    return changed ? String(letters) : nil
+  }
+
+  /// The cell as a regular verb would have it, or as one would with only the verb's spelling and
+  /// stem-vowel changes: tení for tuve, and dice for di, tiene for ten, which make the one error
+  /// that hace for haz makes. Said only where the verb is irregular in more than its spelling and
+  /// stem vowel, which the checks before this one name, so that leer's leiste is not called the
+  /// form of a regular verb, and never of an answer right but for its accents, since esta for
+  /// está is a dropped accent.
+  func regularForm() -> AnswerDiagnosis? {
     let regularButForSpelling = VerbModel(base: model.base, features: model.features.filter(Self.isSpellingOrStemVowel))
-    guard !forms(of: regularButForSpelling).contains(rightForm) else {
+    guard isAnswer(VerbModel(base: model.base)) || isAnswer(regularButForSpelling), let rightForm else {
+      return nil
+    }
+    guard !forms(of: regularButForSpelling).contains(rightForm), !candidates.contains(where: question.differsOnlyInAccents) else {
       return nil
     }
     let tense = question.tense.isCompound ? DisplayTense.participio : question.tense
@@ -273,10 +364,24 @@ nonisolated private struct AnswerDiagnoser {
   }
 
   /// Another cell of the verb, in the page's order: the other imperfect subjunctive first, then
-  /// another person of the asked tense, then another tense.
+  /// another person of the asked tense, then another tense. A reflexive-only verb's cell is
+  /// matched only with its pronoun, since its bare form is no Spanish: atreve for atrévete is not
+  /// the presente (él), which is se atreve. An answer right but for its accents names no cell in a
+  /// tense the session does not ask.
   func otherCell() -> AnswerDiagnosis? {
     let asked = ConjugationCell(tense: question.tense, personNumber: question.personNumber)
-    let matched = Set(candidates.flatMap { ConjugationMatch.cells(of: verb, equalTo: $0) })
+    var matched = Set(candidates.flatMap { ConjugationMatch.cells(of: verb, equalTo: $0) })
+    if ReflexivePronoun.isReflexiveOnly(verb) {
+      matched = matched.filter { cell in
+        guard case let .success(written) = TenseBridge.conjugate(infinitive: verb, tense: cell.tense, personNumber: cell.personNumber, pronoun: .written) else {
+          return false
+        }
+        return candidates.contains(written.lowercased())
+      }
+    }
+    if let askedTenses, candidates.contains(where: question.differsOnlyInAccents) {
+      matched = matched.filter { askedTenses.contains($0.tense) }
+    }
     let cells = ConjugationMatch.allCells.filter { matched.contains($0) && $0 != asked }
     guard let first = cells.first else {
       return nil

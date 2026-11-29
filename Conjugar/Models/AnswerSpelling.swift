@@ -47,13 +47,53 @@ nonisolated enum AnswerSpelling {
     }
   }
 
-  /// A normalized answer, then the same answer without a leading pronoun of the asked person.
+  /// A normalized answer, then the same answer without what may lead it: before a subjunctive
+  /// tense, a que (que hable), and then a subject pronoun of the asked person (que yo hable, yo
+  /// hable). Many courses drill the subjunctive behind que, which is not what is being asked.
   static func candidates(for answer: String, tense: DisplayTense, personNumber: DisplayPersonNumber) -> [String] {
     let normalized = normalized(answer)
-    var candidates = [normalized]
-    for pronoun in leadingPronouns(tense: tense, personNumber: personNumber) where normalized.hasPrefix(pronoun + " ") {
-      candidates.append(String(normalized.dropFirst(pronoun.count + 1)))
+    var heads = [normalized]
+    if tense.takesLeadingQue, normalized.hasPrefix(leadingQue) {
+      heads.append(String(normalized.dropFirst(leadingQue.count)))
+    }
+    var candidates = heads
+    for head in heads {
+      for pronoun in leadingPronouns(tense: tense, personNumber: personNumber) where head.hasPrefix(pronoun + " ") {
+        candidates.append(String(head.dropFirst(pronoun.count + 1)))
+        break
+      }
     }
     return candidates
+  }
+
+  /// A normalized answer without its leading que and subject pronoun, where `candidates` allows
+  /// them: the most `candidates` takes away.
+  static func withoutLeadingWords(_ normalized: String, tense: DisplayTense, personNumber: DisplayPersonNumber) -> String {
+    var text = normalized
+    if tense.takesLeadingQue, text.hasPrefix(leadingQue) {
+      text = String(text.dropFirst(leadingQue.count))
+    }
+    for pronoun in leadingPronouns(tense: tense, personNumber: personNumber) where text.hasPrefix(pronoun + " ") {
+      return String(text.dropFirst(pronoun.count + 1))
+    }
+    return text
+  }
+
+  private static let leadingQue = "que "
+}
+
+nonisolated private extension DisplayTense {
+  /// Whether a learner may type que before the answer: the subjunctive tenses, simple and
+  /// compound. A negative command is no plus the subjunctive, and que no hables is no command.
+  var takesLeadingQue: Bool {
+    switch self {
+    case .presenteDeSubjuntivo, .imperfectoDeSubjuntivo1, .imperfectoDeSubjuntivo2, .futuroDeSubjuntivo,
+         .perfectoDeSubjuntivo, .pluscuamperfectoDeSubjuntivo1, .pluscuamperfectoDeSubjuntivo2, .futuroPerfectoDeSubjuntivo:
+      return true
+    case .presenteDeIndicativo, .pretérito, .imperfectoDeIndicativo, .futuroDeIndicativo, .condicional,
+         .perfectoDeIndicativo, .pretéritoAnterior, .pluscuamperfectoDeIndicativo, .futuroPerfecto, .condicionalCompuesto,
+         .imperativoPositivo, .imperativoNegativo, .gerundio, .participio, .infinitivo, .translation, .raízFutura:
+      return false
+    }
   }
 }

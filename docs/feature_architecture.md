@@ -1021,25 +1021,37 @@ same person every time.
 
 A question is a `QuizQuestion` (`Quiz.Question`), which also grades. `acceptedAnswers` expands every
 spelling the quiz takes rather than folding the learner's answer, since a fold applied to both sides
-would accept misspellings: the written answer, a reflexive-only verb's bare form, and
+would accept misspellings: the written answer, a reflexive-only verb's bare form where the frame
+supplies its pronoun (yo me [ ], ¡no te [ ]!) and in the gerundio, but never in the affirmative
+command, whose pronoun the blank must hold (atreve is wrong for atrévete), and
 `StandardVariants`, the RAE's standard doublets of a cell (frito beside freído, satisface beside
-satisfaz, adecúo beside adecuo, the Río de la Plata's vos hablés beside hables, and every alternate
+satisfaz, adecúo beside adecuo, the Río de la Plata's vos hablés beside hables, vayamos beside
+ir's nosotros command vamos, and every alternate
 the engine models in `Conjugator.conjugateAll`, which includes the spelling the 2010 *Ortografía*
 retired, rió beside rio). `grade(_:)` reads the answer through `AnswerSpelling`, which ignores case,
-runs of spaces, and a leading subject pronoun of the asked person (yo hablo; tú or tu; él, el, ella,
-or usted), though never before a command, a gerundio, or a participio. `grade(_:)` gives
+runs of spaces, a leading que before a subjunctive tense (que hable, que yo hable), and a leading
+subject pronoun of the asked person (yo hablo; tú or tu; él, el, ella, or usted), though never
+before a command, a gerundio, or a participio. `QuizQuestion.answer(filling:)` drops the same
+words before putting the frame's words in front, drops a final period with the frame's punctuation
+(soy.), and does not repeat the frame's words that the learner typed in their order (no
+arrepientas or te arrepientas in ¡no te [ ]!). `grade(_:)` gives
 `.totalMatch` or `.noMatch`; accents count. The -ra and -se imperfect subjunctives never stand in for
 each other.
 
 **One more try.** A wrong first attempt that is a slip (`QuizQuestion.isSlip(_:)`, in
 `AnswerSlip.swift`) earns one more: `Quiz.process(proposedAnswer:)` sets `Quiz.firstAttempt` and
 returns nil, records nothing, and leaves the clock running. A slip differs from an accepted spelling
-only in accents, the diaeresis, and ñ's tilde, however many and at any length (cantaria, ire,
-ensenaria), or, in an answer of four letters or more (spaces excluded), by one insertion, deletion,
-substitution, or swap. It is never another cell of the verb, compared through `ConjugationMatch`
-with accents and tildes ignored (`.bare`) and the cells whose forms are right answers left out: hablo
-for habló is the presente, hable for hablé the presente de subjuntivo, and comio for comí is comió,
-the wrong person. The quiz shows "Almost! Try once more." under the field, which keeps the slip to
+only in accents (a grave one included, sè for sé), the diaeresis, and ñ's tilde, however many and
+at any length (cantaria, ire, ensenaria), or, where the blank's own letters number four or more, by
+one insertion, deletion, substitution, or swap. The blank's letters are the right answer's, spaces
+and the frame's supplied words excluded, so a compound's auxiliary counts and a negative command's
+"no" does not (ds for no des is no slip). It is never another cell of the verb, compared through
+`ConjugationMatch` with accents and tildes ignored (`.bare`) and the cells whose forms are right
+answers left out: hablo for habló is the presente, hable for hablé the presente de subjuntivo, and
+comio for comí is comió, the wrong person. An answer right but for its accents whose other cells
+all lie in tenses the session does not ask (`Quiz.askedTenses`, the level's pool and the tenses of
+the session's questions) is a slip after all: hablare for hablaré below Advanced, which never shows
+the futuro de subjuntivo. The quiz shows "Almost! Try once more." under the field, which keeps the slip to
 edit, with a pop and a light tap, and VoiceOver announces the line. A right second attempt scores
 `.secondAttemptMatch`, 5 points, and is counted apart from `correctCount` (`secondAttemptCount`);
 `firstAttempts` keeps the slip for the results, which show "Correct: 8 / 10 · Second Try: 1" and a
@@ -1061,14 +1073,23 @@ specific to the least and stop at the first that fits: a negative command writte
 or the indicative (no habla, no hablas); a spelling feature of the verb's model left out
 (`StemFinalConsonant`: buscé, escogo; `IYHiatus`'s y: leió; `AbsorbIAfterPalatal`: bullió;
 `AccentStem`: envio); a `StemVowel` left out (penso, sentió) or, in a cell whose right form has no
-stem change, made anyway (piensamos, sintí); the feature-less regular form, said only where the
-verb is irregular in more than spelling and stem vowel, so leer's leiste is not "the regular form"
-(tení, sabo, he hacido, whose irregularity the line places in the participio); and another cell of
-the verb, exact, through `ConjugationMatch`: the other imperfect subjunctive of the same person
+stem change, made anyway (piensamos, sintí); an ending made by analogy, each the right form with
+one change: the i of a regular -ieron put back after a strong pretérito's j (dijieron,
+trajiera; only where the infinitive has no j, so tejieron stays right), the s of the other
+second-person forms on the tú or vos pretérito (hablastes), and an i between vowels where the verb
+writes y (oies, huio; only where the infinitive has no y); the regular form, feature-less or with
+only the spelling and stem-vowel features, said only where the verb is irregular in more than
+spelling and stem vowel, so leer's leiste is not "the regular form" (tení, sabo, he hacido, whose
+irregularity the line places in the participio, and dice, tiene, and viene for the tú command, as
+hace for haz), and never of an answer right but for its accents (esta for está is a slip); and
+another cell of the verb, exact, through `ConjugationMatch`, a reflexive-only verb's only with its
+pronoun (atreve is not "the presente (él)"), and for an answer right but for its accents only in a
+tense the session asks: the other imperfect subjunctive of the same person
 ("That is the -ra form. The -se form was asked."), then another person of the asked tense (tú's
 vos form included, which the quiz does not accept), then another tense, whose persons are named
 only when the asked one is not among them. The rules come before the cell match, since dice for
-decir's di is both a regular construction and the presente (él). The constructions use
+decir's di is both a regular construction but for its stem vowel and the presente (él), and the
+first names the textbook error that the tú command is the él presente. The constructions use
 `Conjugator.model(for:)` with a feature removed or replaced and
 `TenseBridge.conjugate(infinitive:tense:personNumber:model:)`, which conjugates any displayed cell,
 compounds included, against a given model. The engine writes such a construction as the 2010

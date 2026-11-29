@@ -43,24 +43,36 @@ nonisolated struct AnswerFrame: Equatable, Sendable {
     return Array(segments[segments.index(after: blankIndex)...])
   }
 
-  /// The answer that the filled blank gives: the frame's own words of the answer, then what the
-  /// learner typed. A learner who also types some of those words ("no hables" after the frame's
-  /// "no") is not made to repeat them, and the frame's punctuation typed into the blank (¡habla!)
-  /// is dropped.
-  func answer(filling blank: String) -> String {
-    let typed = Self.words(of: blank.trimmingCharacters(in: Self.framePunctuation))
-    let supplied = leading.compactMap { segment -> String? in
+  /// The frame's own words of the answer, lowercased: ["no", "te"] for `¡no te [ ]!`.
+  var suppliedWords: [String] {
+    leading.compactMap { segment -> String? in
       if case .word(let word) = segment {
         return word.lowercased()
       }
       return nil
     }
-    // The longest run of supplied words that ends the frame and starts what was typed.
-    let typedLowercased = typed.map { $0.lowercased() }
-    let overlap = (0...supplied.count).last { count in
-      typedLowercased.starts(with: supplied.suffix(count))
-    } ?? 0
-    return (supplied.dropLast(overlap) + typed).joined(separator: " ")
+  }
+
+  /// The answer that the filled blank gives: the frame's own words of the answer, then what the
+  /// learner typed. A learner who also types some of those words, in their order, is not made to
+  /// repeat them: "no hables" after the frame's "no", and "no arrepientas" or "te arrepientas"
+  /// after its "no te". The frame's punctuation typed into the blank (¡habla!) is dropped, and so
+  /// is a period that ends the answer (soy.).
+  func answer(filling blank: String) -> String {
+    let typed = Self.words(of: blank.trimmingCharacters(in: Self.framePunctuation))
+    let supplied = suppliedWords
+    // The typed words that open the answer and are the frame's own, each found later in the frame
+    // than the one before it.
+    var consumed = 0
+    var nextSupplied = 0
+    for word in typed.map({ $0.lowercased() }) {
+      guard let index = supplied[nextSupplied...].firstIndex(of: word) else {
+        break
+      }
+      consumed += 1
+      nextSupplied = index + 1
+    }
+    return (supplied + typed.dropFirst(consumed)).joined(separator: " ")
   }
 
   /// What VoiceOver reads for the frame's words, in order, with the blank as nil: ["tú", "no",
@@ -145,7 +157,7 @@ nonisolated struct AnswerFrame: Equatable, Sendable {
     return tokens
   }
 
-  private static let framePunctuation = CharacterSet(charactersIn: "¡!¿?").union(.whitespacesAndNewlines)
+  private static let framePunctuation = CharacterSet(charactersIn: "¡!¿?.").union(.whitespacesAndNewlines)
 
   private static func words(of text: String) -> [String] {
     text.split(whereSeparator: \.isWhitespace).map(String.init)

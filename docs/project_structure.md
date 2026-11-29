@@ -130,7 +130,7 @@ Conjugar/
 │   ├── QuizClock.swift         # Setting enum: whether the quiz shows the time (hide, the default, or show)
 │   ├── QuizAbandonment.swift   # The quizzes in progress, kept in the defaults so the next launch sends abandonQuiz for one the app was left during
 │   ├── AnswerDifference.swift  # Which letters of a wrong answer and of the nearest right one differ, by an edit-distance alignment; QuizQuestion.difference(from:)
-│   ├── AnswerFrame.swift       # The shape of an answer: the words around the blank (yo, (tú) ¡no … !, a reflexive me, or a sentence's words) and the answer a filled blank gives; a sentence's word-by-word tokens
+│   ├── AnswerFrame.swift       # The shape of an answer: the words around the blank (yo, (tú) ¡no … !, a reflexive me, or a sentence's words) and the answer a filled blank gives, with the frame's words typed in order not repeated and a final period dropped; a sentence's word-by-word tokens
 │   ├── QuizLevel.swift         # The four levels (beginner … advanced): each one's tenses (pool, QuizPoolEntry with the persons it leaves out and its weight), frequency band, name, gauge symbol, and the old difficulty each migrates from
 │   ├── QuizDraw.swift          # The default quiz's verbs: the level's frequency band (or a custom quiz's), half the questions in an irregular cell (judged per cell,
 │   │                           #   isIrregular(_:in:)), the core verbs, one to three rare prefixed compounds, regular endings in turn
@@ -172,10 +172,10 @@ Conjugar/
 │   ├── QuizState.swift         # notStarted / inProgress / finished / quit
 │   ├── QuizLinkAction.swift    # What the Quiz tab does with a quiz/start, quiz/daily, or quiz/challenge request: return to the quiz under way, show the hub for a taken challenge, or start, popping the results
 │   ├── ConjugationResult.swift # What an answered question earned: totalMatch (10) / secondAttemptMatch (5) / noMatch
-│   ├── AnswerSlip.swift        # Whether a wrong answer is a slip that earns one more attempt (accents only, or one edit in four letters or more), and never another cell of the verb; QuizQuestion.isSlip(_:)
-│   ├── AnswerDiagnosis.swift   # The one line that names a wrong answer's error, from exact constructions over the verb's model (a negative command, a spelling or stem change left out, the regular form, another cell); QuizQuestion.diagnosis(of:)
-│   ├── AnswerSpelling.swift    # How the quiz reads an answer: case, spacing, and a leading subject pronoun of the asked person
-│   ├── StandardVariants.swift  # The RAE's standard doublets of a cell (frito, satisface, adecúo, vos hablés…), accepted by the quiz only
+│   ├── AnswerSlip.swift        # Whether a wrong answer is a slip that earns one more attempt (accents only, a grave included, or one edit in a blank of four letters or more), and never another cell of the verb in a tense the session asks; QuizQuestion.isSlip(_:askedTenses:)
+│   ├── AnswerDiagnosis.swift   # The one line that names a wrong answer's error, from exact constructions over the verb's model (a negative command, a spelling or stem change left out, an ending by analogy such as dijieron, hablastes, or oies, the regular form, another cell); QuizQuestion.diagnosis(of:askedTenses:)
+│   ├── AnswerSpelling.swift    # How the quiz reads an answer: case, spacing, a leading que before a subjunctive, and a leading subject pronoun of the asked person
+│   ├── StandardVariants.swift  # The RAE's standard doublets of a cell (frito, satisface, adecúo, vos hablés, vayamos…), accepted by the quiz only
 │   ├── InfoDifficulty.swift    # The Info filter's enum: easy / moderate / difficult, shown as Essential / Common / All (the quiz asks by QuizLevel)
 │   ├── Region.swift            # Setting enum: Spain vs. Latin America (TTS accent, and no vosotros questions in Latin America)
 │   ├── SecondSingularBrowse.swift  # Setting enum: which 2s form(s) the browse screens show
@@ -470,6 +470,7 @@ ConjugarTests/
 │   ├── QuizCorrectionTests.swift       # The held correction's state machine: hold, clock, Continue, the last question
 │   ├── QuizSecondAttemptTests.swift    # One more try: a slip waits with the clock running, half points on a right second attempt, a second slip to the correction
 │   ├── AnswerSlipTests.swift           # Which near misses are slips, and which are another cell of the verb (hablo for habló, comio for comí)
+│   ├── NearMissTests.swift             # A slip counted on the blank's letters, a grave accent, a final period, dijieron, hablastes, oies, a reflexive-only command's pronoun, dice for di, a dropped accent outside the session's tenses, vayamos, and a leading que
 │   ├── VerbEssentialsTests.swift       # Verb Essentials: each blank's answers for -go, strong-pretérito, irregular-future, irregular-participle, and prefixed verbs,
 │   │                                   #   the draw (band, compound limit, asked verbs last), the rows, re-ask placement, each blank recorded, Five More Verbs
 │   ├── ModelPracticeTests.swift        # Verb Models: which models and verbs, items, known and unknown, mix partners, the mixed draw (three and two, one model at a time,

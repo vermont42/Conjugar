@@ -38,7 +38,8 @@ form unless a row says otherwise.
 | 10 | **Voseo subjunctive:** vos hablés, tengás, vayás (presente de subjuntivo), and no hablés (imperativo negativo) | hables, tengas, vayas; no hables | The DPD's [voseo](https://www.rae.es/dpd/voseo) entry says that in Argentina the voseo forms alternate with the tuteo forms, and that Uruguay and Paraguay prefer the tuteo forms. *Read in Chrome:* the DLE's [hablar](https://dle.rae.es/hablar) table lists only hables for tú / vos, so the DPD is the only support. The vos negative imperative is not addressed separately. | Accept, for vos questions only, in the presente de subjuntivo, the imperativo negativo, and the perfecto de subjuntivo (hayás hablado). Build each form from the vosotros form without its i (habléis → hablés, deis → des). |
 | 11 | **Forms the engine already models** (`conjugateAll`): erguir irgo/irga/irgue; yacer yazgo/yago and yaz; raer rayo/raya; roer roigo/royo, roiga/roya; imprimir imprimido | the first of each | The DLE and DPD list them all ([yacer](https://www.rae.es/dpd/yacer), [roer](https://www.rae.es/dpd/roer), [raer](https://dle.rae.es/raer)). The DPD prefers yazco and roo. | Accept. |
 | 12 | **placer's archaic forms:** plegue, plega, plugo | plació, plazca | The DPD's [placer](https://rae.es/dpd/placer) entry calls them literary and archaizing, mostly in "plega a Dios". | Accept, since the engine models them and no one types plugo by mistake. |
-| 13 | **irse, vosotros imperative:** iros beside idos | — | The DPD's [ir](https://rae.es/dpd/ir) entry and an RAE note: idos is recommended, and iros "se puede considerar válido". | Not applicable: the quiz asks ir, never irse. Revisit if a pronominal verb is asked. |
+| 13 | **irse, vosotros imperative:** iros beside idos | — | The DPD's [ir](https://rae.es/dpd/ir) entry and an RAE note: idos is recommended, and iros "se puede considerar válido". | Not applicable: the quiz asks ir, never irse. Reflexive-only verbs (atreverse, quejarse, arrepentirse) are asked now, but irse is not one of them, since ir is stored as ir, so the ruling holds. |
+| 14 | **ir, nosotros affirmative command:** vayamos beside vamos | vamos | The DPD's [ir](https://www.rae.es/dpd/ir) entry, read 2026-11-28 through search-engine extracts (rae.es refused the scripted fetch and Claude in Chrome was not connected): vamos, "hoy la primera persona del plural del presente de indicativo", is used "con más frecuencia que vayamos" as the exhortation, a remnant of its old subjunctive value, and vayamos in that sense "ha quedado casi relegada a la lengua literaria". The negative is no vayamos, which the engine already gives. | Accept vayamos, for the quiz only. |
 
 ## Defects on the Verb Page
 
@@ -61,4 +62,10 @@ These are not quiz variants. Each changes what the verb page and the conjugation
   (`Orthography.currentSpelling(of:)`, applied to every form it composes), and ver's vos
   imperative is ve. `Conjugator.conjugateAll` keeps each retired spelling last, so the quiz still
   takes rió.
-- **Row 13 (iros):** not applicable while the quiz asks no pronominal verb.
+- **Row 13 (iros):** not applicable while the quiz asks no pronominal verb. Reflexive-only verbs
+  are asked now, irse not among them, so the ruling holds (2026-11-28).
+
+**Josh, 2026-11-27** (the pedagogy fixes' D10), built 2026-11-28:
+
+- **Row 14 (vayamos):** accept, once the entry was read and shown to Josh. `StandardVariants`
+  adds vayamos to ir's nosotros affirmative command. The verb page keeps vamos.

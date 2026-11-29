@@ -216,6 +216,8 @@ struct ReflexivePronounTests {
   }
 
   @MainActor
+  /// Without its pronoun where the frame supplies it, and never in the affirmative command, whose
+  /// pronoun is the blank's to type.
   @Test func theQuizAcceptsTheFormWithAndWithoutItsPronoun() {
     func grade(_ answer: String, _ tense: DisplayTense = .presenteDeIndicativo, _ person: DisplayPersonNumber = .firstSingular) -> ConjugationResult {
       QuizQuestion("arrepentir", tense, person).grade(answer)
@@ -226,7 +228,7 @@ struct ReflexivePronounTests {
     #expect(grade("te arrepiento") == .noMatch)
     #expect(grade("arrepientete", .imperativoPositivo, .secondSingularTú) == .noMatch)
     #expect(grade("arrepiéntete", .imperativoPositivo, .secondSingularTú) == .totalMatch)
-    #expect(grade("arrepiente", .imperativoPositivo, .secondSingularTú) == .totalMatch)
+    #expect(grade("arrepiente", .imperativoPositivo, .secondSingularTú) == .noMatch)
   }
 
   @MainActor

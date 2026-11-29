@@ -2092,6 +2092,38 @@
         }
       }
     },
+    "Diagnosis.iAfterPreteriteJ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, the ending loses its i after the pretérito’s j."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@, la terminación pierde la i tras la j del pretérito."
+          }
+        }
+      }
+    },
+    "Diagnosis.iBetweenVowels %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@, an i between vowels is written y."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@, la i entre vocales se escribe y."
+          }
+        }
+      }
+    },
     "Diagnosis.negativeCommand" : {
       "localizations" : {
         "en" : {
@@ -2152,6 +2184,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esa es la forma del %@."
+          }
+        }
+      }
+    },
+    "Diagnosis.preteriteFinalS %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pretérito for %@ has no final s."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El pretérito de %@ no lleva s final."
           }
         }
       }

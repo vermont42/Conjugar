@@ -150,7 +150,7 @@ import Testing
   @Test func theDiagnosesFixtureBehavesAsItsCommentsSay() {
     let answers = [
       "habla", "buscé", "escogo", "leió", "bullió", "envio", "penso", "piensamos", "tení", "he hacido", "hablara", "hablás",
-      "ha hablado", "hablo", "comer"
+      "ha hablado", "hablo", "comer", "dijieron", "hablastes", "oies", "dice"
     ]
     #expect(Quiz.diagnosesFixture.count == answers.count)
     for (question, typed) in zip(Quiz.diagnosesFixture, answers) {
