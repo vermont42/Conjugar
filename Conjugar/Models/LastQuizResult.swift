@@ -77,7 +77,7 @@ struct LastQuizResult: Codable, Equatable {
     let subject: String?
     switch kind {
     case .collection:
-      subject = quiz.scope.collectionKey
+      subject = quiz.scope.collection?.key
     case .verbPage:
       subject = quiz.scope.verbs?.first
     case .modelAlone, .modelMixed:

@@ -13,8 +13,10 @@ Conjugar/
 ├── Analytics/
 │   ├── Analytics.swift         # Analytics protocol + AnalyticsName / ParameterKey enums, and every parameter value:
 │   │                           #   AnalyticsSource, SearchOutcome, SearchMatchKind, VerbPageSection, AnalyticsBand; nonisolated throughout
+│   ├── AnalyticsAllowList.swift  # Every key each signal may carry and every value each may take; the spy checks each signal against it
 │   ├── AnalyticsReal.swift     # TelemetryDeck conformer; funnels every SDK call onto a serial GCD queue
-│   └── AnalyticsSpy.swift      # Test spy recording signalNames / signalParameters
+│   └── AnalyticsSpy.swift      # Test spy recording signalNames / signalParameters, and violations of the allow-list, which it
+│                               #   reports through the test target's recorder (AnalyticsViolationRecording, found by name)
 ├── Assets.xcassets/
 │   ├── *.colorset/             # Adaptive palette: customBackground/Blue/CardBackground/CardBorder/Foreground/Green/Red/Yellow
 │   ├── bull|dancer|ole.symbolset/  # Custom SF Symbols (tab bar, onboarding, boss-fight olé glyph); see scripts/make_symbols.py
@@ -401,7 +403,10 @@ ConjugarTests/
 ├── Info.plist
 ├── Analytics/
 │   ├── AnalyticsTests.swift            # Signal names and parameters via AnalyticsSpy; pins the wire names
+│   ├── AnalyticsViolationRecorder.swift  # Records an allow-list violation as an issue in whichever test sent the signal
 │   ├── LookupSignalsTests.swift        # finishSearch/viewVerbView/leaveVerbView: bands, the search's lifecycle, reports, visits, link sources, no echo of the query
+│   ├── QuizSignalsTests.swift          # startQuiz/completeQuiz/quitQuiz and a collection's share: no verb or model by any route, a record
+│   │                                   #   session's one completion and no duration, and the allow-list itself
 │   └── VerbVisitTrackerTests.swift     # A page's visits across the screen, the foreground, a sheet, and the landing scroll
 ├── Models/
 │   ├── ConjugatorTests.swift           # The main engine suite — regular and irregular verbs across all tenses
@@ -423,7 +428,7 @@ ConjugarTests/
 │   ├── ReflexivePronounTests.swift     # Reflexive-only verbs: arrepentirse in every slot, every rx verb's pronoun placement,
 │   │                                   #   the enclisis accent rule, a golden table of joined forms by verb shape, citation-form search,
 │   │                                   #   and quiz grading with and without the pronoun
-│   ├── DisplayTenseTests.swift         # The UI tense vocabulary
+│   ├── DisplayTenseTests.swift         # The UI tense vocabulary: names and each compound tense's haber tense
 │   ├── DisplayPersonNumberTests.swift  # The UI person vocabulary and its pronouns
 │   ├── ModelInfoTests.swift            # Models-tab row construction and irregularity percent
 │   ├── ModelSortTests.swift            # Model-list sort orders
@@ -525,7 +530,7 @@ ConjugarTests/
 │   ├── GameCenterPromptTests.swift     # Pins the Game Center opt-in gating
 │   ├── GetterSetterRealTests.swift     # UserDefaults-backed storage
 │   ├── IntExtensionTests.swift         # Int.timeString formatting
-│   ├── RatingsFetcherTests.swift       # iTunes-API parsing — deliberately still XCTest (it mutates the global Current)
+│   ├── RatingsFetcherTests.swift       # iTunes-API parsing, through a stub session handed to the fetcher
 │   ├── ReminderSchedulerRealTests.swift  # Two plans in quick succession leave the second's reminders, through a center the test orders
 │   ├── ReviewPrompterRealTests.swift   # Review-prompt interval logic
 │   ├── SearchPromptTests.swift         # Which rung of the Verbs prompt fits, by width, text size, and language

@@ -96,15 +96,38 @@ extension VerbCollection {
     )
   }
 
-  /// `viewCollection`: once for each opening of a collection's page or a model's page. A model's
-  /// page opened from a quiz's correction sends its source alone: the correction follows a wrong
-  /// answer, so its model's key would say which model the learner missed, and for a model of one
-  /// verb, such as ser's or ir's, which verb.
+  /// What `startQuiz` and `tapShareCollection` say of any model.
+  nonisolated static let modelSignalValue = "model"
+
+  /// What a signal's `collection` parameter says of this collection, or nil for nothing, so that
+  /// no signal reads `key` itself. A fixed list is named by its key. Twenty-nine models hold one
+  /// verb, so a model's key can be a verb: a quiz or a share says only that it was over a model,
+  /// and a view names the model. Nothing names a collection reached from a quiz's correction,
+  /// which follows a wrong answer and would say which model, or which verb, the learner missed.
+  nonisolated func signalValue(for name: AnalyticsName, source: AnalyticsSource) -> String? {
+    guard source != .quizCorrection else {
+      return nil
+    }
+    switch self {
+    case .model:
+      return name == .viewCollection ? key : Self.modelSignalValue
+    case .top100, .goVerbs, .strongPreterite, .irregularFuture, .irregularParticiple:
+      return key
+    }
+  }
+
+  /// `tapShareCollection`, from the bar on a page reached from `source`. A page opened from a
+  /// quiz's correction says nothing of its collection.
+  func signalShare(source: AnalyticsSource, analytics: Analytics = Current.analytics) {
+    var parameters: [String: String] = [:]
+    parameters[ParameterKey.collection.rawValue] = signalValue(for: .tapShareCollection, source: source)
+    analytics.signal(name: .tapShareCollection, parameters: parameters)
+  }
+
+  /// `viewCollection`: once for each opening of a collection's page or a model's page.
   func signalView(source: AnalyticsSource, analytics: Analytics = Current.analytics) {
     var parameters = [ParameterKey.source.rawValue: source.rawValue]
-    if source != .quizCorrection {
-      parameters[ParameterKey.collection.rawValue] = key
-    }
+    parameters[ParameterKey.collection.rawValue] = signalValue(for: .viewCollection, source: source)
     analytics.signal(name: .viewCollection, parameters: parameters)
   }
 }

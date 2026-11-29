@@ -1362,3 +1362,62 @@ No change. The paragraph stays as the daily-challenge section gives it.
 ### Spanish
 
 Sin cambios. El párrafo queda como lo da la sección sobre el desafío diario.
+
+## A model named only as a model, and a review's one completion (pedagogy fixes plan, Phase 10, 2026-11-29)
+
+Twenty-nine verb models hold one verb, so a model's key, such as ser's, can name a verb. `startQuiz`
+and `tapShareCollection` now send `collection` `model` for any model, whatever the route: a model's
+own quiz, a custom quiz or a practice set over a model, or a model's practice alone or mixed. The
+five fixed lists keep their keys. `viewCollection` still names the model, except from a quiz's
+correction, as the correction-links section says. A share from a page that a correction opened now
+sends no `collection` either. A Review or a Practice My Mistakes session sends `completeQuiz` for its
+first round only, since a second round is offered only while more than a round's worth of items
+were due or missed, and it sends no `duration` on `completeQuiz` or `quitQuiz`, since such a session
+runs as long as those items are many. `speedRound`, `modelMixed`, `review`, and `mistakes` stay as
+sources: like `quizCorrection`, each names a surface, though each is offered only once the practice
+record holds something.
+
+This rewrites the quiz-lifecycle bullet and the in-app-actions bullet that the daily-challenge
+section rewrote, and the score bullet that the no-quiz-score section rewrote; this wording wins over
+all three. The lifecycle bullet's last clause also stops saying "(but not which ones)" of a custom
+quiz or a practice set whose verbs are a collection, which the clause before it names.
+
+### English
+
+The bullet about quiz lifecycle events in section 2 now reads:
+
+```
+- Quiz lifecycle events (starting, quitting, or completing a quiz), where you began the quiz (for example the Quiz tab, My Verbs, a custom quiz of your own choosing, a review of what is due, a practice of your mistakes, the Verb Essentials exercise, the practice of a verb model alone or mixed with the models you know, the Name the Form exercise, the Complete the Sentence exercise, the Speed Round, the daily session, a daily reminder you tapped, the daily challenge, a daily challenge someone shared with you, the quiz widget, a practice set someone shared with you as a link or a QR code, a verb's page, a collection, or a link); for a quiz over one of the app's fixed collections of verbs, such as the 100 most frequent verbs, which collection, and for a quiz or a practice over a verb model, only that it is over a model, not which one; and, for a custom quiz or a practice set, whether it chooses tenses, verbs, or both, but not which tenses or verbs, except that one whose verbs are a collection is reported as a quiz over that collection is
+```
+
+The bullet about in-app actions in section 2 now reads:
+
+```
+- Certain in-app actions: opening the game, reshowing the onboarding tour, tapping to rate or review the app, sending a message to the tutor, opening a tense's article from a verb's page, tapping to share a verb's page, tapping to share a collection of verbs (which of the fixed collections it is, or only that it is a verb model's, and neither when you reached its page from the correction of a quiz answer), starring or unstarring a verb (whether the verb is starred afterward, but not which verb), revealing the conjugations on a review card, opening a Game Center leaderboard (and which level's), opening Game Center's achievements, sharing a practice set as a link or a QR code (how it was shared, and whether it chooses tenses, verbs, or both, but not which ones), opening a shared practice set (and whether its link could be read), keeping a shared practice set as your custom quiz, tapping to share the result of a daily challenge (and which level's challenge, but not the result), resetting your practice record, and turning the daily reminder on or off (and whether notifications were refused)
+```
+
+The bullet about the quiz's elapsed time in section 2 now reads:
+
+```
+- Except for a review or a practice of your mistakes, roughly how long a quiz ran when you quit or complete a round (under 3 seconds, 3 to 15 seconds, 15 to 40 seconds, 40 seconds to 2 minutes, or longer); except for a review, a practice of your mistakes, a verb model's mixed practice, or the Speed Round, how many questions it has asked when you complete a round; and, when you complete a daily session, roughly how many days your streak of daily sessions has reached (1, 2 to 6, 7 to 29, or 30 or more). A review or a practice of your mistakes reports that you completed it once, at its first round.
+```
+
+### Spanish
+
+El punto sobre los eventos del ciclo de vida de un cuestionario, en la sección 2, queda así:
+
+```
+- Los eventos del ciclo de vida de un cuestionario (comenzar, abandonar o terminar un cuestionario), dónde lo empezó (por ejemplo, en la pestaña del cuestionario, en Mis verbos, en un cuestionario personalizado que usted eligió, en un repaso de lo pendiente, en una práctica de sus errores, en el ejercicio Lo esencial del verbo, en la práctica de un modelo de verbos, solo o mezclado con los modelos que conoce, en el ejercicio Identifica la forma, en el ejercicio Completa la frase, en la Ronda rápida, en la sesión diaria, en un recordatorio diario que tocó, en el desafío diario, en un desafío diario que alguien le compartió, en el widget del cuestionario, en una serie de práctica que alguien le compartió como enlace o código QR, en la página de un verbo, en una colección o desde un enlace); si el cuestionario es sobre una de las colecciones fijas de verbos de la aplicación, como los 100 verbos más frecuentes, cuál, y si es un cuestionario o una práctica sobre un modelo de verbos, solo que es sobre un modelo, no sobre cuál; y, si es personalizado o una serie de práctica, si elige tiempos, verbos o ambos, pero no qué tiempos ni qué verbos, salvo que uno cuyos verbos son una colección se comunica como un cuestionario sobre esa colección
+```
+
+El punto sobre las acciones dentro de la aplicación, en la sección 2, queda así:
+
+```
+- Ciertas acciones dentro de la aplicación: abrir el juego, volver a mostrar la introducción, tocar para valorar o reseñar la aplicación, enviar un mensaje al tutor, abrir el artículo de un tiempo verbal desde la página de un verbo, tocar para compartir la página de un verbo, tocar para compartir una colección de verbos (cuál de las colecciones fijas es, o solo que es la de un modelo de verbos, y nada de ello si llegó a su página desde la corrección de una respuesta del cuestionario), marcar o desmarcar un verbo con una estrella (si el verbo queda marcado, pero no de qué verbo se trata), mostrar las conjugaciones de una tarjeta de repaso, abrir una clasificación de Game Center (y de qué nivel), abrir los logros de Game Center, compartir una serie de práctica como enlace o código QR (cómo se compartió y si elige tiempos, verbos o ambos, pero no cuáles), abrir una serie de práctica compartida (y si su enlace se pudo leer), guardar una serie de práctica compartida como su cuestionario personalizado, tocar para compartir el resultado de un desafío diario (y de qué nivel es el desafío, pero no el resultado), restablecer su registro de práctica y activar o desactivar el recordatorio diario (y si se rechazaron las notificaciones)
+```
+
+El punto sobre el tiempo transcurrido en un cuestionario, en la sección 2, queda así:
+
+```
+- Salvo en un repaso o en una práctica de sus errores, cuánto duró aproximadamente un cuestionario al abandonarlo o al terminar una tanda (menos de 3 segundos, de 3 a 15 segundos, de 15 a 40 segundos, de 40 segundos a 2 minutos, o más); salvo en un repaso, en una práctica de sus errores, en la práctica mezclada de un modelo de verbos o en la Ronda rápida, cuántas preguntas lleva al terminar una tanda; y, al terminar una sesión diaria, cuántos días aproximadamente lleva su racha de sesiones diarias (1, de 2 a 6, de 7 a 29, o 30 o más). Un repaso o una práctica de sus errores comunica que usted lo terminó una sola vez, en su primera tanda.
+```

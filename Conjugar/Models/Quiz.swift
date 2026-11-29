@@ -1218,16 +1218,74 @@ class Quiz {
       return false
     }
     quit()
+    analytics.signal(name: .quitQuiz, parameters: quitParameters)
+    return true
+  }
+
+  /// `startQuiz`, for the quiz `start(scope:)` has just begun.
+  func reportStart(to analytics: Analytics) {
+    analytics.signal(name: .startQuiz, parameters: startParameters)
+  }
+
+  /// `completeQuiz`, for the round just finished, unless the round sends none
+  /// (`completionParameters`).
+  func reportCompletion(to analytics: Analytics) {
+    guard let completionParameters else {
+      return
+    }
+    analytics.signal(name: .completeQuiz, parameters: completionParameters)
+  }
+
+  /// The level and the surface the quiz was begun from, a collection's quiz by what
+  /// `VerbCollection.signalValue` says of it, and a custom quiz by what kind of choice it is.
+  var startParameters: [String: String] {
     var parameters = [
-      ParameterKey.duration.rawValue: durationBand,
       ParameterKey.level.rawValue: lastLevel.rawValue,
       ParameterKey.source.rawValue: scope.source.rawValue
     ]
+    parameters[ParameterKey.collection.rawValue] = scope.collection?.signalValue(for: .startQuiz, source: scope.source)
+    if let custom = scope.custom {
+      parameters[ParameterKey.customChoice.rawValue] = custom.choiceParameter
+    }
+    return parameters
+  }
+
+  /// `completeQuiz`'s parameters for the round just finished: no score, the duration and the
+  /// questions asked only where the scope sends them, and a streak only for a daily session. Nil
+  /// for a round after the first of a scope that reports only its first (`QuizScope.reportsEveryRound`).
+  var completionParameters: [String: String]? {
+    guard roundCount == 1 || scope.reportsEveryRound else {
+      return nil
+    }
+    var parameters = [
+      ParameterKey.level.rawValue: lastLevel.rawValue,
+      ParameterKey.source.rawValue: scope.source.rawValue
+    ]
+    if scope.sendsDuration {
+      parameters[ParameterKey.duration.rawValue] = durationBand
+    }
+    if scope.sendsQuestionCounts {
+      parameters[ParameterKey.questionCount.rawValue] = "\(questionCount)"
+    }
+    if let dailyStreakStatus {
+      parameters[ParameterKey.streak.rawValue] = AnalyticsBand.streak(dailyStreakStatus.length)
+    }
+    return parameters
+  }
+
+  /// `quitQuiz`'s parameters for the quiz just quit.
+  var quitParameters: [String: String] {
+    var parameters = [
+      ParameterKey.level.rawValue: lastLevel.rawValue,
+      ParameterKey.source.rawValue: scope.source.rawValue
+    ]
+    if scope.sendsDuration {
+      parameters[ParameterKey.duration.rawValue] = durationBand
+    }
     if scope.sendsQuestionCounts {
       parameters[ParameterKey.questionNumber.rawValue] = "\(questionReached)"
     }
-    analytics.signal(name: .quitQuiz, parameters: parameters)
-    return true
+    return parameters
   }
 
   /// A quiz dropped without a quit, as a test's is, must not leave its clock ticking.

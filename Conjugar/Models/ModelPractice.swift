@@ -181,7 +181,7 @@ extension QuizScope {
       questionCount: verbEssentialsVerbCount * KeyConjugation.allCases.count,
       source: session.source,
       title: session.title,
-      collectionKey: session.collection.key
+      collection: session.collection
     )
   }
 }

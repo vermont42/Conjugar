@@ -6,23 +6,13 @@
 //  Copyright © 2019 Josh Adams. All rights reserved.
 //
 
-import XCTest
+import Testing
 @testable import Conjugar
 
 @MainActor
-class IntExtensionTests: XCTestCase {
-  func testShort() {
-    let time = 42
-    XCTAssertEqual(time.timeString, "42")
-  }
-
-  func testMedium() {
-    let time = 142
-    XCTAssertEqual(time.timeString, "2:22")
-  }
-
-  func testLong() {
-    let time = 3601
-    XCTAssertEqual(time.timeString, "1:00:01")
+struct IntExtensionTests {
+  @Test(arguments: [(42, "42"), (142, "2:22"), (3601, "1:00:01")])
+  func timeString(seconds: Int, expected: String) {
+    #expect(seconds.timeString == expected)
   }
 }

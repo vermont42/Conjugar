@@ -68,8 +68,9 @@ nonisolated struct QuizScope: Equatable, Sendable {
   /// What the quiz sheet shows as its title: a collection's name. Nil elsewhere, where Test Me's
   /// sheet shows its verb.
   let title: String?
-  /// The collection the quiz is over, which `startQuiz` carries as `collection`.
-  let collectionKey: String?
+  /// The collection the quiz is over, which `startQuiz` carries as `VerbCollection.signalValue`
+  /// says.
+  let collection: VerbCollection?
   /// The learner's own choice of tenses and verbs, which the Quiz tab's Custom segment starts and
   /// a practice set carries. A custom quiz over a band or every verb has nil `verbs` and draws as
   /// the default quiz does, from the chosen band.
@@ -84,7 +85,7 @@ nonisolated struct QuizScope: Equatable, Sendable {
     questionCount: Int,
     source: AnalyticsSource,
     title: String? = nil,
-    collectionKey: String? = nil,
+    collection: VerbCollection? = nil,
     custom: CustomQuiz? = nil,
     level: QuizLevel? = nil
   ) {
@@ -93,7 +94,7 @@ nonisolated struct QuizScope: Equatable, Sendable {
     self.questionCount = questionCount
     self.source = source
     self.title = title
-    self.collectionKey = collectionKey
+    self.collection = collection
     self.custom = custom
     self.level = level
   }
@@ -171,7 +172,37 @@ nonisolated struct QuizScope: Equatable, Sendable {
   /// verbs, and which models are known comes from the learner's answers. A Speed Round's length is
   /// how many questions were answered in a minute, which measures the answers themselves.
   var sendsQuestionCounts: Bool {
-    recordSession == nil && modelPractice?.mode != .mixed && !isSpeedRound
+    switch kind {
+    case .recordSession, .speedRound:
+      return false
+    case .modelPractice(let session):
+      return session.mode != .mixed
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .verbEssentials, .recognition, .sentences, .daily, .challenge:
+      return true
+    }
+  }
+
+  /// Whether `completeQuiz` and `quitQuiz` say how long the session ran. A record session runs as
+  /// long as the learner's due or missed items are many.
+  var sendsDuration: Bool {
+    switch kind {
+    case .recordSession:
+      return false
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .verbEssentials, .modelPractice, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return true
+    }
+  }
+
+  /// Whether every round's results send `completeQuiz`, or only the first round's. A record
+  /// session offers another round only while it holds items the first did not ask, so a second
+  /// `completeQuiz` would say that more than a round's worth were due or missed.
+  var reportsEveryRound: Bool {
+    switch kind {
+    case .recordSession:
+      return false
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .verbEssentials, .modelPractice, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return true
+    }
   }
 
   /// Whether a round's questions are shuffled. A record session asks its items in the record's
@@ -257,7 +288,7 @@ nonisolated struct QuizScope: Equatable, Sendable {
       questionCount: roundLength,
       source: .list,
       title: title,
-      collectionKey: collection.key
+      collection: collection
     )
   }
 }

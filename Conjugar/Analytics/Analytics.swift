@@ -13,16 +13,19 @@
 // contradicts AnalyticsReal's design and makes the spy unusable from a nonisolated
 // test suite. MainActor call sites can call into it synchronously either way.
 nonisolated enum ParameterKey: String {
-  /// A collection's key, such as `top100` or `model-31`, on `viewCollection`, `tapShareCollection`,
-  /// and a collection's `startQuiz`. A list, never a verb. A `viewCollection` whose source is
-  /// `quizCorrection` leaves it out, because it would say which model the learner just missed.
+  /// What `VerbCollection.signalValue` says of a collection: a fixed list's key, such as `top100`,
+  /// on `viewCollection`, `tapShareCollection`, and a collection's `startQuiz`. A model is `model`
+  /// on `startQuiz` and `tapShareCollection`, since a one-verb model's key is its verb, and its
+  /// key, such as `model-31`, only on `viewCollection`. Left out of any signal from a page that a
+  /// quiz's correction opened, because it would say which model the learner just missed.
   case collection
   /// What kind of choice a custom quiz's `startQuiz` was over: `tenses`, `verbs`, or `both`
   /// (`CustomQuiz.choiceParameter`). Never which tenses or verbs.
   case customChoice
   case deepestSection
   /// The band of time from a quiz's start to its quit or to a round's results
-  /// (`AnalyticsBand.quizDuration`), on `quitQuiz` and `completeQuiz`.
+  /// (`AnalyticsBand.quizDuration`), on `quitQuiz` and `completeQuiz`. Never for a Review or My
+  /// Mistakes (`QuizScope.sendsDuration`).
   case duration
   case dwell
   /// `tapDailyReminder`'s choice: `true`, `false`, or `denied`, when the learner turned the
@@ -37,9 +40,10 @@ nonisolated enum ParameterKey: String {
   case outcome
   case queryLength
   /// The questions a session has asked at a round's results, re-asks not counted (10, 20, …),
-  /// on `completeQuiz`.
+  /// on `completeQuiz`, where `QuizScope.sendsQuestionCounts` allows.
   case questionCount
-  /// The question reached, re-asks not counted, on `quitQuiz` and `abandonQuiz`.
+  /// The question reached, re-asks not counted, on `quitQuiz` and `abandonQuiz`, where
+  /// `QuizScope.sendsQuestionCounts` allows.
   case questionNumber
   case resultCount
   case resultPosition
@@ -56,6 +60,8 @@ nonisolated enum AnalyticsName: String {
   /// Sent at launch for each quiz the last run was left during. Carries `level`, `source`, and
   /// `questionNumber`.
   case abandonQuiz
+  /// A round's results. A Review or My Mistakes sends it for its first round only
+  /// (`QuizScope.reportsEveryRound`). `Quiz.completionParameters` says what it carries.
   case completeQuiz
   case completeStage
   case enterBossFight
@@ -83,7 +89,8 @@ nonisolated enum AnalyticsName: String {
   /// Share Result on a daily challenge's results or its row on the Quiz tab. Carries `level`, never
   /// the result.
   case tapShareChallenge
-  /// The share button on a collection's bar. Carries `collection`.
+  /// The share button on a collection's bar. Carries `collection`, unless the page was opened from
+  /// a quiz's correction.
   case tapShareCollection
   /// Share Link or Show QR Code under the Quiz tab's custom quiz. Carries `method` and
   /// `customChoice`, never which tenses or verbs.

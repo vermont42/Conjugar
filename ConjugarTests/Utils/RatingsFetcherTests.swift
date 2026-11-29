@@ -5,42 +5,23 @@
 //  Created by Joshua Adams on 4/26/19.
 //  Copyright © 2019 Josh Adams. All rights reserved.
 //
-//  Kept as XCTest (rather than converted to Swift Testing) on purpose: it mutates the
-//  global `Current`, and XCTest's serial execution keeps that write from racing the many
-//  suites that *read* `Current`. A Swift Testing suite runs in parallel with the others by
-//  default, so the same code there would be a data race on a global. (`.serialized`
-//  wouldn't save it — that trait orders tests within a suite, not across suites.)
+//  Each test hands the fetcher a stub session of its own rather than setting `Current.session`,
+//  so the suite runs in parallel with the many that read `Current`.
 //
 
-import XCTest
+import Foundation
+import Testing
 @testable import Conjugar
 
 @MainActor
-class RatingsFetcherTests: XCTestCase {
-  // The *async* setUp, deliberately: a non-async `override func setUp()` inherits
-  // XCTestCase's nonisolated isolation (an override has nowhere to hop, so it cannot
-  // add `@MainActor`), which makes assigning the MainActor-isolated `Current` a Swift 6
-  // concurrency warning. An async override can be isolated to the class's actor,
-  // because the caller awaits it.
-  override func setUp() async throws {
-    Current = World.unitTest
-  }
-
-  func testNoReviews() async {
-    await checkDescription(count: 0, expected: "No one has rated this version of Conjugar. ¡Sé la primera o el primero!")
-  }
-
-  func testOneReview() async {
-    await checkDescription(count: 1, expected: "There is one rating for this version of Conjugar. Add yours!")
-  }
-
-  func testManyReviews() async {
-    await checkDescription(count: 42, expected: "There are 42 ratings for this version of Conjugar. Add yours!")
-  }
-
-  private func checkDescription(count: Int, expected: String) async {
-    Current.session = URLSession.stubSession(ratingsCount: count)
-    let description = await RatingsFetcher.ratingsDescription()
-    XCTAssertEqual(description, expected)
+struct RatingsFetcherTests {
+  @Test(arguments: [
+    (0, "No one has rated this version of Conjugar. ¡Sé la primera o el primero!"),
+    (1, "There is one rating for this version of Conjugar. Add yours!"),
+    (42, "There are 42 ratings for this version of Conjugar. Add yours!")
+  ])
+  func ratingsDescription(count: Int, expected: String) async {
+    let description = await RatingsFetcher.ratingsDescription(session: URLSession.stubSession(ratingsCount: count))
+    #expect(description == expected)
   }
 }

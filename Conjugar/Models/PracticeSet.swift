@@ -75,7 +75,7 @@ nonisolated struct PracticeSet: Equatable, Sendable {
       questionCount: QuizScope.roundLength,
       source: source,
       title: title,
-      collectionKey: custom.verbSet?.collectionKey,
+      collection: custom.verbSet?.collection,
       custom: custom,
       level: level
     )

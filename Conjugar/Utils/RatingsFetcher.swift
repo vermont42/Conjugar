@@ -39,12 +39,13 @@ struct RatingsFetcher {
 
   /// The localized ratings sentence for the current app version, or `nil` when the
   /// lookup fails or returns an unexpected shape. Returning an optional lets the
-  /// caller surface the failure instead of leaving the row silently empty.
-  static func ratingsDescription() async -> String? {
+  /// caller surface the failure instead of leaving the row silently empty. A test passes its own
+  /// stub `session`, so that it need not set the global `Current`.
+  static func ratingsDescription(session: URLSession = Current.session) async -> String? {
     let request = URLRequest(url: RatingsFetcher.iTunesURL)
 
     guard
-      let (data, _) = try? await Current.session.data(for: request),
+      let (data, _) = try? await session.data(for: request),
       let response = try? JSONDecoder().decode(LookupResponse.self, from: data),
       response.results.count == 1
     else {

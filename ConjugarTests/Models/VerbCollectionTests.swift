@@ -170,7 +170,7 @@ import UIKit
     #expect(scope.questionCount == QuizScope.roundLength)
     #expect(scope.source == .list)
     #expect(scope.title == "-go Verbs")
-    #expect(scope.collectionKey == "goVerbs")
+    #expect(scope.collection == .goVerbs)
     #expect(!scope.isRanked)
     // It runs in a sheet beside the tab's quiz, whose Live Activity is the app's only one.
     #expect(!scope.startsLiveActivity)

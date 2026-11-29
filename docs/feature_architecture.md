@@ -17,7 +17,12 @@ tests. `.claude/rules/analytics.md` has the plumbing's gotchas.
 
 **No signal carries a verb or any typed text,** because the privacy policy promises that. Counts
 and durations go out in bands, never as exact numbers. `LookupSignalsTests` checks that no
-`finishSearch` parameter can echo the query.
+`finishSearch` parameter can echo the query. **`AnalyticsAllowList`** (`Analytics/`) lists every key
+each signal may carry and every value each may take, integers as a pattern, and `AnalyticsSpy`
+checks each signal against it. Under tests the spy finds `AnalyticsViolationRecorder`
+(`ConjugarTests/Analytics/`) by its Objective-C name and records an issue, so any test that drives a
+quiz, a search, or a page fails if a signal steps outside the list. A new key or value goes into the
+list once its policy lines are staged.
 
 **A new signal, parameter, or value stages its policy lines** in English and Spanish in
 [`privacy_policy_pending.md`](privacy_policy_pending.md), never straight into
@@ -101,10 +106,14 @@ a form is still `guess`. Rows and verbs correspond one to one, so `resultCount` 
 | Signal | Parameters | Sent |
 |---|---|---|
 | `viewCollection` | `collection` (a key: `top100`, `goVerbs`, `strongPreterite`, `irregularFuture`, `irregularParticiple`, or `model-<class>`), `source` (`tab`, `verbPage`, `quizCorrection`, `sharedLink`, or `deeplink`) | Once for each opening of a featured collection's page or of a model's page, whose bar makes it a collection. A return from one of its verb pages sends nothing. When `source` is `quizCorrection`, `collection` is left out: a correction follows a wrong answer, so the key would say which model was missed, and for a model of one verb, such as ser's, which verb |
-| `tapShareCollection` | `collection` | On each tap of a collection bar's Share button, whether or not the learner then shares |
+| `tapShareCollection` | `collection`: a fixed list's key, or `model` for any model; none on a page a correction opened | On each tap of a collection bar's Share button, whether or not the learner then shares. The bar carries its page's `source` for that rule |
 
-A collection's quiz, and a custom quiz over a collection, adds `collection` to `startQuiz`. A collection names a list, never a verb, though
-a model's key names the model.
+**What `collection` says is `VerbCollection.signalValue(for:source:)`'s alone**, so no call site reads
+`key` for a signal. Twenty-nine models hold one verb, so a model's key can be a verb: `startQuiz`
+and `tapShareCollection` send `model` for any model, and only `viewCollection` names the model. A
+fixed list is always its key. Nothing is sent of a collection reached from `quizCorrection`. A
+collection's quiz, a custom quiz or a practice set over a collection, and a model's practice add
+`collection` to `startQuiz`.
 
 ### The `source` vocabulary
 
@@ -964,7 +973,8 @@ their sum: no normalization to fifty questions and no multiplier for the region 
 question count, and the `source` its signals carry. `allVerbs` is the Quiz tab's quiz over every
 verb, `allVerbs(source:)` the same begun by a `quiz` link, `myVerbs(_:)` a round over My Verbs,
 `verbPage(_:)` Test Me's three, and `collection(_:title:)` a round over a collection, which also
-carries a `title` for the sheet and a `collectionKey` for `startQuiz`, and `custom(_:myVerbs:)` a
+carries a `title` for the sheet and the `collection`, which `startQuiz` names as
+`VerbCollection.signalValue` says, and `custom(_:myVerbs:)` a
 round of the learner's own choice (§ Custom quiz below), which carries a `custom`. A round is
 `QuizScope.roundLength`, ten questions. `continues` (a round's length or more) decides whether the
 results offer Ten More, so Test Me's three do not. Every scope names its `kind`
@@ -1380,13 +1390,19 @@ opens, so `startQuiz` with `verbPage` counts the same taps. Ten More sends no si
 
 | Signal | Further parameters | Sent |
 |---|---|---|
-| `startQuiz` | `collection` for a collection's quiz, a custom quiz over one, or a model's practice (`model-4A`); `customChoice` (`tenses`, `verbs`, or `both`) for a custom quiz or a practice set, which says what kind of choice and never which | As a session starts |
+| `startQuiz` | `collection` for a collection's quiz, a custom quiz or a practice set over one, or a model's practice: a fixed list's key, or `model` for any model; `customChoice` (`tenses`, `verbs`, or `both`) for a custom quiz or a practice set, which says what kind of choice and never which | As a session starts |
 | `tapSharePracticeSet` | `method` (`link` or `qrCode`) and `customChoice`, never which tenses or verbs | On Share Link or Show QR Code |
 | `viewPracticeSet` | `outcome` (`opened`, or `invalid` for a link that names nothing) and `source` | Once for each practice-set sheet a link opens |
 | `tapKeepPracticeSet` | None | On Keep as My Custom Quiz |
-| `completeQuiz` | `duration`, `questionCount` (10, 20, …, or 20, 40, … for Verb Essentials; below ten, or between the tens, for chosen verbs whose distinct questions run out, which says how small the scope is) except for a record session or a model's mixed practice | At each round's results |
-| `quitQuiz` | `duration`, `questionNumber` except for a record session or a model's mixed practice | On Quit |
-| `abandonQuiz` | `questionNumber` except for a record session or a model's mixed practice | At the next launch, for each quiz the app was left during |
+| `completeQuiz` | `duration` except for a record session; `questionCount` (10, 20, …, or 20, 40, … for Verb Essentials; below ten, or between the tens, for chosen verbs whose distinct questions run out, which says how small the scope is) except for a record session, a model's mixed practice, or the Speed Round; `streak` for a daily session | At each round's results, but for a record session only at its first |
+| `quitQuiz` | `duration` except for a record session; `questionNumber` except for a record session, a model's mixed practice, or the Speed Round | On Quit |
+| `abandonQuiz` | `questionNumber` except for a record session, a model's mixed practice, or the Speed Round | At the next launch, for each quiz the app was left during |
+
+**`Quiz` builds the three signals' parameters** (`startParameters`, `completionParameters`,
+`quitParameters`) and sends them (`reportStart(to:)`, `reportCompletion(to:)`,
+`quit(reportingTo:)`), so that `QuizSignalsTests` can test what they carry without the view. What a
+kind sends is decided by `QuizScope` switches over the kind with no default, so a new kind must
+choose: `sendsQuestionCounts`, `sendsDuration`, and `reportsEveryRound`.
 
 `duration` is wall-clock from the session's start, background included, in the bands of
 `AnalyticsBand.quizDuration`: 0-3s, 3-15s, 15-40s, 40s-2m, and 2m+. It replaced the exact
@@ -1398,7 +1414,10 @@ removed it on 2026-11-24, so that Conjugar agrees with Conjuguer and Konjugieren
 count of how well the learner did. The score still goes to Game Center (below). **A record
 session (Review or Practice My Mistakes) sends no counts** (`QuizScope.sendsQuestionCounts`): a
 round shorter than ten is exactly as long as the learner's due or missed items, so its length would
-count wrong answers.
+count wrong answers. **Nor does it send `duration`** (`QuizScope.sendsDuration`), since it runs as
+long as those items are many, **and it sends `completeQuiz` once**, at its first round
+(`QuizScope.reportsEveryRound`): Ten More is offered only while the record holds items the first
+round did not ask, so a second `completeQuiz` would say that more than ten were due or missed.
 `QuizAbandonment.Entry.questionNumber` is optional for that reason.
 
 **Game Center.** Each level has a leaderboard, `QuizLevel.leaderboardID` (`Utils/GameCenter.swift`):
@@ -1540,7 +1559,7 @@ quiz in progress. A session runs in a `QuizSheet` over `QuizScope.modelPractice(
 "Verbs Like pensar" or "Mixed: pensar" (Mezcla: pensar). Never ranked, no due items, no level tip,
 no Live Activity; the results offer Another Round (Otra ronda) and no level pill; the last result
 keeps the kind `modelAlone` or `modelMixed` with the class number and no level. `startQuiz` sends
-`collection` with the model's key, and **a mixed session sends no counts**
+`collection` `model`, never the model's key, and **a mixed session sends no counts**
 (`QuizScope.sendsQuestionCounts`), since which models are known comes from the learner's answers.
 
 ### Name the Form

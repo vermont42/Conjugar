@@ -13733,3 +13733,55 @@ so `ReminderCenter` is new. The first version of the test passed against the old
 as soon as the last task finished, before the first plan's held add had landed. Yielding after the
 wait made it fail as it should. A finished session also clears its day's delivered reminder, and
 Settings rechecks notification permission when the app returns to it.
+
+## A Rule a Test Can Hold: Privacy in the Quiz's Signals (2026-11-29)
+
+Conjugar's analytics rest on one promise: no signal carries an answer, a score, an accuracy, or a
+verb. The pedagogy review found that the promise had been kept by vigilance. The quiz's three
+signals were assembled inside `QuizView`, which no test reaches, so when the score was removed a
+few days earlier, nothing could say it stayed removed. And one leak had passed two audits. A
+collection's quiz sends the collection's key, a model's key is `model-` and its class number, and
+twenty-nine models hold a single verb. A quiz over ser's model, by its own Quiz button, by a custom
+quiz, or by a shared practice set, told the dashboard that the learner had quizzed ser.
+
+The plan asked for the guard before the fix, and that order paid off. I moved the three signals'
+parameters into `Quiz`, unchanged, so a test could call them. Then came an allow-list of every key
+each signal may carry and every value it may take, which `AnalyticsSpy` now checks on every
+signal. The spy lives in the app target, which cannot import Swift Testing, so it looks up a
+recorder in the test target by its Objective-C name and has it record an issue in whichever test is
+running. Konjugieren had already built exactly this, so I followed its design. With the guard in
+place and the old values still flowing, the new suite failed with 536 issues: every one-verb model,
+by all three routes, plus the share button and a model's practice. The existing suites caught
+nothing, which says less about the code than about how little of it the tests had been reaching.
+
+Josh's rulings did the rest. A quiz or a share now says only `model` for any model, so the
+dashboard learns that a quiz was over a verb model and never which one. A page's view still names
+its model, except when a quiz's correction opened the page, since a correction follows a wrong
+answer. The share button on that same page used to send the key anyway; the bar now knows its
+page's source, and one function on `VerbCollection` decides what any signal may say of a
+collection. A Review or My Mistakes session also gave something away: Ten More is offered only
+while unasked items remain, so a second `completeQuiz` from My Mistakes meant more than ten
+mistakes, and the session's duration grew with their number. Such a session now reports its
+completion once and sends no duration at all.
+
+The three rules about what a kind of quiz sends are now switches over the kind with no default.
+Before, they were conjunctions of negatives, so a new kind of quiz sent counts unless someone
+remembered to exclude it. The policy text, staged for the 2027 release, says all of this in
+English and Spanish, and Josh will read every changed sentence before it is committed.
+
+## The Last XCTest Suites (2026-11-29)
+
+Four suites from 2019 were still on XCTest: the UI's tense and person vocabularies, `Int.timeString`,
+and the App Store ratings fetcher. Three stayed only because no one had moved them. The fourth had
+a reason, written at its top: it set the global `Current.session` to a stub, and a Swift Testing
+suite runs beside the others, so that write would race every suite reading `Current`. The fix was
+to stop needing the global. `RatingsFetcher.ratingsDescription(session:)` now takes its session,
+defaulting to `Current.session`, and the test hands it a stub of its own.
+
+The conversion turned up a test that had tested nothing for years. The compound-tense check's
+helper read `case .success(let haberTense): XCTAssertEqual(haberTense, haberTense)`, a binding
+that shadowed the expected value and compared the result with itself. Behind that, the table
+expected the second pluscuamperfecto de subjuntivo (hubiese hablado) to take the first imperfecto
+de subjuntivo. The code rightly gives the second, so the table, not the code, was wrong. As a
+parameterized Swift Testing test it now checks each row against its expectation, nine cases that
+can fail. The run is Swift Testing alone: 1,645 tests in 108 suites, and none on XCTest.

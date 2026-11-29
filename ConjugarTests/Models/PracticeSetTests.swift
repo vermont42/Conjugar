@@ -95,7 +95,7 @@ import UIKit
     let verbSet = QuizVerbSet.list(["ir", "tener"])
     #expect(verbSet.infinitives(myVerbs: ["hablar"]) == ["ir", "tener"])
     #expect(!verbSet.mixesVerbs)
-    #expect(verbSet.collectionKey == nil)
+    #expect(verbSet.collection == nil)
     #expect(verbSet.title == "\(L.CustomQuiz.verbList) · \(L.BrowseVerbs.verbCount(count: 2))")
   }
 
@@ -169,7 +169,7 @@ import UIKit
       #expect(scope.source == .qrCode)
       #expect(scope.level == set.level)
       #expect(scope.custom == set.custom)
-      #expect(scope.collectionKey == set.custom.verbSet?.collectionKey)
+      #expect(scope.collection == set.custom.verbSet?.collection)
     }
     #expect(PracticeSet(custom: CustomQuiz(verbSet: .list(["ir", "tener"])), level: nil).scope(source: .sharedLink).verbs == ["ir", "tener"])
     #expect(PracticeSet(custom: CustomQuiz(verbSet: .band(.top300)), level: nil).scope(source: .sharedLink).verbs == nil)

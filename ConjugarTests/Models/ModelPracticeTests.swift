@@ -264,7 +264,7 @@ struct ModelPracticeTests {
     let alone = QuizScope.modelPractice(ModelPracticeSession(classNumber: "4A", mode: .alone))
     #expect(alone.isVerbEssentials)
     #expect(alone.source == .modelAlone)
-    #expect(alone.collectionKey == "model-4A")
+    #expect(alone.collection == .model("4A"))
     #expect(alone.title == L.VerbCollection.modelTitle(exemplar: "pensar"))
     #expect(alone.questionCount == 20)
     #expect(!alone.isRanked)

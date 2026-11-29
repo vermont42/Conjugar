@@ -1314,7 +1314,7 @@ struct QuizView: View {
   /// The verb's model for a correction's link, or nil in a quiz over that model's own verbs.
   private func correctionModel(for question: QuizQuestion) -> ModelInfo? {
     guard let model = ModelInfo.row(for: question.verb),
-          VerbCollection.model(model.classNumber).key != quiz.scope.collectionKey else {
+          VerbCollection.model(model.classNumber) != quiz.scope.collection else {
       return nil
     }
     return model
@@ -1426,18 +1426,7 @@ struct QuizView: View {
     showsRightAnswer = false
     navigationPath = NavigationPath()
     fieldFocused = true
-    var parameters = [
-      ParameterKey.level.rawValue: quiz.lastLevel.rawValue,
-      ParameterKey.source.rawValue: scope.source.rawValue
-    ]
-    // A quiz over a collection names it.
-    if let collectionKey = scope.collectionKey {
-      parameters[ParameterKey.collection.rawValue] = collectionKey
-    }
-    if let custom = scope.custom {
-      parameters[ParameterKey.customChoice.rawValue] = custom.choiceParameter
-    }
-    Current.analytics.signal(name: .startQuiz, parameters: parameters)
+    quiz.reportStart(to: Current.analytics)
     return true
   }
 
@@ -1593,18 +1582,7 @@ struct QuizView: View {
     if let line = quiz.dailyStreakStatus?.resultsLine, !line.isEmpty {
       AccessibilityNotification.Announcement(line).post()
     }
-    var parameters = [
-      ParameterKey.duration.rawValue: quiz.durationBand,
-      ParameterKey.level.rawValue: quiz.lastLevel.rawValue,
-      ParameterKey.source.rawValue: quiz.scope.source.rawValue
-    ]
-    if quiz.scope.sendsQuestionCounts {
-      parameters[ParameterKey.questionCount.rawValue] = "\(quiz.questionCount)"
-    }
-    if let streak = quiz.dailyStreakStatus {
-      parameters[ParameterKey.streak.rawValue] = AnalyticsBand.streak(streak.length)
-    }
-    Current.analytics.signal(name: .completeQuiz, parameters: parameters)
+    quiz.reportCompletion(to: Current.analytics)
     // The sheet shows the results in place of the question; the tab pushes them.
     fieldFocused = false
     if sheetScope == nil {

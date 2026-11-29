@@ -96,7 +96,7 @@ struct ModelView: View {
         WrappingTitle(title: model.exemplar.capitalized, isSpanish: true, isVisible: $isTitleVisible)
         headerCard
         gridCard
-        VerbCollectionBar(collection: collection, title: L.VerbCollection.modelTitle(exemplar: model.exemplar), verbs: model.verbs)
+        VerbCollectionBar(collection: collection, title: L.VerbCollection.modelTitle(exemplar: model.exemplar), verbs: model.verbs, source: source)
         ModelPracticeCard(classNumber: model.classNumber)
 
         SortableVerbList(lists: entriesBySort, initialSort: .alphabetical, source: .model, showsLookedUp: true) { count in

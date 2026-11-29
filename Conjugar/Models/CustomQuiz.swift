@@ -135,10 +135,10 @@ nonisolated enum QuizVerbSet: Hashable, Sendable {
     }
   }
 
-  /// The collection's key, for `startQuiz` to name as a collection's quiz does.
-  var collectionKey: String? {
+  /// The collection chosen, for `startQuiz` to name as a collection's quiz does.
+  var collection: VerbCollection? {
     if case .collection(let collection) = self {
-      return collection.key
+      return collection
     }
     return nil
   }
@@ -224,7 +224,7 @@ nonisolated extension QuizScope {
       verbs: custom.verbSet?.infinitives(myVerbs: myVerbs),
       questionCount: roundLength,
       source: .custom,
-      collectionKey: custom.verbSet?.collectionKey,
+      collection: custom.verbSet?.collection,
       custom: custom
     )
   }

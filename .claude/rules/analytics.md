@@ -47,7 +47,11 @@ protocol plus the `AnalyticsName` / `ParameterKey` enums), `AnalyticsReal.swift`
 - **Parameter values are enums and bands, never free text.** `AnalyticsSource`,
   `SearchOutcome`, `SearchMatchKind`, `VerbPageSection`, and `AnalyticsBand` live in
   `Analytics.swift`; a raw value is a wire name, as with signal names. No parameter may carry a
-  verb or anything typed (`LookupSignalsTests.noParameterCanEchoTheQuery`). The vocabulary, and
+  verb or anything typed (`LookupSignalsTests.noParameterCanEchoTheQuery`). **`AnalyticsAllowList`
+  names every key and value each signal may carry**, and `AnalyticsSpy` checks every signal against
+  it, failing the test that sent one outside it (through `AnalyticsViolationRecorder`, found by its
+  Objective-C name). A new key or value must be added there, after its policy lines are staged.
+  A collection's `collection` value comes only from `VerbCollection.signalValue(for:source:)`. The vocabulary, and
   which phase sends which `source`, is in `docs/feature_architecture.md` § Analytics.
 
 The published policy describing what is collected is `docs/privacy_policy3.txt` (English

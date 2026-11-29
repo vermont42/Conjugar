@@ -22,10 +22,16 @@ paths:
 > are evaluated *outside* the suite's isolation, so any static data they reference must
 > be `nonisolated`.
 >
-> A full `xcodebuild … test` run passes today (all XCTest + Swift Testing, 0 failures), but
-> the rule still stands, since MainActor default isolation remains: a new pure-Swift
-> `@MainActor` object deallocated by XCTest will hit the same double-free — so **write new
-> tests in Swift Testing.**
+> No XCTest suite remains: the last four (`DisplayTenseTests`, `DisplayPersonNumberTests`,
+> `IntExtensionTests`, `RatingsFetcherTests`) were converted on 2026-11-29. The rule still
+> stands, since MainActor default isolation remains: a new pure-Swift `@MainActor` object
+> deallocated by XCTest will hit the same double-free, so **write new tests in Swift Testing.**
+>
+> **A suite that needs a service hands it in rather than setting `Current`.** Swift Testing
+> runs suites in parallel, and `.serialized` orders only the tests within one suite, so a
+> write to the global `Current` races every suite that reads it. `RatingsFetcherTests` was
+> kept on XCTest for that reason until `RatingsFetcher.ratingsDescription(session:)` took
+> the session as a parameter.
 
 ## Give a test's `Quiz` and `PracticeStore` their own state
 

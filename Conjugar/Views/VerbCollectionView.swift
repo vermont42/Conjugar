@@ -41,7 +41,7 @@ struct VerbCollectionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
 
-        VerbCollectionBar(collection: collection, title: collection.title, verbs: verbs)
+        VerbCollectionBar(collection: collection, title: collection.title, verbs: verbs, source: source)
 
         SortableVerbList(lists: lists, initialSort: .frequency, source: .list, showsLookedUp: true) { count in
           L.BrowseVerbs.verbCount(count: count)
@@ -87,6 +87,8 @@ struct VerbCollectionBar: View {
   /// The quiz sheet's title and the shared text's.
   let title: String
   let verbs: [VerbMapEntry]
+  /// How the page was reached, which decides what its share may say of the collection.
+  let source: AnalyticsSource
   @Environment(\.isBeneathQuiz) private var isBeneathQuiz
   @State private var isQuizzing = false
   @State private var shareButtonFrame = CGRect.zero
@@ -138,9 +140,7 @@ struct VerbCollectionBar: View {
   }
 
   private func share() {
-    Current.analytics.signal(name: .tapShareCollection, parameters: [
-      ParameterKey.collection.rawValue: collection.key
-    ])
+    collection.signalShare(source: source)
     ShareSheet.present(
       text: collection.shareText,
       title: title,

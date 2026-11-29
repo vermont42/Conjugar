@@ -147,8 +147,8 @@ import Testing
     }
     #expect(QuizScope.custom(CustomQuiz(verbSet: .all), myVerbs: []).verbs == nil)
     #expect(QuizScope.custom(CustomQuiz(verbSet: .myVerbs), myVerbs: ["tener", "ir"]).verbs == ["tener", "ir"])
-    #expect(QuizScope.custom(CustomQuiz(verbSet: .collection(.goVerbs)), myVerbs: []).collectionKey == "goVerbs")
-    #expect(QuizScope.custom(CustomQuiz(verbSet: .band(.top100)), myVerbs: []).collectionKey == nil)
+    #expect(QuizScope.custom(CustomQuiz(verbSet: .collection(.goVerbs)), myVerbs: []).collection == .goVerbs)
+    #expect(QuizScope.custom(CustomQuiz(verbSet: .band(.top100)), myVerbs: []).collection == nil)
   }
 
   @Test func chosenTensesAloneAskTheLevelsBand() {

@@ -40,8 +40,8 @@ decisions a phase builds.
 | 6 | Done | 2026-11-28 | `04909a4` | L14, L15, and from S4 what a level asks | D14, D15 |
 | 7 | Done | 2026-11-28 | `b6d77ed` | L9, L18, L21, C6 | D16, D17 |
 | 8 | Done | 2026-11-29 | `98d1538`, `df34a2c` (a link's date) | L16, and from T2 the challenge's pins | D18 |
-| 9 | Awaiting Josh | 2026-11-29 | | L17, L20, C3, C7, C8 | D19 |
-| 10 | Not started | | | P1, P2, P3, P4, P6 | D20, D21, D22 |
+| 9 | Done | 2026-11-29 | `267c56c` | L17, L20, C3, C7, C8 | D19 |
+| 10 | Awaiting Josh | 2026-11-29 | | P1, P2, P3, P4, P6, and from S3 the three signal rules | D20, D21, D22 |
 | 11 | Not started | | | P5, G1, G2, G3, G4, G5 | None; Josh reads the staged text |
 | 12 | Not started | | | C5, C12 | D23 |
 | 13 | Not started | | | C9, A1, A2, A3, A4 | None |
@@ -1081,6 +1081,11 @@ may want to know". It is still undecided.
 
 **Fix.** See [D20](#d20).
 
+**Fixed on `master` (2026-11-29, Phase 10)** by [D20](#d20): `VerbCollection.signalValue(for:source:)`
+gives every signal's `collection`, `model` for any model on `startQuiz` and `tapShareCollection`, a
+model's key only on `viewCollection`, and nothing from a correction. `QuizScope` carries the
+`VerbCollection` in place of `collectionKey`, so no call site reads `key` for a signal.
+
 <a id="p2"></a>
 ### P2. The browse fix for a correction's link left Share open (Read, Medium)
 
@@ -1096,6 +1101,10 @@ closed.
 lives in one place. With [D20](#d20)'s first option the bar sends only the class, which settles
 it for models by itself.
 
+**Fixed on `master` (2026-11-29, Phase 10)** as suggested: `VerbCollectionBar` takes its page's
+`source`, and `VerbCollection.signalShare(source:)` sends `tapShareCollection` with no `collection`
+from a page a correction opened.
+
 <a id="p3"></a>
 ### P3. A second round of My Mistakes says that more than ten were missed (Run, Low)
 
@@ -1110,6 +1119,10 @@ the learner's mistakes runs as long as they are many.
 
 **Fix.** See [D21](#d21).
 
+**Fixed on `master` (2026-11-29, Phase 10)** by [D21](#d21): `QuizScope.reportsEveryRound` and
+`sendsDuration`, both false for a record session, so its second round sends no `completeQuiz` and
+neither `completeQuiz` nor `quitQuiz` carries `duration`.
+
 <a id="p4"></a>
 ### P4. Some sources exist only after the record says something (Read, Low)
 
@@ -1118,6 +1131,9 @@ once another model is known, and Review and My Mistakes only with something due 
 `startQuiz` with `source: speedRound` says at least five items are mastered, and `modelMixed`
 that a model is known. Phase 2's note accepted `quizCorrection` as a surface. These were never
 put to Josh for Conjugar. See [D22](#d22).
+
+**Settled on `master` (2026-11-29, Phase 10)** by [D22](#d22): the four stay as surfaces, and the
+staged section of Phase 10 says so. Phase 11 records the ruling in the pending file's notes.
 
 <a id="p5"></a>
 ### P5. The staged policy against the code (Read, Low)
@@ -1162,6 +1178,12 @@ unless someone remembers to except it ([S3](#s3)). That is how [P1](#p1) passed 
    quiz, a search, or a page then guards Decision 5 for free.
 3. A closed `enum Signal` whose cases carry typed payloads, so that a collection's parameter
    cannot be built from a model and a record session cannot express a count.
+
+**Fixed on `master` (2026-11-29, Phase 10)** by the first two: `Quiz.startParameters`,
+`completionParameters`, and `quitParameters`, sent by `reportStart(to:)`, `reportCompletion(to:)`,
+and `quit(reportingTo:)` and tested in `QuizSignalsTests`; and `AnalyticsAllowList`, which
+`AnalyticsSpy` checks every signal against, recording an issue in the running test through
+`AnalyticsViolationRecorder`. The closed `enum Signal` was not built.
 
 <a id="p7"></a>
 ### P7. The analytics vocabulary decides what the app does (Read, Low)
@@ -1440,6 +1462,11 @@ and `continues` asks `questionCount >= roundLength` to mean "not Test Me".
 
 **Fix.** Each rule a `switch kind` with no default, `sendsQuestionCounts` first. A title on the
 kind, used by both sites. Each mode's own state in its case.
+
+**Partly fixed on `master` (2026-11-29, Phase 10):** `sendsQuestionCounts` is a switch with no
+default, as are the new `sendsDuration` and `reportsEveryRound`. `.collection` still carries no
+collection in its case, though `collectionKey` became `collection: VerbCollection?`. The rest is
+Phase 14's.
 
 <a id="s4"></a>
 ### S4. One rule, written more than once (Read unless noted, Low)
@@ -3329,6 +3356,66 @@ one `completeQuiz` and no `duration`; and every existing test passes under the a
 **Tell Josh to try:** nothing on screen changes. Tell him what each signal now carries.
 
 **How it differed:**
+
+- **The order.** The signals moved into `Quiz` first with their old values (`startParameters`,
+  `completionParameters`, `quitParameters`, sent by `reportStart(to:)`, `reportCompletion(to:)`, and
+  the existing `quit(reportingTo:)`), then the allow-list and the spy's check, then the new suite,
+  which ran against those old values before any fix: 536 issues, every one-verb model's key on
+  `startQuiz` by all three routes, a model's key on `tapShareCollection` (from a correction too),
+  `model-31` on a model's practice, two `completeQuiz` from My Mistakes, and `duration` on both a
+  record session's completion and its quit. The existing suites caught nothing under the
+  allow-list, because no test reached `startQuiz` or `completeQuiz` while the view sent them. The
+  full suite ran only after the fixes.
+- **The allow-list** follows Konjugieren's design, which I read and did not change:
+  `AnalyticsAllowList` in the app target, `AnalyticsSpy` checking each signal and keeping
+  `violations`, and `AnalyticsViolationRecorder` in the test target, found through
+  `NSClassFromString` under its fixed `@objc` name, since the app cannot import Testing. Values not
+  reachable from a `nonisolated` context (the reminder's `denied`, the practice set's outcomes) are
+  written as literals. `completeStage` is listed too, as a non-negative integer.
+- **A model's key ([D20](#d20)).** `VerbCollection.signalValue(for:source:)` takes the signal's
+  name, so the rule for every signal lives in it: nil from `quizCorrection`, `model` for a model
+  except on `viewCollection`, a list's key otherwise. `QuizScope.collectionKey` became
+  `collection: VerbCollection?`, and `QuizVerbSet.collectionKey` became `collection`, so that no
+  call site can read a key for a signal. The model's practice (`modelAlone`, `modelMixed`) sends
+  `model` too, which (a) asks for ("for any model") though the finding called `modelAlone` safe;
+  the dashboard loses which model a practice was over. `LastQuizResult` still keeps the model's key
+  as its subject, on the device.
+- **The share ([P2](#p2)).** `VerbCollectionBar` takes `source`, passed by `VerbCollectionView` and
+  `ModelView`, and the share goes through `VerbCollection.signalShare(source:)`, so a test reaches
+  it. From a correction it sends `tapShareCollection` with no parameters.
+- **[D21](#d21)** is two switches on `QuizScope`, `sendsDuration` and `reportsEveryRound`, beside
+  `sendsQuestionCounts`, which became a switch over the kind with no default ([S3](#s3)). The other
+  conjunctions S3 lists are Phase 14's.
+- **Staged.** A new section at the end of `docs/privacy_policy_pending.md` rewrites the
+  quiz-lifecycle, in-app-actions, and elapsed-time bullets in both languages. Since the lifecycle
+  bullet had to change for D20, I also made its last clause true there: a custom quiz or a set
+  whose verbs are a collection is reported as a quiz over that collection is, in place of "(but not
+  which ones)". **That covers the second item of [P5](#p5) for Phase 11**, which should check the
+  wording rather than restage it; the other four P5 items, and the notes on D21 and D22, are still
+  Phase 11's. Josh reads the restaged sentences before the commit.
+- **Docs.** `docs/feature_architecture.md` § Analytics (the allow-list, the collection table and
+  its paragraph, the quiz signals' table, the record session's paragraph, and the model practice's
+  `startQuiz`), `docs/project_structure.md` (three new files), `.claude/rules/analytics.md`, and
+  the comments in `Analytics.swift`. G1's list is still Phase 11's.
+- **Tests.** The new suite `QuizSignalsTests` (12): `twentyNineModelsHoldOneVerb`,
+  `aQuizOverAOneVerbModelNamesNeitherTheVerbNorTheModel` (each model by its own quiz, a custom quiz,
+  and a practice set, started, finished, started again and quit),
+  `aListsQuizNamesTheListAndAModelsPracticeOnlyAModel`,
+  `aShareNamesAListAndOnlyAModelAndNothingAfterACorrection`,
+  `aViewNamesTheModelExceptAfterACorrection`,
+  `myMistakesOverTwoRoundsSendsOneCompletionAndNoDuration`,
+  `aQuitReviewSendsNoDurationAndNoQuestionNumber`,
+  `aCompletionCarriesNoScoreAndAStreakOnlyForADailySession`,
+  `countsAreLeftOutWhereARoundsLengthComesFromTheAnswers`, `theAllowListAdmitsWhatItLists`,
+  `theAllowListRefusesAKeyAValueAndAVerb`, and `theSpyFailsTheTestThatSendsAViolation`. Six tests
+  that read `collectionKey` now read `collection`. A first draft compared values with `contains`
+  and flagged `customChoice` `verbs` for containing ver; the check is now equality for the verb.
+- **The run.** 1,637 Swift Testing tests in 104 suites and 11 XCTest tests passed, in about 148
+  seconds, in English, with one known issue, the violation `theSpyFailsTheTestThatSendsAViolation`
+  sends on purpose. The log holds no other violation. SwiftLint reports 0 violations in 375 files.
+- **In the simulator.** Nothing, since nothing on screen changes and the simulator's analytics is
+  the spy, which no one can read from outside. The build is the check of the bar's new parameter.
+- **The Status row of Phase 9** said "Awaiting Josh" though `267c56c` is its commit; I filled it in.
 
 ## Phase 11: The Staged Policy and the Docs
 
