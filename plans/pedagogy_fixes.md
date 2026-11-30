@@ -22,7 +22,7 @@ function each finding names.**
 
 ## Status
 
-**Finished 2026-11-29.** Every phase is done and committed, and the Closing awaits Josh. What
+**Finished 2026-11-29.** Every phase and the Closing are done and committed. What
 stays open is listed under the Closing's **How it differed**, and the checks on a device are
 `docs/release.md` steps 14 to 16.
 
@@ -53,7 +53,7 @@ decisions a phase builds.
 | 14 | Done | 2026-11-29 | `26c6948` | S1, S3, S4, S6, S8 | None |
 | 15 | Done | 2026-11-29 | `1ede9a9` | S2, S5, S7 | None |
 | 16 | Done | 2026-11-29 | `3805d63` | T1 to T9 | None |
-| Closing | Awaiting Josh | 2026-11-29 | | The audit; the custom quiz's launch trap; the salt's line, staged | None; Josh confirms the salt's line |
+| Closing | Done | 2026-11-29 | `ba59384` | The audit; the custom quiz's launch trap; the salt's line, staged | None; Josh confirms the salt's line |
 
 ## Verdict
 
