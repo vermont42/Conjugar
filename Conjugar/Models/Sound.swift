@@ -7,11 +7,7 @@
 //
 
 // `CaseIterable` so `SoundPlayerReal.warmUpSounds()` can pre-decode every effect
-// off-main at game start (a case with no bundled mp3 is simply skipped). The game
-// cases (`chomp`, `moo`, `pop`, `shieldActivate`, `soccerKick`) serve the flamenco/bull
-// game; the boss-fight pack (`castanetHigh`…`capeWhoosh`) is the La Llamada dance-off
-// duel's SFX, sourced from Pixabay (see `asset_licenses/pixabay_game_sfx.txt`); the
-// rest are the app's original quiz/feedback cues.
+// off-main at game start (a case with no bundled mp3 is simply skipped).
 enum Sound: String, CaseIterable {
   case applause1
   case applause2
@@ -42,17 +38,14 @@ enum Sound: String, CaseIterable {
   case capeWhoosh
   case tensionSting
 
-  // La Subida — main-game SFX (Pixabay, `Conjugar/Audio/`). Serenata pickup strum,
-  // zombie-attack groan, El Encierro stampede, speed-pickup whoosh, and El Apagón
-  // lights-cut (see `asset_licenses/pixabay_mpg_sfx.txt`).
+  // See `asset_licenses/pixabay_mpg_sfx.txt`.
   case guitarStrum
   case zombieGroan
   case stampede
   case speedWhoosh
   case lightsOut
 
-  // La Subida — extra power-up SFX (see `asset_licenses/game_sounds_pixabay.txt`):
-  // El Flechazo's homing "lock-on" and El Cortejo's celebratory catch.
+  // See `asset_licenses/game_sounds_pixabay.txt`.
   case brainLockOn
   case coin
 

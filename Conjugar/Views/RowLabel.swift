@@ -58,7 +58,6 @@ struct RowLabel<Lines: View, Trailing: View>: View {
     }
   }
 
-  /// The title, which VoiceOver reads in a Spanish voice when it is Spanish.
   static func title(_ title: String, isSpanish: Bool) -> AttributedString {
     isSpanish ? AttributedString(spanish: title) : AttributedString(title)
   }

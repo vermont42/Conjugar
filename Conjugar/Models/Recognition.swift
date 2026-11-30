@@ -16,7 +16,6 @@ nonisolated extension QuizScope {
   }
 }
 
-/// One cell of one verb whose form is a recognition question's prompt.
 nonisolated struct RecognitionCell: Hashable, Sendable {
   let verb: String
   let cell: ConjugationCell
@@ -28,7 +27,6 @@ nonisolated struct RecognitionChoice: Equatable, Sendable {
   let tense: DisplayTense
   let personNumbers: [DisplayPersonNumber]
 
-  /// The cells a learner can name by choosing this tense.
   var cells: [ConjugationCell] {
     personNumbers.isEmpty
       ? [ConjugationCell(tense: tense, personNumber: .none)]
@@ -80,12 +78,10 @@ nonisolated enum RecognitionMood: CaseIterable, Sendable {
     }
   }
 
-  /// Every tense a chip can offer, mood by mood.
   static let tenseOrder: [DisplayTense] = allCases.flatMap(\.tenses)
 }
 
 nonisolated extension DisplayTense {
-  /// The tense's name on its chip, under its mood's heading.
   var recognitionChipName: String {
     switch self {
     case .presenteDeIndicativo, .presenteDeSubjuntivo:
@@ -118,15 +114,12 @@ nonisolated extension DisplayTense {
   }
 }
 
-/// The three parts of a recognition answer.
 nonisolated enum RecognitionPart: CaseIterable, Sendable {
   case infinitive
   case tense
   case person
 }
 
-/// A learner's answer: a typed infinitive, a chosen tense, and, unless the tense has no person, a
-/// chosen person.
 nonisolated struct RecognitionAnswer: Equatable, Sendable {
   let infinitive: String
   let tense: DisplayTense
@@ -142,7 +135,6 @@ nonisolated struct RecognitionAnswer: Equatable, Sendable {
     AnswerSpelling.normalized(infinitive)
   }
 
-  /// The tense and person as the results name them: "Pretérito (yo)", "Gerundio".
   var cellName: String {
     let tenseName = tense.titleCaseName
     guard let person = MatchedForm.personName(of: cell) else {
@@ -151,7 +143,6 @@ nonisolated struct RecognitionAnswer: Equatable, Sendable {
     return "\(tenseName) (\(person))"
   }
 
-  /// "ser · Pretérito (yo)", for the results.
   var summary: String {
     "\(typedInfinitive) · \(cellName)"
   }
@@ -171,7 +162,6 @@ nonisolated struct RecognitionGrade: Equatable, Sendable {
     !isCorrect && hasRightPart
   }
 
-  /// What to check, in the order the parts are read: "Check the tense and the person."
   var line: String {
     switch (wrongParts.contains(.infinitive), wrongParts.contains(.tense), wrongParts.contains(.person)) {
     case (true, false, false):
@@ -247,7 +237,6 @@ nonisolated struct RecognitionQuestion: Equatable, Sendable {
     return cells
   }
 
-  /// The choice for a tense, which says what persons its chips offer.
   func choice(for tense: DisplayTense) -> RecognitionChoice? {
     choices.first { $0.tense == tense }
   }

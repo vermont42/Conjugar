@@ -13,7 +13,6 @@ nonisolated enum QuizLevel: String, CaseIterable, Sendable {
   case intermediate
   case advanced
 
-  /// A new install's level.
   static let initial = QuizLevel.beginner
 
   /// The level a setting from before levels becomes: Easy already asked the pretérito and futuro.
@@ -129,7 +128,6 @@ nonisolated enum QuizLevel: String, CaseIterable, Sendable {
     }
   }
 
-  /// The entry that asks a tense at this level, if the level asks it.
   func entry(for tense: DisplayTense) -> QuizPoolEntry? {
     pool.first { $0.tense == tense }
   }
@@ -143,8 +141,6 @@ nonisolated enum QuizLevel: String, CaseIterable, Sendable {
     return Quiz.personNumbers(in: tense, secondSingular: secondSingular, region: region).filter(entry.asks)
   }
 
-  /// Whether the level asks the cell, in the learner's tú or vos and region. The default quiz's
-  /// due items, the Speed Round's further cells, and the Mastery page all ask this.
   func asks(_ cell: ConjugationCell, secondSingular: DisplayPersonNumber, region: Region) -> Bool {
     personNumbers(in: cell.tense, secondSingular: secondSingular, region: region).contains(cell.personNumber)
   }
@@ -188,7 +184,6 @@ nonisolated struct QuizPoolEntry: Equatable, Sendable {
 }
 
 nonisolated extension Array where Element == QuizPoolEntry {
-  /// One entry drawn in proportion to its weight.
   func weightedRandomElement(using generator: inout some RandomNumberGenerator) -> QuizPoolEntry? {
     let total = reduce(0) { $0 + $1.weight }
     guard total > 0 else {

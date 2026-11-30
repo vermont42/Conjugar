@@ -120,8 +120,6 @@ import Testing
     #expect(grade("hableis", "hablar", .imperativoNegativo, .secondPlural) == .noMatch)
   }
 
-  /// Every cell the quiz can ask has a frame with one blank, and the written answer typed into
-  /// that blank is right.
   @Test func everyCellsWrittenAnswerFillsItsFrame() {
     let verbs = ["hablar", "tener", "ir", "arrepentir", "reír"]
     // The levels' tenses, which hold the gerundio, and Verb Essentials' participio, which no level
@@ -149,7 +147,6 @@ import Testing
     #expect(checked == tenses)
   }
 
-  /// The written answer without the words the frame supplies in front of the blank.
   private static func blankPart(of written: String, frame: AnswerFrame) -> String {
     var words = written.split(separator: " ").map(String.init)
     for segment in frame.leading {

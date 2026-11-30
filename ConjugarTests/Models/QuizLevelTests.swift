@@ -45,7 +45,6 @@ import Testing
     #expect(Set(QuizLevel.advanced.pool.map(\.tense)).count == 21)
   }
 
-  /// Until Intermediate, commands are asked only of tú or vos, usted, and ustedes.
   @Test func nosotrosAndVosotrosCommandsWaitForIntermediate() {
     for level in [QuizLevel.beginner, .elementary] {
       let entry = level.entry(for: .imperativoPositivo)
@@ -76,7 +75,6 @@ import Testing
     #expect(QuizLevel.advanced.pool.reduce(0) { $0 + $1.weight } == 30)
   }
 
-  /// Whatever the region and the second person, a level's quiz asks only its own cells.
   @Test func eachLevelDrawsOnlyItsOwnCells() {
     for level in QuizLevel.allCases {
       for region in Region.allCases {

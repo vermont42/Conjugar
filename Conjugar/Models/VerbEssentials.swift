@@ -11,7 +11,6 @@ import Foundation
 /// tendré · tenido. Each is its own question, graded alone and recorded as its own item, but a
 /// verb's are shown together as one step, so that the learner sees the verb assemble.
 nonisolated extension QuizScope {
-  /// Five verbs, twenty blanks.
   static let verbEssentialsVerbCount = 5
 
   /// Nil asks the irregular verbs of the learner's band. A list asks those of its verbs that have
@@ -31,7 +30,6 @@ nonisolated enum VerbEssentials {
   /// remain, since a compound's key conjugations are its root's behind a prefix.
   static let compoundLimit = 1
 
-  /// One blank of a verb: the key conjugation its row stands for and the cell it asks.
   struct Blank: Equatable, Sendable {
     let key: KeyConjugation
     let cell: ConjugationCell
@@ -60,7 +58,6 @@ nonisolated enum VerbEssentials {
     }
   }
 
-  /// One verb's questions, its blanks'.
   static func questions(for verb: String, allows: (ConjugationCell) -> Bool = { _ in true }) -> [QuizQuestion] {
     blanks(for: verb, allows: allows).map { QuizQuestion(verb, $0.cell.tense, $0.cell.personNumber) }
   }
@@ -127,16 +124,12 @@ nonisolated enum VerbEssentials {
   }
 }
 
-/// One of the rows Verb Essentials shows for a verb.
 nonisolated struct VerbEssentialsRow: Identifiable, Equatable, Sendable {
   enum Content: Equatable, Sendable {
-    /// Asked earlier in the step, with the engine's form and how the answer went.
     case answered(form: String, result: ConjugationResult)
-    /// The question the answer field asks.
     case current
     /// A re-ask asks only the key conjugations that were missed, and gives the others.
     case given(form: String)
-    /// Asked later in the step.
     case pending
   }
 
@@ -182,8 +175,8 @@ extension Quiz {
     currentStepRange.lowerBound < currentQuestionIndex
   }
 
-  /// Whether the question on screen belongs to a step of Verb Essentials, whose rows show, without
-  /// conjugating the rows themselves.
+  /// Whether the question on screen belongs to a step of Verb Essentials, known without
+  /// conjugating the rows as `essentialsRows` does.
   var showsEssentialsRows: Bool {
     scope.isVerbEssentials && currentQuestion?.step != nil
   }
@@ -238,7 +231,6 @@ extension Quiz {
     return (stepEnd(from: nextStart, in: questions), newStep)
   }
 
-  /// The index after the last question of the step that holds `index`.
   private static func stepEnd(from index: Int, in questions: [QuizQuestion]) -> Int {
     guard let step = questions[index].step else {
       return index + 1

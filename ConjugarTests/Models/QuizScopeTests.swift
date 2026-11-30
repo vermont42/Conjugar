@@ -115,7 +115,6 @@ import Testing
     #expect(QuizScope.allVerbs.showsVerbLink)
   }
 
-  /// The tab's quiz is a round of ten at every level.
   @Test func theDefaultScopeAsksTheFullQuiz() {
     for level in QuizLevel.allCases {
       let quiz = makeQuiz(level: level)
@@ -148,7 +147,6 @@ import Testing
     }
   }
 
-  /// The verbs take turns, so two verbs share a quiz about evenly, shuffled or not.
   @Test func myVerbsShareTheQuizEvenly() {
     for level in QuizLevel.allCases {
       for shouldShuffle in [false, true] {
@@ -160,10 +158,8 @@ import Testing
     }
   }
 
-  /// A scoped quiz asks at the learner's level, so a beginner's My Verbs asks only the presente
-  /// and the commands of tú, usted, and ustedes.
-  /// A round of ten Beginner questions may hold no command, so twenty seeds are drawn: each asks
-  /// only Beginner's tenses and persons, and together they ask both tenses.
+  /// A round of ten Beginner questions may hold no command, so twenty-one quizzes are drawn, which
+  /// together ask both tenses.
   @Test func aMyVerbsQuizKeepsTheLevelsTenses() {
     var asked: Set<DisplayTense> = []
     for seed in UInt64(0)...20 {
@@ -194,7 +190,6 @@ import Testing
     }
   }
 
-  /// A defective verb is never asked a cell it lacks, however long the quiz.
   @Test func aDefectiveVerbIsAskedOnlyCellsItHas() {
     for level in QuizLevel.allCases {
       #expect(Conjugator.isDefective(infinitive: "abolir"))
@@ -219,7 +214,6 @@ import Testing
     }
   }
 
-  /// Under the vos setting a scoped quiz asks vos, never tú, as the tab's quiz does.
   @Test func theVosSettingAsksVos() {
     for seed in UInt64(1)...3 {
       let quiz = makeQuiz(level: .intermediate, secondSingular: .vos, shouldShuffle: true, seed: seed)
@@ -236,7 +230,6 @@ import Testing
     #expect(quiz.quizState == .notStarted)
   }
 
-  /// A scope that gives no question leaves a finished quiz's results in place.
   @Test func anEmptyScopeKeepsTheLastResults() {
     let quiz = makeQuiz()
     quiz.start(scope: .verbPage("tener"))
@@ -248,7 +241,6 @@ import Testing
     #expect(quiz.scope == .verbPage("tener"))
   }
 
-  /// A perfect Test Me run scores 10 a question.
   @Test func aPerfectTestMeRunScoresTheMaximum() {
     let quiz = makeQuiz(level: .intermediate)
     quiz.start(scope: .verbPage("tener"))
@@ -257,7 +249,6 @@ import Testing
     #expect(quiz.correctCount == 3)
   }
 
-  /// Only the ranked quiz reports a score.
   @Test func onlyARankedQuizReportsItsScore() {
     let spy = GameCenterSpy()
     let scoped = makeQuiz(gameCenter: spy)

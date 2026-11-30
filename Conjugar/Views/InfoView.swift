@@ -12,7 +12,6 @@ import SwiftUI
 
 struct InfoView: View {
   let info: Info
-  /// Navigate to another Info article (a tapped `%…%` cross-reference).
   let navigate: (Info) -> Void
 
   var body: some View {
@@ -34,7 +33,6 @@ struct InfoView: View {
 
           namesBlock
 
-          // The brand triad, echoing the app icon — a small decorative rule.
           HStack(spacing: 6) {
             Circle().fill(Color.customRed).frame(width: 4, height: 4)
             Circle().fill(Color.customYellow).frame(width: 4, height: 4)

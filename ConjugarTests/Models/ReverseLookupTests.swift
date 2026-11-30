@@ -34,7 +34,6 @@ import Testing
     ConjugationCell(tense: tense, personNumber: personNumber)
   }
 
-  /// Each query, and the verbs that must come first, in order.
   @Test(arguments: [
     ("fue", ["ser", "ir"]),
     ("fui", ["ser", "ir"]),

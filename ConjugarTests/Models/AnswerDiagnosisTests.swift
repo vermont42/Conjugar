@@ -158,8 +158,6 @@ import Testing
     }
   }
 
-  /// The older fixtures' wrong answers that are now named rather than corrected at once or called
-  /// slips.
   @Test func theOlderFixturesDiagnosedAnswers() {
     expect([
       (QuizQuestion("hablar", .pretérito, .thirdSingular), "hablo", .otherTense(.presenteDeIndicativo, persons: [.firstSingular])),
@@ -207,7 +205,6 @@ import Testing
 
   @Test func aWrongRepairShowsItsOwnDiagnosis() {
     let quiz = startedQuiz()
-    // A slip, then the infinitive, whose diagnosis the correction shows.
     #expect(quiz.process(proposedAnswer: quiz.rightAnswer + "x") == nil)
     #expect(quiz.process(proposedAnswer: infinitive) == .noMatch)
     #expect(quiz.correction?.diagnosis == infinitiveDiagnosis)

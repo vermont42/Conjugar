@@ -44,10 +44,7 @@ CLAMP_RANK = 1000
 MIN_R_SQUARED = 0.75
 MIN_SPEARMAN = 0.85
 # Verbs CORPES XXI 1.5 has no lemma for in either spelling: 42 that Google Books counts and
-# 4 that nothing counts. The 2026-08-28 research measured 48, before the two malformed keys
-# were corrected (reeligir -> reelegir, sobre(e)ntender -> sobrentender); CORPES has both
-# corrected spellings, so they left the unmeasured set and reeligir took its Google Books
-# count with it.
+# 4 that nothing counts.
 EXPECTED_PROVISIONAL = 46
 GAP_THRESHOLD = 100
 
@@ -228,7 +225,7 @@ def main():
             failures.append(f"Spearman vs the old fr ranks {spearman:.4f} is below {MIN_SPEARMAN}")
 
     # Every CORPES verb lemma the map has no row for, big enough to be worth a look. Input
-    # to a later verb-list audit, not to this pipeline; supersedes docs/freq_unmatched.txt.
+    # to a later verb-list audit, not to this pipeline.
     target_set = set(targets)
     gaps = sorted(
         ((lemma, count) for lemma, count in corpes.items()

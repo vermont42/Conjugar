@@ -26,7 +26,6 @@ nonisolated enum KeyConjugation: CaseIterable, Sendable {
   /// tenido. Every compound tense is built on it (he tenido, había tenido, …).
   case participio
 
-  /// The tense of the page's cell this key conjugation is.
   var tense: DisplayTense {
     switch self {
     case .yoPresente:
@@ -40,12 +39,10 @@ nonisolated enum KeyConjugation: CaseIterable, Sendable {
     }
   }
 
-  /// The person of the page's cell this key conjugation is: yo, or `.none` for the participio.
   var personNumber: DisplayPersonNumber {
     self == .participio ? .none : .firstSingular
   }
 
-  /// One key conjugation of one verb.
   struct Form: Equatable, Sendable {
     let key: KeyConjugation
     /// Mixed case, as the engine writes it, so that a caller can show the red letters (tenGo,
@@ -70,17 +67,13 @@ nonisolated enum KeyConjugation: CaseIterable, Sendable {
     }
   }
 
-  /// The key conjugations as plain text, lowercased and joined by middle dots: "tengo · tuve ·
-  /// tendré · tenido".
   static func line(for infinitive: String) -> String {
     forms(of: infinitive).map { $0.form.lowercased() }.joined(separator: " · ")
   }
 }
 
 extension KeyConjugation {
-  /// What the verb page's share button sends, in the learner's language: the verb as a
-  /// dictionary cites it, its gloss in quotation marks of that language, its key conjugations,
-  /// and the App Store link. MainActor because `L` is.
+  /// MainActor because `L` is.
   @MainActor
   static func shareText(for infinitive: String) -> String {
     let citation = ReflexivePronoun.citationForm(of: infinitive)

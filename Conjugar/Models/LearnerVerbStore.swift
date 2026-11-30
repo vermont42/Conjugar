@@ -10,7 +10,7 @@ import Observation
 
 /// The app's view of `LearnerVerbs` (`Current.learnerVerbs`): it records opens and stars, saves
 /// each change, and answers in verb-map entries rather than infinitives. A verb no longer in the
-/// verb map is skipped. Observable, so the verb list and the star redraw when the record changes.
+/// verb map is skipped.
 @Observable
 final class LearnerVerbStore {
   private(set) var record: LearnerVerbs

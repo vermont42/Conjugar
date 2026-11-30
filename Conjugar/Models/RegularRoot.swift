@@ -17,7 +17,6 @@ nonisolated enum RegularRoot {
   case er
   case ir
 
-  /// Selects the root from an infinitive's ending, or nil if it is not -ar/-er/-ir.
   init?(infinitive: String) {
     switch infinitive.suffix(2).lowercased() {
     case "ar":
@@ -154,7 +153,6 @@ nonisolated enum RegularRoot {
     }
   }
 
-  // Only 2s (tú), 2s (vos), and 2p (vosotros) exist in the regular paradigm.
   private var imperativoAfirmativo: [EnginePersonNumber: String] {
     switch self {
     case .ar:

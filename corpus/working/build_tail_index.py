@@ -12,7 +12,7 @@ This tool targets exactly those uncovered ranked verbs (ranked verbs with no ent
 matched token is a *conjugated form* rather than the same-spelled noun (`verbalness` below), so the
 infinitive / gerund / participle / non-present inflections float to the top and the noun-shaped
 present forms sink. It scans all three modern tiers (literature → government → technology): the
-Conjugar tail set mixes administrative-register collisions (Conjuguer's case) with everyday verbs
+Conjugar tail set mixes administrative-register collisions with everyday verbs
 (*comer, cocinar, viajar, caminar*) whose verbal uses live in the 19th-c. novels — verbalness
 ranking surfaces both. Output: `corpus/working/tail_index.json` + `shards/tail_NNN.json`.
 

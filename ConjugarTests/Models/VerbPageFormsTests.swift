@@ -8,8 +8,7 @@
 import Testing
 @testable import Conjugar
 
-/// The verb page's forms, and what its two tips need to know. MainActor because the page's forms
-/// take the learner's choice of tú or vos.
+/// MainActor because the page's forms take the learner's choice of tú or vos.
 @MainActor
 struct VerbPageFormsTests {
   private func forms(_ verb: String, marks: Set<ConjugationCell> = [], secondSingular: SecondSingularBrowse = .tu) -> VerbPageForms {
@@ -51,7 +50,6 @@ struct VerbPageFormsTests {
     #expect(tu.sections.map(\.tense) == ConjugationTable.all.map(\.tense))
     #expect(tu.sections[0].rows.map(\.form) == ["hablo", "hablas", "habla", "hablamos", "habláis", "hablan"])
     #expect(forms("hablar", secondSingular: .vos).sections[0].rows.map(\.form)[1] == "hablás")
-    // A marked vos form shows vos beside tú for a learner who chose tú.
     let marked = forms("hablar", marks: [ConjugationCell(tense: .presenteDeIndicativo, personNumber: .secondSingularVos)])
     #expect(marked.sections[0].rows.map(\.form) == ["hablo", "hablas", "hablás", "habla", "hablamos", "habláis", "hablan"])
     #expect(marked.markedSectionID == DisplayTense.presenteDeIndicativo.rawValue)

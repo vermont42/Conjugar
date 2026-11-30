@@ -8,8 +8,6 @@
 import Foundation
 
 nonisolated extension QuizScope {
-  /// Complete the Sentence: ten authored sentences at the learner's level, each with its verb
-  /// blanked.
   static func sentences() -> QuizScope {
     QuizScope(kind: .sentences, verbs: nil, questionCount: roundLength, source: .sentences)
   }
@@ -57,7 +55,6 @@ nonisolated struct GapSentence: Decodable, Identifiable, Equatable, Sendable {
     writtenPersonNumber == .secondSingularTú ? secondSingular : writtenPersonNumber
   }
 
-  /// The text in braces, as the sentence writes it.
   var blankText: String? {
     guard case .some(.blank(let text)) = pieces.first(where: \.isBlank) else {
       return nil
@@ -65,7 +62,6 @@ nonisolated struct GapSentence: Decodable, Identifiable, Equatable, Sendable {
     return text
   }
 
-  /// The sentence's words before the braces and after them.
   private var surroundings: (before: String, after: String)? {
     guard pieces.filter(\.isBlank).count == 1 else {
       return nil
@@ -155,7 +151,6 @@ nonisolated struct GapSentence: Decodable, Identifiable, Equatable, Sendable {
     return parts.before + parts.blank + parts.after
   }
 
-  /// `completed(with:)` in its three parts, the blank's apart, for a view that sets it off.
   func completedParts(with blank: String) -> (before: String, blank: String, after: String)? {
     guard let (before, after) = surroundings else {
       return nil
@@ -165,8 +160,6 @@ nonisolated struct GapSentence: Decodable, Identifiable, Equatable, Sendable {
     return (before, filled, after)
   }
 
-  /// Whether a level asks this sentence: its verb is in the level's band, and its tense and person
-  /// are ones the level asks.
   func isAskable(at level: QuizLevel) -> Bool {
     guard let entry = VerbMap.shared.entry(for: verb), let displayTense, let personNumber = writtenPersonNumber else {
       return false
@@ -235,7 +228,6 @@ nonisolated enum GapSentences {
   static let includesDrafts = false
   #endif
 
-  /// The sentences a level asks.
   static func askable(at level: QuizLevel, from sentences: [GapSentence] = all, includesDrafts: Bool = includesDrafts) -> [GapSentence] {
     sentences.filter { ($0.reviewed || includesDrafts) && $0.isAskable(at: level) }
   }
@@ -282,7 +274,6 @@ nonisolated extension QuizQuestion {
     completedSentenceParts.map { $0.before + $0.blank + $0.after }
   }
 
-  /// `completedSentence` in its three parts, the engine's form apart.
   var completedSentenceParts: (before: String, blank: String, after: String)? {
     guard let sentence, let answer = writtenAnswer?.lowercased() else {
       return nil

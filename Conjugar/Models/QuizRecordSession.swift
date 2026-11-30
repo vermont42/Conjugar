@@ -55,9 +55,9 @@ nonisolated extension QuizScope {
 nonisolated extension QuizDraw {
   /// Whether a record session can ask the item: a key conjugation of a verb in the map with an
   /// irregular cell built on it that the settings allow and the quiz asks of the verb
-  /// (`asks(_:in:)`), or a pattern whose cell this version can
-  /// read and the settings allow. Neither the level's tenses nor its band hold a session back,
-  /// since the learner practiced or looked up each item.
+  /// (`asks(_:in:)`), or a pattern whose cell this version can read and the settings allow.
+  /// Neither the level's tenses nor its band hold a session back, since the learner practiced or
+  /// looked up each item.
   static func canAsk(_ item: PracticeItem, asks: (ConjugationCell) -> Bool) -> Bool {
     switch item {
     case let .keyConjugation(infinitive, key):

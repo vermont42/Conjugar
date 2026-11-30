@@ -27,7 +27,6 @@ import UIKit
     }
   }
 
-  /// Every row of the Models tab is a collection, its class number's hyphens and letters included.
   @Test func everyModelRowRoundTripsByItsKey() {
     #expect(ModelInfo.all.count == 102)
     for model in ModelInfo.all {
@@ -75,7 +74,6 @@ import UIKit
     }
   }
 
-  /// `VerbFamilies`' list for the quiz, as an oracle: the derivation finds each.
   @Test func irregularFutureFindsVerbFamiliesList() {
     let derived = Set(Self.infinitives(.irregularFuture))
     for verb in VerbFamilies.irregularRaizFuturaVerbs {
@@ -130,7 +128,6 @@ import UIKit
     }
   }
 
-  /// A model's collection holds an alias class's verbs too.
   @Test func aModelsCollectionHoldsItsAliasClassesVerbs() {
     #expect(VerbCollection.model("31").infinitives.contains("contener"))
   }

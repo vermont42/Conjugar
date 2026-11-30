@@ -70,12 +70,10 @@ struct VerbView: View {
     related = VerbRelations.related(to: verb).flatMap { $0.isEmpty ? nil : $0 }
     model = ModelInfo.row(for: verb)
     hasContentBelow = ScrollToBottomTip.hasTarget(onPageOf: verb)
-    // Start on a random attestation so each visit varies; the cycle button advances from here.
     _medievalIndex = State(initialValue: medieval.indices.randomElement() ?? 0)
     _tracker = State(initialValue: VerbVisitTracker(source: source))
   }
 
-  /// The verb as a dictionary lists it, capitalized: "Arrepentirse".
   private var title: String {
     ReflexivePronoun.citationForm(of: verb).capitalized
   }
@@ -102,9 +100,6 @@ struct VerbView: View {
             TipView(scrollToBottomTip)
           }
           if horizontalSizeClass == .regular {
-            // iPad / regular width: two columns of conjugation cards side by side,
-            // halving the vertical scroll. `conjugationCards` is the single content
-            // builder shared with the compact path, so the two layouts can't drift.
             LazyVGrid(columns: BrowseLayout.detailColumns, alignment: .leading, spacing: Layout.doubleDefaultSpacing) {
               conjugationCards
             }
@@ -125,10 +120,6 @@ struct VerbView: View {
           }
         }
         .padding()
-        // Cap the whole column to reading width and center it: the conjugation cards
-        // are short, pronoun-keyed rows that read badly stretched across a 13" iPad,
-        // and capping keeps the header/pills, the 2-up card grid, and the prose cards
-        // sharing one tidy column. A no-op on iPhone (narrower than the cap).
         .readingWidth()
       }
       .onScrollPhaseChange { _, phase in
@@ -157,9 +148,6 @@ struct VerbView: View {
     .background(Color.customBackground.ignoresSafeArea())
     .wrappingTitleBar(title, isSpanish: true, isTitleVisible: isTitleVisible)
     .toolbar {
-      // Test Me, the star, and Share sit in the navigation bar, so that the top of the page is
-      // unchanged. Test Me's symbol is a clipboard because the Quiz tab's cap read poorly at this
-      // size.
       if !isBeneathQuiz {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
@@ -435,9 +423,6 @@ struct VerbView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  /// Every tense's conjugation card, in order — the single content builder reused
-  /// by the compact single column and the regular-width 2-up grid so they can never
-  /// diverge.
   @ViewBuilder
   private var conjugationCards: some View {
     ForEach(forms.sections) { section in
@@ -599,7 +584,7 @@ private extension View {
     }
   }
 
-  /// A third of a section's first card on screen counts as reaching the section. A higher
+  /// Thirty percent of a section's first card on screen counts as reaching the section. A higher
   /// threshold could never be met by an etymology card taller than the screen.
   func reportsVisibility(_ action: @escaping (Bool) -> Void) -> some View {
     onScrollVisibilityChange(threshold: 0.3, action)

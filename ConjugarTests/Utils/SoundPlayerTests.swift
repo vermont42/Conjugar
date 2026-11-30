@@ -16,8 +16,6 @@ import Testing
 @MainActor
 struct SoundPlayerTests {
   @Test func testWorldInjectsDummy() {
-    // World.chooseWorld() selects World.unitTest under the XCTest runtime, so the
-    // live Current must carry the silent Dummy — no CoreAudio in the test process.
     #expect(Current.soundPlayer is SoundPlayerDummy)
   }
 
@@ -27,7 +25,7 @@ struct SoundPlayerTests {
     dummy.warmUpSounds()
     dummy.startMusic(.gameLoop)
     dummy.play(.pop, shouldDebounce: false, volume: 1.0)
-    dummy.play(.chirp)                       // protocol-extension convenience
+    dummy.play(.chirp)
     dummy.play(Sound.randomApplause, shouldDebounce: true)
     dummy.stopMusic()
     // Reaching here without a crash (and without audio) is the assertion.
@@ -42,7 +40,6 @@ struct SoundPlayerTests {
   }
 
   @Test func soundCoversGameCasesAndRandomHelpers() {
-    // The reused game SFX must be present so warmUpSounds()/play(...) can find them.
     let names = Set(Sound.allCases.map(\.rawValue))
     #expect(names.isSuperset(of: ["pop", "chomp", "moo", "shieldActivate", "soccerKick"]))
 

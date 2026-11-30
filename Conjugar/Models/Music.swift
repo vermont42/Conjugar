@@ -13,7 +13,7 @@ enum Music: String {
   case gameLoop = "flamencoLoop"
 
   /// Spanish Tension (Pond5) — used for onboarding and the boss fight's end scene.
-  /// See the onboarding-music note in CLAUDE.md.
+  /// See docs/onboarding.md.
   case onboarding = "spanishTension"
 
   /// Spanish Guitar Standoff (Pond5) — the boss-fight loop.

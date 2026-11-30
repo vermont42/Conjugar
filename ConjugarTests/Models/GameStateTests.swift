@@ -28,7 +28,7 @@ struct GameStateTests {
     #expect(GameState.frame(phase: 0.0, count: 6) == 1)
     #expect(GameState.frame(phase: 0.12, count: 6) == 2)
     #expect(GameState.frame(phase: 0.55, count: 6) == 6)
-    #expect(GameState.frame(phase: 0.65, count: 6) == 1)   // wraps past 6
+    #expect(GameState.frame(phase: 0.65, count: 6) == 1)
     #expect(GameState.frame(phase: 0.05, count: 2) == 1)
     #expect(GameState.frame(phase: 0.15, count: 2) == 2)
   }
@@ -51,8 +51,8 @@ struct GameStateTests {
 
   @Test func aabbDetectsOverlapAndSeparation() {
     let gameState = GameState()
-    #expect(gameState.rectsIntersect(0, 0, 10, 10, 5, 5, 10, 10))       // overlapping
-    #expect(!gameState.rectsIntersect(0, 0, 10, 10, 100, 100, 10, 10))  // far apart
+    #expect(gameState.rectsIntersect(0, 0, 10, 10, 5, 5, 10, 10))
+    #expect(!gameState.rectsIntersect(0, 0, 10, 10, 100, 100, 10, 10))
     #expect(!gameState.rectsIntersect(0, 0, 10, 10, 10, 0, 10, 10))     // just touching edges
   }
 
@@ -78,7 +78,6 @@ struct GameStateTests {
     #expect(gameState.screenSize == wider)
     #expect(gameState.platforms.count == GameState.levelCount)
     #expect(gameState.ladders.count == GameState.levelCount - 1)
-    // Platforms span the new width (minus the side margins), not the old.
     #expect(abs(gameState.platforms[0].rect.width - (wider.width - 2 * GameState.sideMargin)) < 0.5)
     #expect(gameState.platforms[0].rect.width != oldPlatformWidth)
     // The climbing player soft-respawns to the bottom platform, within the new bounds.
@@ -87,7 +86,6 @@ struct GameStateTests {
     #expect(gameState.playerX <= wider.width - GameState.sideMargin)
     let feet = gameState.playerY + GameState.playerHeight / 2
     #expect(abs(feet - gameState.platforms[0].surfaceY) < 0.5)
-    // Pickups are re-placed for the new width (both back to uncollected).
     #expect(gameState.powerUps.count == 2)
     #expect(gameState.powerUps.allSatisfy { $0.x <= wider.width })
     // The pacing bull re-seats onto the rebuilt top platform (not left hanging
@@ -101,16 +99,14 @@ struct GameStateTests {
   @Test func reconfigureDuringBossReseatsMatadorOnItsPedestal() {
     let gameState = configured()
     gameState.enterBossIntro()
-    gameState.handleBossTap()   // skip the intro → actors settle at stage marks
+    gameState.handleBossTap()
 
     let wider = CGSize(width: 700, height: 500)
     gameState.reconfigure(screenSize: wider)
 
-    // The matador belongs on his pedestal (matadorStage), not the climb home on the
-    // top platform — regression guard for the landscape-rotation bug.
+    // The matador belongs on his pedestal (matadorStage), not the climb home on the top platform.
     #expect(abs(gameState.bullfighterX - gameState.matadorStageX) < 0.5)
     #expect(abs(gameState.bullfighterY - gameState.matadorStageY) < 0.5)
-    // And the bull/dancer sit on the rebuilt bottom tablao floor.
     #expect(abs(gameState.bullY - gameState.bullStageY) < 0.5)
     #expect(abs(gameState.playerY - gameState.dancerStageY) < 0.5)
   }
@@ -126,7 +122,6 @@ struct GameStateTests {
     let gameState = configured()
     gameState.playerGrounded = false
     gameState.playerVelocityY = 0
-    // Lift the player 30 pt above its resting height on the bottom platform.
     gameState.playerY = gameState.platforms[0].surfaceY - GameState.playerHeight / 2 - 30
     for _ in 0..<120 { gameState.updatePlayer(dt: 1.0 / 60.0) }
     #expect(gameState.playerGrounded)
@@ -140,7 +135,6 @@ struct GameStateTests {
     #expect(gameState.playerVelocityY < 0)       // launched upward
     #expect(!gameState.playerGrounded)
 
-    // A second jump mid-air is ignored.
     let vy = gameState.playerVelocityY
     gameState.jump()
     #expect(gameState.playerVelocityY == vy)
@@ -189,8 +183,6 @@ struct GameStateTests {
     gameState.obstacles.append(obstacleOnPlayer(gameState))
     gameState.resolveCollisions()
     #expect(gameState.health == start - 1)
-    // The struck obstacle fades out over 1 s (non-colliding while it fades) and throws a
-    // yellow particle burst at its position.
     #expect(gameState.obstacles.count == 1)
     #expect(gameState.obstacles[0].fadeRemaining == GameState.obstacleFadeDuration)
     #expect(!gameState.hitParticles.isEmpty)
@@ -230,8 +222,8 @@ struct GameStateTests {
     )
     gameState.obstacles.append(obstacle)
     gameState.resolveCollisions()
-    #expect(gameState.health == start)        // cleared — no damage
-    #expect(gameState.obstacles.count == 1)   // obstacle untouched
+    #expect(gameState.health == start)
+    #expect(gameState.obstacles.count == 1)
   }
 
   @Test func capeBlinksInFinalSecondsButStaysActive() {
@@ -239,19 +231,15 @@ struct GameStateTests {
     gameState.capedRemaining = 5          // solid phase (beyond the blink window)
     #expect(gameState.isCaped)
     #expect(gameState.isCapeVisible)
-    // In the final capeBlinkDuration seconds the overlay flashes on/off while the
-    // power-up itself stays active.
     gameState.capedRemaining = 1.0
     #expect(gameState.isCapeVisible)      // Int(10) % 2 == 0 → shown
     gameState.capedRemaining = 1.5
     #expect(!gameState.isCapeVisible)     // Int(15) % 2 == 1 → blinked out
-    #expect(gameState.isCaped)            // gameplay unaffected during the blink
+    #expect(gameState.isCaped)
   }
 
   @Test func fifthSummitTriggersTheBossFight() {
-    // Summit 5 (summitsToBoss = 5) enters the boss intro; the earlier four are escape
-    // beats. Pre-set summitCount = 4 so this summit is the fifth. The boss machinery
-    // itself is covered in GameBossTests.
+    // summitCount = 4 makes this summit the fifth, which is summitsToBoss.
     let gameState = configured()
     gameState.summitCount = 4
     gameState.playerX = gameState.bullX
@@ -260,7 +248,7 @@ struct GameStateTests {
     gameState.checkReachedBull()
     #expect(gameState.summitCount == 5)
     #expect(gameState.phase == .bossIntro)
-    #expect(gameState.obstacles.isEmpty)               // field cleared for the stage
+    #expect(gameState.obstacles.isEmpty)
   }
 
   @Test func obstacleSpeedCompoundsPerStage() {
@@ -276,8 +264,6 @@ struct GameStateTests {
     let gameState = configured()
     gameState.stage = 3
     let top = GameState.levelCount - 1
-    // An obstacle a hair above the platform below its current level, falling — one
-    // tick should snap it onto that girder and re-roll its speed at the stage rate.
     let target = top - 1
     let surface = gameState.platforms[target].surfaceY
     let obstacle = Obstacle(
@@ -310,9 +296,8 @@ struct GameStateTests {
 
   @Test func faceObstacleFacesTravelWithoutSpinning() {
     let gameState = configured()
-    // Level 0 rolls RIGHT (rollDirection(0) = +1); a `.face` obstacle there faces
-    // right (+1) and never accumulates rotation. Placed left of its drop point so it
-    // keeps rolling for the tick.
+    // Level 0 rolls right (rollDirection(0) = +1). Placed left of its drop point so it keeps
+    // rolling for the tick.
     let surface = gameState.platforms[0].surfaceY
     let obstacle = Obstacle(
       id: 1, x: gameState.screenSize.width * 0.2, y: surface - GameState.obstacleSize / 2,
@@ -321,8 +306,8 @@ struct GameStateTests {
     )
     gameState.obstacles.append(obstacle)
     gameState.updateObstacles(dt: 1.0 / 60.0)
-    #expect(gameState.obstacles[0].facing == 1)          // moving right → faces right
-    #expect(gameState.obstacles[0].rotation == 0)        // .face never spins
+    #expect(gameState.obstacles[0].facing == 1)
+    #expect(gameState.obstacles[0].rotation == 0)
   }
 
   @Test func faceObstacleFlipsFacingAtLandingReversal() {
@@ -339,7 +324,7 @@ struct GameStateTests {
     gameState.obstacles.append(obstacle)
     gameState.updateObstacles(dt: 1.0 / 60.0)
     #expect(!gameState.obstacles[0].falling)
-    #expect(gameState.obstacles[0].facing == -1)         // odd level rolls left
+    #expect(gameState.obstacles[0].facing == -1)
   }
 
   @Test func spinObstacleAccumulatesRotation() {
@@ -353,7 +338,7 @@ struct GameStateTests {
     )
     gameState.obstacles.append(obstacle)
     gameState.updateObstacles(dt: 1.0 / 60.0)
-    #expect(gameState.obstacles[0].rotation != 0)        // .spin tumbles
+    #expect(gameState.obstacles[0].rotation != 0)
   }
 
   @Test func nonFinalSummitEntersEscapeAndClearsField() {
@@ -374,7 +359,6 @@ struct GameStateTests {
     gameState.health = 1
     gameState.enterEscape()
     #expect(gameState.phase == .escape)
-    // Drive the escape until the bull + matador clear the top and the stage rebuilds.
     var safety = 0
     while gameState.phase == .escape && safety < 1000 {
       safety += 1
@@ -382,9 +366,9 @@ struct GameStateTests {
     }
     #expect(gameState.phase == .climb)
     #expect(gameState.stage == 2)                        // summitCount + 1
-    #expect(gameState.health == GameState.maxHealth)     // hearts refilled
+    #expect(gameState.health == GameState.maxHealth)
     let feet = gameState.playerY + GameState.playerHeight / 2
-    #expect(abs(feet - gameState.platforms[0].surfaceY) < 0.5)   // back at the start
+    #expect(abs(feet - gameState.platforms[0].surfaceY) < 0.5)
     #expect(abs(gameState.playerX - gameState.screenSize.width * 0.15) < 0.5)
   }
 
@@ -414,14 +398,14 @@ struct GameStateTests {
     gameState.obstacles.append(obstacleOnPlayer(gameState))
     gameState.respawn()
     #expect(gameState.health == GameState.maxHealth)
-    #expect(gameState.stage == 3)                        // progress kept
+    #expect(gameState.stage == 3)
     #expect(gameState.summitCount == 2)
     #expect(gameState.score == 500)
-    #expect(gameState.obstacles.isEmpty)                 // field cleared
-    #expect(gameState.capedRemaining == 0)               // power-up timers zeroed
+    #expect(gameState.obstacles.isEmpty)
+    #expect(gameState.capedRemaining == 0)
     #expect(gameState.damageCooldown == GameState.respawnGrace)
     let feet = gameState.playerY + GameState.playerHeight / 2
-    #expect(abs(feet - gameState.platforms[0].surfaceY) < 0.5)   // bottom-left start
+    #expect(abs(feet - gameState.platforms[0].surfaceY) < 0.5)
     #expect(abs(gameState.playerX - gameState.screenSize.width * 0.15) < 0.5)
   }
 
@@ -433,22 +417,19 @@ struct GameStateTests {
     gameState.damageCooldown = 0
     gameState.obstacles.append(obstacleOnPlayer(gameState))
     gameState.resolveCollisions()
-    #expect(gameState.health == GameState.maxHealth)     // respawned, not zeroed out
-    #expect(gameState.stage == 2)                        // stage NOT reset to 1
+    #expect(gameState.health == GameState.maxHealth)
+    #expect(gameState.stage == 2)
     #expect(gameState.summitCount == 1)
     #expect(gameState.phase == .climb)
   }
 
   @Test func powerUpBagExhaustsAllKindsBeforeRepeating() {
     let gameState = configured()
-    // Seed a deterministic RNG and empty the bag so the draws are reproducible.
     gameState.bossRNG = SplitMix64(seed: 0xC0FFEE)
     gameState.powerUpBag.removeAll()
     let bag = PowerUpKind.allCases.count
     var draws: [PowerUpKind] = []
     for _ in 0..<(bag * 2) { draws.append(gameState.drawStagePowerUpKind()) }
-    // Each consecutive run of `bag` draws is a full permutation — no kind repeats until
-    // the bag exhausts and reshuffles.
     #expect(Set(draws[0..<bag]) == Set(PowerUpKind.allCases))
     #expect(Set(draws[bag..<(bag * 2)]) == Set(PowerUpKind.allCases))
   }
@@ -480,7 +461,7 @@ struct GameStateTests {
       #expect(gameState.playerClimbing)
       gameState.speedRemaining = speed
       let y0 = gameState.playerY
-      gameState.updatePlayer(dt: 1.0 / 60.0)   // one climb tick
+      gameState.updatePlayer(dt: 1.0 / 60.0)
       return y0 - gameState.playerY            // upward is positive
     }
     let base = climbDelta(speed: 0)
@@ -504,15 +485,15 @@ struct GameStateTests {
     let spawnTimer0 = gameState.obstacleSpawnTimer
     // Run well past a spawn interval: the bull neither paces nor throws.
     for _ in 0..<300 { gameState.updateBull(dt: 1.0 / 60.0) }
-    #expect(gameState.obstacles.isEmpty)              // no new obstacles
-    #expect(gameState.obstacleSpawnTimer == spawnTimer0)   // spawn timer frozen
-    #expect(gameState.bullX == bullX0)                // stopped pacing
+    #expect(gameState.obstacles.isEmpty)
+    #expect(gameState.obstacleSpawnTimer == spawnTimer0)
+    #expect(gameState.bullX == bullX0)
     // Serenata over: pacing (and, on its own timer, throwing) resume.
     gameState.serenataRemaining = 0
     gameState.updateBull(dt: 1.0 / 60.0)
     gameState.advanceAnimations(dt: 1.0 / 60.0)
-    #expect(gameState.bullX != bullX0)                // pacing again
-    #expect(gameState.bullAction == .walk)            // back to the working stance
+    #expect(gameState.bullX != bullX0)
+    #expect(gameState.bullAction == .walk)
   }
 
   @Test func collectingEachPowerUpAppliesItsEffect() {
@@ -531,8 +512,7 @@ struct GameStateTests {
       case .flechazo:
         #expect(gameState.flechazoRemaining == GameState.flechazoDuration)
       case .cortejo:
-        // Cortejo starts no timer — it possesses an obstacle. With none present here the
-        // collection is a graceful no-op; its behavior is covered by the cortejo tests.
+        // Cortejo starts no timer. It possesses an obstacle, and none is present here.
         break
       }
     }
@@ -547,14 +527,12 @@ struct GameStateTests {
       safety += 1
       gameState.updateEscape(dt: 1.0 / 60.0)
     }
-    // The next stage re-armed both pickups, all sharing the drawn kind, uncollected.
     #expect(gameState.powerUps.count == 2)
     #expect(gameState.powerUps.allSatisfy { !$0.collected })
     #expect(gameState.powerUps.allSatisfy { $0.kind == gameState.stagePowerUpKind })
   }
 
   @Test func deathClearsPowerUpsButEscapeKeepsThem() {
-    // Death clears every active power-up (respawn)…
     let dying = configured()
     dying.capedRemaining = 4
     dying.speedRemaining = 4
@@ -564,7 +542,6 @@ struct GameStateTests {
     #expect(dying.speedRemaining == 0)
     #expect(dying.serenataRemaining == 0)
 
-    // …but a summit's escape beat carries them across into the next stage.
     let summiting = configured()
     summiting.summitCount = 1
     summiting.capedRemaining = 4
@@ -574,7 +551,6 @@ struct GameStateTests {
     #expect(summiting.speedRemaining == 4)
   }
 
-  /// Put a single homing-able obstacle on a girder near the top, mid-field.
   private func obstacleMidField(_ gameState: GameState, style: ObstacleStyle = .spin) -> Obstacle {
     let level = GameState.levelCount - 1
     return Obstacle(
@@ -599,12 +575,10 @@ struct GameStateTests {
   @Test func schedulerFiresWithinTheDelayWindowThenReArms() {
     let gameState = configured()
     gameState.assignedMechanic = .zombie
-    // Arm a first-appearance countdown inside `mechanicFirstDelay` (10…18 s).
     gameState.armMechanicCountdown(firstDelay: true)
     #expect(GameState.mechanicFirstDelay.contains(gameState.mechanicCountdown))
     #expect(gameState.activeMechanic == nil)
 
-    // Tick past the countdown: the mechanic fires and its window opens.
     var elapsed = 0.0
     let dt = 1.0 / 60.0
     while gameState.activeMechanic == nil && elapsed < GameState.mechanicFirstDelay.upperBound + 1 {
@@ -614,7 +588,6 @@ struct GameStateTests {
     #expect(gameState.activeMechanic == .zombie)
     #expect(elapsed <= GameState.mechanicFirstDelay.upperBound + 0.5)
 
-    // Tick past the window: it ends and re-arms at the repeat delay.
     while gameState.activeMechanic != nil {
       gameState.updateMechanicScheduler(dt: dt)
     }
@@ -653,7 +626,6 @@ struct GameStateTests {
     // Moved toward the player: leftward (player is to the left) and downward.
     #expect(after.x < before.x)
     #expect(after.y > before.y)
-    // Total displacement is (obstacleSpeed × 0.5) × dt, not the full obstacle speed.
     let dx = after.x - before.x
     let dy = after.y - before.y
     let moved = (dx * dx + dy * dy).squareRoot()
@@ -673,7 +645,7 @@ struct GameStateTests {
     gameState.startMechanic()
     gameState.updateZombieObstacles(dt: 1.0 / 60.0)
     #expect(gameState.obstacles[0].facing == -1)
-    #expect(gameState.obstacles[0].rotation == 0)   // .face never spins, even homing
+    #expect(gameState.obstacles[0].rotation == 0)
   }
 
   @Test func zombieEndReintegratesObstaclesOntoGirders() {
@@ -687,14 +659,14 @@ struct GameStateTests {
     floating.y = midGapY
     floating.level = 5
     var belowFloor = obstacleMidField(gameState)
-    belowFloor.y = gameState.platforms[0].surfaceY + 200   // past the bottom girder
+    belowFloor.y = gameState.platforms[0].surfaceY + 200
     gameState.obstacles = [floating, belowFloor]
     gameState.endMechanic()
 
     #expect(gameState.activeMechanic == nil)
-    #expect(gameState.obstacles.count == 1)               // the below-floor one despawned
+    #expect(gameState.obstacles.count == 1)
     let survivor = gameState.obstacles[0]
-    #expect(survivor.falling)                             // dropping onto the girder below
+    #expect(survivor.falling)
     #expect(survivor.level == 2)                          // nearest girder below its feet, + 1
   }
 
@@ -733,12 +705,10 @@ struct GameStateTests {
       safety += 1
       gameState.updateEscape(dt: 1.0 / 60.0)
     }
-    // A fresh stage has no active window and an armed first-appearance countdown.
     #expect(gameState.activeMechanic == nil)
     #expect(GameState.mechanicFirstDelay.contains(gameState.mechanicCountdown))
   }
 
-  /// A charger placed on the player, so it registers a hit in `resolveCollisions`.
   private func chargerOnPlayer(_ gameState: GameState) -> Charger {
     Charger(id: 0, x: gameState.playerX, y: gameState.playerY, level: 0, direction: 1)
   }
@@ -750,7 +720,7 @@ struct GameStateTests {
     gameState.startMechanic()
     gameState.updateChargers(dt: 1.0 / 60.0)   // window open → the first charger enters
     #expect(gameState.chargers.count == 1)
-    #expect(gameState.chargers[0].level == 2)   // biased onto the player's girder
+    #expect(gameState.chargers[0].level == 2)
   }
 
   @Test func chargerCrossesAtDoubleStageObstacleSpeed() {
@@ -787,11 +757,11 @@ struct GameStateTests {
 
   @Test func chargerHitRespectsDamageCooldown() {
     let gameState = configured()
-    gameState.damageCooldown = 0.5             // still cooling down from a prior hit
+    gameState.damageCooldown = 0.5
     let start = gameState.health
     gameState.chargers = [chargerOnPlayer(gameState)]
     gameState.resolveCollisions()
-    #expect(gameState.health == start)         // no second hit during the cooldown
+    #expect(gameState.health == start)
     #expect(gameState.chargers.count == 1)     // and the charger keeps going
   }
 
@@ -802,38 +772,36 @@ struct GameStateTests {
     gameState.chargers = [chargerOnPlayer(gameState)]
     gameState.resolveCollisions()
     #expect(gameState.health == start)
-    #expect(gameState.chargers.isEmpty)        // smashed
+    #expect(gameState.chargers.isEmpty)
   }
 
   @Test func jumpClearingAChargerCostsNoHealth() {
     let gameState = configured()
     gameState.damageCooldown = 0
     let start = gameState.health
-    // A charger below the honest hit box — a jump-arc's clearance the full box would
-    // have wrongly counted (mirrors `jumpClearingAnObstacleCostsNoHealth`).
+    // A charger below the honest hit box, a jump-arc's clearance the full box would wrongly
+    // count.
     let clearance = (GameState.playerHeight + GameState.chargerHitSize) / 2 + 2
     gameState.chargers = [
       Charger(id: 0, x: gameState.playerX, y: gameState.playerY + clearance, level: 0, direction: 1)
     ]
     gameState.resolveCollisions()
-    #expect(gameState.health == start)         // cleared — no damage
-    #expect(gameState.chargers.count == 1)     // charger untouched
+    #expect(gameState.health == start)
+    #expect(gameState.chargers.count == 1)
   }
 
   @Test func encierroEndStopsSpawnsButStragglersKeepCrossing() {
     let gameState = configured()
     gameState.assignedMechanic = .encierro
     gameState.startMechanic()
-    gameState.updateChargers(dt: 1.0 / 60.0)   // spawn the window's first charger
+    gameState.updateChargers(dt: 1.0 / 60.0)
     let strays = gameState.chargers.count
     #expect(strays >= 1)
 
     gameState.endMechanic()                    // window closes naturally
     #expect(gameState.activeMechanic == nil)
-    #expect(gameState.chargers.count == strays)   // stragglers are NOT cleared
+    #expect(gameState.chargers.count == strays)
 
-    // With the window closed, no new chargers spawn — the field only empties as the
-    // stragglers cross off-screen.
     gameState.chargers.removeAll()
     for _ in 0..<120 { gameState.updateChargers(dt: 1.0 / 60.0) }
     #expect(gameState.chargers.isEmpty)
@@ -855,11 +823,10 @@ struct GameStateTests {
     gameState.assignedMechanic = .apagon
     gameState.startMechanic()
     #expect(gameState.activeMechanic == .apagon)
-    #expect(gameState.apagonDim == 0)          // starts dark-off; ramps from here
+    #expect(gameState.apagonDim == 0)
 
     let dt = 1.0 / 60.0
 
-    // Fade-in: partway through `apagonFadeIn` the darkness is between 0 and 1.
     gameState.updateMechanicScheduler(dt: GameState.apagonFadeIn / 2)
     #expect(gameState.apagonDim > 0 && gameState.apagonDim < 1)
 
@@ -875,7 +842,6 @@ struct GameStateTests {
       #expect(gameState.apagonDim < 1)
     }
 
-    // Run the window out: the lights come fully back on and the scheduler re-arms.
     while gameState.activeMechanic != nil {
       gameState.updateMechanicScheduler(dt: dt)
     }
@@ -887,7 +853,6 @@ struct GameStateTests {
     let gameState = configured()
     gameState.assignedMechanic = .apagon
     gameState.startMechanic()
-    // Sweep the whole window: `apagonDim` stays within [0, 1] every frame.
     while gameState.activeMechanic != nil {
       gameState.updateMechanicScheduler(dt: 1.0 / 60.0)
       #expect(gameState.apagonDim >= 0 && gameState.apagonDim <= 1)
@@ -898,7 +863,6 @@ struct GameStateTests {
     let gameState = configured()
     gameState.assignedMechanic = .apagon
     gameState.startMechanic()
-    // Drive into the full-dark hold, then cancel via respawn: the lights snap back on.
     gameState.updateMechanicScheduler(dt: GameState.apagonFadeIn + 0.1)
     #expect(gameState.apagonDim > 0)
     gameState.respawn()
@@ -942,7 +906,6 @@ struct GameStateTests {
     gameState.startMechanic()
     #expect(gameState.activeMechanic == .terremoto)
     #expect(!gameState.platformGaps.isEmpty)
-    // Each girder's holes sum to ~earthquakeGapFraction of its width.
     for platform in gameState.platforms {
       let gapsHere = gameState.platformGaps.filter { $0.level == platform.level }
       guard !gapsHere.isEmpty else { continue }
@@ -953,7 +916,7 @@ struct GameStateTests {
   }
 
   /// A hole lands whenever its girder has room for it, however little. Here only starts from
-  /// about 100 to 110 are free, which twelve random tries across the beam used to miss.
+  /// about 100 to 110 are free.
   @Test func aGapLandsInTheOnlyRoomLeft() {
     var generator = SplitMix64(seed: 1)
     let blocked: [ClosedRange<CGFloat>] = [0...100, 130...200]
@@ -973,8 +936,8 @@ struct GameStateTests {
     gameState.startMechanic()
     #expect(!gameState.platformGaps.isEmpty)
     let clearance = GameState.ladderWidth / 2 + GameState.playerWidth / 2
-    // No hole may straddle a ladder that rises from or arrives at that girder — the climb
-    // route must stay intact and the player must be able to stand at every ladder base.
+    // No hole may straddle a ladder that rises from or arrives at that girder, so that the climb
+    // route stays intact and the player can stand at every ladder base.
     for gap in gameState.platformGaps {
       let mouths = gameState.ladders
         .filter { $0.lowerLevel == gap.level || $0.upperLevel == gap.level }
@@ -985,7 +948,6 @@ struct GameStateTests {
 
   @Test func terremotoSparesAStandingStillPlayersFootprint() {
     let gameState = configured()
-    // Idle player on the bottom girder — no horizontal intent, grounded, not climbing.
     gameState.playerLevel = 0
     gameState.playerGrounded = true
     gameState.playerClimbing = false
@@ -995,7 +957,6 @@ struct GameStateTests {
     gameState.startMechanic()
     let clearance = GameState.playerWidth / 2 + 4
     let footprint = (gameState.playerX - clearance)...(gameState.playerX + clearance)
-    // No hole on her girder may open under a standing-still dancer.
     for gap in gameState.platformGaps where gap.level == 0 {
       #expect(!gap.xRange.overlaps(footprint))
     }
@@ -1005,39 +966,35 @@ struct GameStateTests {
     let gameState = configured()
     gameState.assignedMechanic = .terremoto
     gameState.startMechanic()
-    // Put a gap directly under the player on the bottom girder.
     gameState.playerLevel = 0
     let px = gameState.playerX
     gameState.platformGaps = [
       PlatformGap(id: 0, level: 0, xRange: (px - 15)...(px + 15), fadeRemaining: 1.0)
     ]
-    // While the gap is still fading it is SOLID — the player stays grounded over it.
     gameState.playerGrounded = true
     gameState.playerVelocityY = 0
     gameState.playerY = gameState.platforms[0].surfaceY - GameState.playerHeight / 2
     gameState.updatePlayer(dt: 1.0 / 60.0)
     #expect(gameState.playerGrounded)
 
-    // Once the gap finishes fading it is a true hole — the player falls through it.
     gameState.platformGaps[0].fadeRemaining = 0
     gameState.playerGrounded = true
     gameState.playerVelocityY = 0
     gameState.playerY = gameState.platforms[0].surfaceY - GameState.playerHeight / 2
     gameState.updatePlayer(dt: 1.0 / 60.0)
-    #expect(!gameState.playerGrounded)   // no support over the finished hole
+    #expect(!gameState.playerGrounded)
   }
 
   @Test func fallingThroughTheFloorCostsExactlyOnePipAndRepositions() {
     let gameState = configured()
     gameState.damageCooldown = 0
     let start = gameState.health
-    // Drop the player below the bottom girder through a finished gap.
     gameState.platformGaps = [PlatformGap(id: 0, level: 0, xRange: 0...400, fadeRemaining: 0)]
     gameState.playerGrounded = false
     gameState.playerY = gameState.platforms[0].surfaceY + 40
     gameState.fellThroughFloor()
-    #expect(gameState.health == start - 1)              // exactly one heart
-    #expect(gameState.playerGrounded)                   // back on the bottom platform
+    #expect(gameState.health == start - 1)
+    #expect(gameState.playerGrounded)
     #expect(gameState.playerLevel == 0)
     #expect(gameState.damageCooldown == GameState.respawnGrace)
     let feet = gameState.playerY + GameState.playerHeight / 2
@@ -1051,8 +1008,8 @@ struct GameStateTests {
     #expect(!gameState.platformGaps.isEmpty)
     gameState.endMechanic()
     #expect(gameState.activeMechanic == nil)
-    #expect(gameState.platformGaps.isEmpty)             // beams restored
-    #expect(gameState.earthquakeShakeOffsetY == 0)      // jiggle stops with the window
+    #expect(gameState.platformGaps.isEmpty)
+    #expect(gameState.earthquakeShakeOffsetY == 0)
   }
 
   @Test func obstacleHopsOverAFinishedGapStayingOnItsGirder() {
@@ -1060,7 +1017,6 @@ struct GameStateTests {
     let level = GameState.levelCount - 1
     let surface = gameState.platforms[level].surfaceY
     let gapX = gameState.screenSize.width * 0.5
-    // A finished hole on the obstacle's girder, with the obstacle rolling into it.
     gameState.platformGaps = [PlatformGap(id: 0, level: level, xRange: (gapX - 10)...(gapX + 10), fadeRemaining: 0)]
     let obstacle = Obstacle(
       id: 1, x: gapX, y: surface - GameState.obstacleSize / 2,
@@ -1069,10 +1025,9 @@ struct GameStateTests {
     )
     gameState.obstacles.append(obstacle)
     gameState.updateObstacles(dt: 1.0 / 60.0)
-    // It launched into a hop rather than falling to the girder below.
     #expect(gameState.obstacles[0].hopping)
     #expect(gameState.obstacles[0].velocityY < 0)       // arcing upward
-    #expect(gameState.obstacles[0].level == level)       // still bound to the same girder
+    #expect(gameState.obstacles[0].level == level)
     #expect(!gameState.obstacles[0].falling)
   }
 
@@ -1093,9 +1048,9 @@ struct GameStateTests {
     gameState.obstacleCounter = 100
     gameState.startMechanic()
     let babies = gameState.obstacles.filter { $0.parentID != nil }
-    #expect(babies.count == 1)                            // one baby for the one parent
+    #expect(babies.count == 1)
     #expect(babies[0].parentID == 42)
-    #expect(babies[0].scale == GameState.babyScale)       // half size
+    #expect(babies[0].scale == GameState.babyScale)
     #expect(babies[0].birthRemaining == GameState.babyBirthSlide)
     // A baby is NOT itself eligible to breed: a re-fire spawns more children of the FULL
     // parent (42), never a grandchild whose parent is a baby.
@@ -1110,7 +1065,6 @@ struct GameStateTests {
     parent.velocityX = gameState.obstacleSpeed   // rolling right → baby slides left
     gameState.obstacles = [parent]
     gameState.startMechanic()
-    // Finish the birth slide, then move the parent and confirm the baby tracks it.
     guard let bi = gameState.obstacles.firstIndex(where: { $0.parentID != nil }) else {
       Issue.record("no baby spawned"); return
     }
@@ -1136,9 +1090,9 @@ struct GameStateTests {
     gameState.resolveCollisions()
     let babies = gameState.obstacles.filter { $0.parentID != nil }
     let parents = gameState.obstacles.filter { $0.parentID == nil }
-    #expect(!babies.isEmpty)                               // the un-hit baby survives (fading)
-    #expect(babies.allSatisfy { $0.fadeRemaining > 0 })   // every remaining baby is fading
-    #expect(parents.allSatisfy { $0.fadeRemaining == 0 }) // the parent is untouched
+    #expect(!babies.isEmpty)
+    #expect(babies.allSatisfy { $0.fadeRemaining > 0 })
+    #expect(parents.allSatisfy { $0.fadeRemaining == 0 })
   }
 
   @Test func armedJumpFiresAHeartMissileWithOneSecondCooldown() {
@@ -1150,7 +1104,6 @@ struct GameStateTests {
     #expect(gameState.heartMissiles.count == 1)
     #expect(gameState.flechazoCooldown == GameState.flechazoCooldownDuration)
 
-    // A jump within the cooldown window fires no second missile.
     gameState.playerGrounded = true
     gameState.playerClimbing = false
     gameState.jump()
@@ -1164,7 +1117,7 @@ struct GameStateTests {
     gameState.obstacles.removeAll()
     gameState.jump()
     #expect(gameState.heartMissiles.isEmpty)
-    #expect(gameState.flechazoCooldown == 0)   // no target → no cooldown spent
+    #expect(gameState.flechazoCooldown == 0)
   }
 
   @Test func heartMissileFadesItsTargetOnContact() {
@@ -1172,17 +1125,14 @@ struct GameStateTests {
     var target = fullObstacleMidField(gameState)
     target.velocityX = 0
     gameState.obstacles = [target]
-    // A missile essentially on top of the target.
     gameState.heartMissiles = [
       HeartMissile(id: 0, x: target.x, y: target.y, velocityX: 0, velocityY: 0, targetID: target.id, lifeRemaining: GameState.heartMissileLife)
     ]
     gameState.updateHeartMissiles(dt: 1.0 / 60.0)
-    // The target fades out over 1 s (non-colliding while it fades) with a yellow particle
-    // burst; the missile is consumed.
     #expect(gameState.obstacles.count == 1)
     #expect(gameState.obstacles[0].fadeRemaining == GameState.obstacleFadeDuration)
     #expect(!gameState.hitParticles.isEmpty)
-    #expect(gameState.heartMissiles.isEmpty)    // missile consumed
+    #expect(gameState.heartMissiles.isEmpty)
   }
 
   @Test func cortejoPossessesThenChasesAfterTheVibrateWindow() {
@@ -1195,7 +1145,6 @@ struct GameStateTests {
       Obstacle(id: 2, x: 300, y: surface, velocityX: -40, velocityY: 0, falling: false, level: level, emoji: "⚽", rotation: 0)
     ]
     gameState.collectPowerUp(.cortejo)
-    // One obstacle is now shivering (velocity zeroed, vibrate window running).
     let possessed = gameState.obstacles.first { $0.vibrateRemaining > 0 }
     #expect(possessed != nil)
     #expect(possessed?.isChaser == false)
@@ -1217,7 +1166,6 @@ struct GameStateTests {
     gameState.updateCortejo(dt: 1.0 / 60.0)
     #expect(gameState.obstacles.first { $0.id == 1 }?.fadeRemaining ?? 0 > 0)
     #expect(gameState.obstacles.first { $0.id == 2 }?.fadeRemaining ?? 0 > 0)
-    // Red confetti (jaleo-pop emoji) blooms at the meeting point.
     #expect(!gameState.jaleoPops.isEmpty)
   }
 
@@ -1229,7 +1177,7 @@ struct GameStateTests {
       Obstacle(id: 1, x: 200, y: surface, velocityX: 40, velocityY: 0, falling: false, level: level, emoji: "⚽", rotation: 0)
     ]
     gameState.collectPowerUp(.cortejo)
-    // The lone obstacle is possessed but has no quarry — after its vibrate it despawns.
+    // The lone obstacle is possessed but has no quarry, so it despawns after its vibrate.
     gameState.obstacles.indices.forEach { gameState.obstacles[$0].vibrateRemaining = 0.001 }
     gameState.updateCortejo(dt: 1.0 / 60.0)   // vibrate → chaser
     gameState.updateCortejo(dt: 1.0 / 60.0)   // chaser with no target → fizzle
@@ -1251,7 +1199,7 @@ struct GameStateTests {
     gameState.collectPowerUp(.cortejo)
     // Three granted, one spent immediately (the field was idle) → two banked for later jumps.
     #expect(gameState.cortejoCharges == 2)
-    #expect(gameState.obstacles.contains { $0.vibrateRemaining > 0 })   // a possession started
+    #expect(gameState.obstacles.contains { $0.vibrateRemaining > 0 })
   }
 
   @Test func cortejoJumpSpendsAChargeOnlyWhenNoChaseIsActive() {
@@ -1266,15 +1214,14 @@ struct GameStateTests {
     gameState.playerGrounded = true
     gameState.playerClimbing = false
     gameState.jump()
-    #expect(gameState.cortejoCharges == 1)   // debounced by the active chase
+    #expect(gameState.cortejoCharges == 1)
 
-    // Field idle again with targetable obstacles → the next jump spends the charge.
     gameState.obstacles = twoObstacles(gameState)
     gameState.playerGrounded = true
     gameState.playerClimbing = false
     gameState.jump()
     #expect(gameState.cortejoCharges == 0)
-    #expect(gameState.obstacles.contains { $0.vibrateRemaining > 0 })   // re-possession started
+    #expect(gameState.obstacles.contains { $0.vibrateRemaining > 0 })
   }
 
   @Test func cortejoSecondPickupBanksChargesOntoTheRemainder() {
@@ -1292,7 +1239,6 @@ struct GameStateTests {
     let gameState = configured()
     gameState.summitCount = 1
     gameState.cortejoCharges = 2
-    // Drive a real summit (escape beat → next stage rebuild), as `escapeCompletesIntoTheNextStage`.
     gameState.enterEscape()
     var safety = 0
     while gameState.phase == .escape && safety < 1000 {
@@ -1303,7 +1249,8 @@ struct GameStateTests {
     #expect(gameState.cortejoCharges == 2)   // banked charges survive a summit (death clears them)
   }
 
-  /// Turn the cape until it settles (0.25 s at `capeRotationRate`; a generous 20 frames).
+  /// Turn the cape until it settles (0.25 s at `capeRotationDegreesPerSecond`; a generous 20
+  /// frames).
   private func settleCape(_ gameState: GameState) {
     for _ in 0..<20 { gameState.updateCapeRotation(dt: 1.0 / 60.0) }
   }
@@ -1316,7 +1263,6 @@ struct GameStateTests {
     #expect(gameState.capeRotationDirection == 1)   // facing right → clockwise
     settleCape(gameState)
     #expect(gameState.capeRotation == GameState.capeJumpRotation)
-    // Landing unwinds it back to the standard orientation.
     gameState.playerGrounded = true
     settleCape(gameState)
     #expect(gameState.capeRotation == 0)
@@ -1352,7 +1298,6 @@ struct GameStateTests {
     gameState.collectPowerUp(.cape)
     #expect(gameState.capeRotation == 0)
     #expect(gameState.capeRotationDirection == 0)
-    // The NEXT jump turns it again as normal.
     gameState.playerGrounded = true
     gameState.jump()
     settleCape(gameState)
@@ -1372,7 +1317,6 @@ struct GameStateTests {
     #expect(gameState.isCarriedCapeVisible)
     gameState.playerAction = .climb
     #expect(gameState.isCarriedCapeVisible)
-    // …and never without the power-up.
     gameState.capedRemaining = 0
     #expect(!gameState.isCarriedCapeVisible)
   }
@@ -1408,7 +1352,6 @@ struct GameStateTests {
     // Half a glyph above his center, so it sounds over him rather than out of him.
     #expect(gameState.serenataNotes[0].y == gameState.bullY - GameState.serenataNoteLift)
 
-    // Without the power-up a jump sends nothing.
     let silent = configured()
     silent.jump()
     #expect(silent.serenataNotes.isEmpty)
@@ -1418,7 +1361,6 @@ struct GameStateTests {
     let gameState = configured()
     gameState.serenataRemaining = GameState.serenataDuration
     gameState.jump()
-    // The bull dances on; the note tracks him.
     gameState.bullX += 50
     gameState.bullY -= 10
     gameState.updateSerenataNotes(dt: 1.0 / 60.0)
@@ -1462,9 +1404,9 @@ struct GameStateTests {
     ]
     gameState.updateCortejoMushrooms(dt: 1.0 / 60.0)
     #expect(gameState.cortejoMushrooms.count == 1)
-    #expect(gameState.cortejoMushrooms[0].x > target.x - 60)   // closing on it
+    #expect(gameState.cortejoMushrooms[0].x > target.x - 60)
 
-    // On arrival it retires — and, being cosmetic, harms nothing.
+    // On arrival it retires and, being cosmetic, harms nothing.
     gameState.cortejoMushrooms[0].x = target.x
     gameState.cortejoMushrooms[0].y = target.y
     gameState.updateCortejoMushrooms(dt: 1.0 / 60.0)
@@ -1481,11 +1423,11 @@ struct GameStateTests {
     gameState.jump()
     #expect(gameState.matadorHearts.count == 1)
     #expect(gameState.matadorHearts[0].missileID == gameState.heartMissiles[0].id)
-    // It grows in from nothing over `matadorHeartGrow`…
     #expect(gameState.matadorHeartOpacity(gameState.matadorHearts[0]) == 0)
     gameState.updateMatadorHearts(dt: GameState.matadorHeartGrow)
     #expect(gameState.matadorHeartOpacity(gameState.matadorHearts[0]) == 1)
-    // …to the matador's right, at his sprite's vertical center (above the box center).
+    // The heart sits to the matador's right, at his sprite's vertical center (above the box
+    // center).
     let point = gameState.matadorHeartPosition(slot: 0)
     #expect(point.x > gameState.bullfighterX)
     #expect(point.y < gameState.bullfighterY)
@@ -1501,7 +1443,7 @@ struct GameStateTests {
     ]
     gameState.matadorHearts = [MatadorHeart(id: 0, missileID: 0)]
     gameState.updateHeartMissiles(dt: 1.0 / 60.0)
-    #expect(gameState.matadorHearts.isEmpty)                        // popped by the strike
+    #expect(gameState.matadorHearts.isEmpty)
     // The obstacle's own smash burst is all yellow, so a blue dot can only be the fanfare.
     #expect(gameState.hitParticles.contains { $0.tint == .blue })
   }
@@ -1511,7 +1453,7 @@ struct GameStateTests {
     gameState.matadorHearts = [MatadorHeart(id: 0, missileID: 7)]   // its missile is gone
     gameState.updateMatadorHearts(dt: 1.0 / 60.0)
     #expect(gameState.matadorHearts.first?.fadeRemaining != nil)    // fading, not popping
-    #expect(gameState.hitParticles.isEmpty)                         // no burst
+    #expect(gameState.hitParticles.isEmpty)
     gameState.updateMatadorHearts(dt: GameState.matadorHeartFade)
     #expect(gameState.matadorHearts.isEmpty)
   }

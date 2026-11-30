@@ -50,7 +50,6 @@ struct ChoiceQuestionTests {
     return ChoiceQuestions.decode(data).first
   }
 
-  /// What is wrong with an item, or nothing. The machine check.
   private func problems(_ item: ChoiceQuestion?) -> [String] {
     guard let item else {
       return ["an item did not decode"]
@@ -120,8 +119,6 @@ struct ChoiceQuestionTests {
     return problems
   }
 
-  // The machine check
-
   @Test func everyItemPassesTheMachineCheck() {
     #expect(ChoiceQuestions.all.count >= 40)
     let problems = ChoiceQuestions.all.flatMap(problems)
@@ -130,9 +127,6 @@ struct ChoiceQuestionTests {
 
   @Test func theMachineCheckCatchesABrokenItem() {
     #expect(problems(made()).isEmpty)
-    // A misspelled form, both sentences in one tense, sentences that differ outside their braces,
-    // tú named in a second-person item, a tú form outside the braces, an unknown reason, a region
-    // on an item that needs none, a level that does not ask the right sentence, and the -se form.
     #expect(!problems(made(right: ("imperfectoDeIndicativo", "De niña, Ana {jugava} al tenis."))).isEmpty)
     #expect(!problems(made(other: ("imperfectoDeIndicativo", "De niña, Ana {jugaba} al tenis."))).isEmpty)
     #expect(!problems(made(other: ("pretérito", "De niño, Ana {jugó} al tenis."))).isEmpty)
@@ -168,8 +162,6 @@ struct ChoiceQuestionTests {
     }
   }
 
-  // Levels, regions, and drafts
-
   @Test func anItemOnTodaysEventsIsAskedOnlyInItsRegion() throws {
     let heComido = try item("comer.perfectoDeIndicativo.1")
     let comí = try item("comer.pretérito.1")
@@ -196,8 +188,6 @@ struct ChoiceQuestionTests {
     #expect(ChoiceQuestions.askable(at: .elementary, in: .spain, from: [draft, reviewed], includesDrafts: true).count == 2)
   }
 
-  // The prompt
-
   @Test func thePromptPlacesTheRightSentenceAndHighlightsItsForm() throws {
     let first = ChoicePrompt(question: try item("jugar.imperfectoDeIndicativo.1"), rightIndex: 0, secondSingular: .secondSingularTú)
     #expect(first.options.map(\.form) == ["jugaba", "jugó"])
@@ -206,7 +196,6 @@ struct ChoiceQuestionTests {
     #expect(first.options[0].sentence == "De niña, Ana jugaba al tenis todos los sábados.")
     let second = ChoicePrompt(question: first.question, rightIndex: 1, secondSingular: .secondSingularTú)
     #expect(second.options.map(\.form) == ["jugó", "jugaba"])
-    // A form that opens the sentence is capitalized there.
     let eran = ChoicePrompt(question: try item("ser.imperfectoDeIndicativo.2"), rightIndex: 0, secondSingular: .secondSingularTú)
     #expect(eran.options.map(\.form) == ["Eran", "Fueron"])
   }
@@ -227,8 +216,6 @@ struct ChoiceQuestionTests {
     #expect(try item("tener.imperfectoDeSubjuntivo1.1").reasonLine == "After si, an unlikely or untrue condition takes the imperfecto de subjuntivo, never the condicional.")
   }
 
-  // The draw
-
   @Test func theDrawTakesTheUnaskedFirstAndNeverPlacesAChoiceFirst() {
     var generator = SplitMix64(seed: 3)
     let candidates = ChoiceQuestions.askable(at: .advanced, in: .spain, includesDrafts: true)
@@ -248,8 +235,6 @@ struct ChoiceQuestionTests {
       #expect((1...9).contains(QuizDraw.choicePosition(in: 9, using: &generator)))
     }
   }
-
-  // A round
 
   @Test(arguments: [QuizLevel.elementary, .intermediate, .advanced])
   func aDefaultRoundAsksOneChoiceNeverFirst(level: QuizLevel) {
@@ -309,7 +294,6 @@ struct ChoiceQuestionTests {
     #expect(quiz.currentQuestionIndex == index)
     #expect(practice.record == recorded)
     #expect(quiz.points(at: index) == 10)
-    // A held choice takes no second choice.
     #expect(quiz.submitChoice(1 - choice.rightIndex) == nil)
     quiz.continueAfterCorrection()
     #expect(!quiz.isHeld)
@@ -346,8 +330,8 @@ struct ChoiceQuestionTests {
   }
 
   /// Each Ten More asks a choice the session has not, until every choice the level asks in the
-  /// region has been asked, and only then one asked before. A pool of a dozen or so leaves chance
-  /// no room: twelve rounds drawing freely would repeat one almost surely.
+  /// region has been asked, and only then one asked before. Drawing freely, a round for each of the
+  /// smallest pool's fifteen choices would repeat one almost surely, so chance cannot pass this.
   @Test(arguments: [(QuizLevel.elementary, Region.spain), (.intermediate, .latinAmerica), (.advanced, .spain)])
   func everyTenMoreAsksAChoiceNotYetAskedUntilAllHaveBeen(level: QuizLevel, region: Region) {
     let askable = ChoiceQuestions.askable(at: level, in: region == .spain ? .spain : .latinAmerica)

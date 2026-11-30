@@ -60,10 +60,7 @@ struct ConjugationTableTests {
     #expect(marked == [.simple, .compound])
   }
 
-  /// A search result names its cells in the order the page shows them. The page draws its rows
-  /// from `VerbPageForms`, so walk those, with tú and vos both shown, and ask that each row is the
-  /// next cell of `allCells`: the same tense, and the same pronoun and form. hablar's forms tell
-  /// its imperatives' persons apart, which have no pronoun.
+  /// hablar's forms tell its imperatives' persons apart, which have no pronoun.
   @MainActor
   @Test func searchNamesFollowThePage() {
     let page = VerbPageForms(verb: "hablar", marks: [], secondSingular: .both)
@@ -87,7 +84,6 @@ struct ConjugationTableTests {
     }
   }
 
-  /// An English article names its tense in English first, then gives only Spanish names.
   @Test func everyEnglishArticleStartsWithItsEnglishName() {
     for table in ConjugationTable.all {
       let names = table.articleNames(spanishInterface: false)
@@ -124,7 +120,6 @@ struct ConjugationTableTests {
     #expect(empty == [.presenteDeIndicativo, .presenteDeSubjuntivo])
   }
 
-  /// No name repeats the heading it sits under.
   @Test func noNameRepeatsItsHeading() {
     for table in ConjugationTable.all {
       for spanish in [false, true] {
@@ -135,7 +130,6 @@ struct ConjugationTableTests {
     }
   }
 
-  /// An article finds its names through the card that opens it.
   @MainActor
   @Test func everyCardsArticleLeadsBackToTheCard() throws {
     for table in ConjugationTable.all {
@@ -144,7 +138,7 @@ struct ConjugationTableTests {
     }
   }
 
-  /// The Tenses articles that no card opens list no names (decision D5 of plans/voice_memo_bugs.md).
+  /// The Tenses articles that no card opens list no names (plans/voice_memo_bugs.md).
   @Test func theNonCardArticlesHaveNoTable() {
     for key in ["participio", "gerundio", "raiz_futura", "perifrasis_verbales"] {
       #expect(ConjugationTable.table(forArticle: key) == nil, "\(key)")

@@ -9,14 +9,13 @@
 // Stem-vowel diphthongs (in STR) and -ir weak-slot raising (in WK) are,
 // mechanically, the **same operation**: replace the last `from` vowel of the
 // stem with the `to` string, in a named slot set. The only axes that vary are the
-// triggering vowel, the replacement string (the spelled variants — `ye`/`üe`/
-// `hue` — are just different `to`s), and whether the change fires in the
+// triggering vowel, the replacement string, and whether the change fires in the
 // stressed-stem slots (STR, diphthongs and pedir-style raising) or the weak -ir
 // slots (WK, sentir/dormir-style raising). So one parameterized feature covers
-// both; the catalog below is just its instances.
+// both.
 //
-// This is end-anchored — it rewrites the **last** occurrence of the trigger
-// vowel — so it rides free on prefixed verbs (`comprobar` → compruebo,
+// This is end-anchored: it rewrites the **last** occurrence of the trigger
+// vowel, so it rides free on prefixed verbs (`comprobar` → compruebo,
 // `repetir` → repito) and composes through the existing `Conjugator.compose` seam.
 //
 // **The STR/WK split.** In an -ir verb that both
@@ -26,7 +25,6 @@
 // `Slot.isWeakIr` are disjoint, each feature fires on its own PS persons and the
 // two never conflict — composition just works.
 nonisolated struct StemVowel: ConjugationFeature {
-  /// Which named slot set this stem-vowel change fires in.
   enum Slots {
     case str // diphthongs and pedir-style raise (`r-ei-str`)
     case wk  // -ir weak-slot raising (`r-ei-wk`, `r-ou-wk`)
@@ -41,9 +39,8 @@ nonisolated struct StemVowel: ConjugationFeature {
     }
   }
 
-  /// The plain stem vowel that changes (e, o, i, u).
   let from: Character
-  /// What it becomes — a string, so the spelled variants (`ye`, `üe`, `hue`) are
+  /// What it becomes: a string, so the spelled variants (`ye`, `üe`, `hue`) are
   /// the same feature with a different target.
   let to: String
   let slots: Slots
@@ -53,9 +50,6 @@ nonisolated struct StemVowel: ConjugationFeature {
   }
 
   func apply(stem: String, ending: String, tense: EngineTense, regularStem: String) -> (stem: String, ending: String) {
-    // End-anchored: rewrite the LAST occurrence of the trigger vowel in the stem
-    // (pensar → piens-, mostrar → muestr-, adquirir → adquier-, comprobar →
-    // compruebo on the last o). The prefix rides along untouched.
     guard let index = stem.lastIndex(of: from) else { return (stem, ending) }
     var result = stem
     result.replaceSubrange(index ... index, with: to)
@@ -67,7 +61,6 @@ nonisolated struct StemVowel: ConjugationFeature {
   static let dIIe = StemVowel(from: "i", to: "ie", slots: .str)   // adquirir → adquiero
   static let dUUe = StemVowel(from: "u", to: "ue", slots: .str)   // jugar → juego
 
-  // Spelled variants — same operation, different target string.
   static let dIeYe = StemVowel(from: "e", to: "ye", slots: .str)    // errar → yerro
   static let dUeGue = StemVowel(from: "o", to: "üe", slots: .str)   // agorar → agüero; avergonzar → avergüenzo
   static let dUeHue = StemVowel(from: "o", to: "hue", slots: .str)  // oler → huelo; desosar → deshueso

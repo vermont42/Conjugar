@@ -60,8 +60,6 @@ struct AnswerFrameView: View {
     .fontDesign(.serif)
   }
 
-  /// A sentence laid out word by word, wrapping between words, with a field of one width whatever
-  /// the answer, so that its width does not hint at the answer's length.
   private var sentence: some View {
     FlowLayout(spacing: 6, centersItemsVertically: true) {
       // The blank keeps one identity from one sentence to the next, so that the keyboard keeps its

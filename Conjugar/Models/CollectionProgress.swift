@@ -32,12 +32,11 @@ struct CollectionProgress: Equatable {
     L.VerbCollection.progress(opened: opened, total: total)
   }
 
-  /// The bar's value, out of `barTotal`, which is never zero, so that an empty collection draws an
-  /// empty bar.
   var barValue: Double {
     Double(opened)
   }
 
+  /// Never zero, so that an empty collection draws an empty bar.
   var barTotal: Double {
     Double(max(total, 1))
   }

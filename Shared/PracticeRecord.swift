@@ -99,7 +99,6 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
     /// clears the miss.
     var lastMissedCell: Cell?
 
-    /// The later of the last answer and the last lookup.
     var lastActivity: Date? {
       [lastAnswered, lastLookedUp].compactMap { $0 }.max()
     }

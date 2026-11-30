@@ -20,7 +20,6 @@ struct QuizHubModel {
     case openMastery
     case openModelPractice
 
-    /// Whether the row pushes a list rather than starting a session, which its chevron says.
     var opensList: Bool {
       switch self {
       case .openMastery, .openModelPractice:
@@ -31,7 +30,6 @@ struct QuizHubModel {
     }
   }
 
-  /// A way to practice: a symbol, a name, and how many questions wait or why none do.
   struct Row: Identifiable, Equatable {
     let title: String
     let detail: String
@@ -205,7 +203,6 @@ struct QuizHubModel {
   }
 }
 
-/// What a record session's row on the Quiz tab says and shows.
 extension QuizRecordSession {
   func detail(count: Int, daysUntilNextDue: Int?) -> String {
     switch self {

@@ -20,7 +20,6 @@ nonisolated enum VerbDraw {
   static let myVerbsOdds = 3
   static let frequentBand = FrequencyBand.top1000
 
-  /// Built once, like the verb map it reads, which loads once.
   static let frequentVerbs: [VerbMapEntry] = VerbMap.shared.entries(in: frequentBand)
 
   /// A verb drawn on demand, for the Random Verb control, the Random Verb shortcut, and the

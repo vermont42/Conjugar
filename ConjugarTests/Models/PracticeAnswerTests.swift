@@ -14,7 +14,6 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-/// A clock a test moves from day to day.
 @MainActor
 private final class AnswerClock {
   var now: Date
@@ -72,10 +71,8 @@ struct PracticeAnswerTests {
     quiz.continueAfterCorrection()
   }
 
-  /// A quiz of tener's pretérito alone, so that its yo pretérito comes within a round.
   private static let tenerPretérito = QuizScope.custom(CustomQuiz(tenses: [.pretérito], verbSet: .list(["tener"])), myVerbs: [])
 
-  /// Answers right until the question is on screen.
   private func reach(_ question: QuizQuestion, in quiz: Quiz) throws {
     var answers = 0
     while quiz.currentQuestion != question, quiz.quizState == .inProgress, answers < 20 {
@@ -91,8 +88,6 @@ struct PracticeAnswerTests {
   private static func asksAll(_ cell: ConjugationCell) -> Bool {
     cell.personNumber != .secondSingularVos
   }
-
-  // The record's own rules, one answer of each kind.
 
   @Test func aRightReaskLeavesTheItemAndItsMissAsTheyWere() {
     var record = PracticeRecord()
@@ -177,8 +172,6 @@ struct PracticeAnswerTests {
     #expect(roundTripped == written)
   }
 
-  // Which cells may move a key conjugation up.
-
   nonisolated static let raises: [(verb: String, tense: DisplayTense, person: DisplayPersonNumber, key: PracticeItem.Key, raises: Bool)] = [
     ("tener", .presenteDeIndicativo, .firstSingular, .yoPresente, true),
     ("tener", .presenteDeSubjuntivo, .secondSingularTú, .yoPresente, true),
@@ -234,8 +227,6 @@ struct PracticeAnswerTests {
     #expect(practice.missedItems() == [tengo])
   }
 
-  // The cell missed, asked again.
-
   @Test func aReviewAsksTheCellMissed() throws {
     let practice = makeStore()
     let missed = [
@@ -265,7 +256,6 @@ struct PracticeAnswerTests {
       }
     }
 
-    // A right first answer clears the miss, and the next review draws a cell that shows tengo.
     practice.recordAnswer(to: missed[0], .right, at: Self.day(9))
     var generator = SplitMix64(seed: 1)
     let next = try #require(QuizDraw.sessionQuestions(
@@ -277,8 +267,6 @@ struct PracticeAnswerTests {
     ).first)
     #expect(PracticeItem.exercise(by: next)?.mayRaise == true)
   }
-
-  // Through the quiz, with its clock.
 
   /// The index of a question whose item no other question of the round exercises, so that only
   /// its re-ask answers it again.
@@ -314,7 +302,6 @@ struct PracticeAnswerTests {
       #expect(quiz.reaskCorrectCount == 1)
       #expect(practice.missedItems() == [item])
 
-      // A right first answer the next day, in My Mistakes, takes it off.
       clock.now = Self.day(1)
       let mistakes = makeQuiz(practice: practice, clock: clock, seed: seed)
       #expect(mistakes.start(scope: .recordSession(.mistakes)))

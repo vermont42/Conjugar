@@ -1,7 +1,6 @@
 # Feature Architecture
 
-How the features of [`plans/browse_and_verb_implementation.md`](../plans/browse_and_verb_implementation.md)
-and [`plans/pedagogy_implementation.md`](../plans/pedagogy_implementation.md) fit together: what
+How the app's browse, verb-page, and pedagogy features fit together: what
 each piece is, where it lives, and the rules that keep it true. Work that changes a piece described
 here updates its section, and a new piece adds its own. The code is the final authority; this
 document is a map of it.
@@ -186,7 +185,7 @@ is new) and stages a policy line if its kind of surface is not already named.
 
 ## Conjugation Map
 
-The reverse lookup (§ Reverse Lookup) reads the map, and the pedagogy plan's grading calls
+The reverse lookup (§ Reverse Lookup) reads the map, and the quiz's grading calls
 `ConjugationMatch`.
 
 **What it is.** `ConjugationMap` (`Models/ConjugationMap.swift`) maps every one-word form of every
@@ -413,7 +412,7 @@ usted, nosotros, ustedes, and negative imperatives; the yo pretérito (tuve) for
 futuro de subjuntivo, which follow the pretérito's third-person plural (tuvieron), so that a verb
 whose stem changes only in the third person parts from yo there (dormí but durmiera, pedí but
 pidiera, leí but leyera); the yo futuro (tendré) for the condicional; the participio (tenido) for
-every compound tense. Each case names its cell (`tense`, `personNumber`), so the pedagogy plan can map
+every compound tense. Each case names its cell (`tense`, `personNumber`), so the practice record can map
 practice items onto it. `forms(of:)` returns them mixed case, as the engine writes them (tenGo,
 tUVE, tenDré, tenido), for a caller that shows red letters; `line(for:)` gives the lowercased
 "tengo · tuve · tendré · tenido". A reflexive-only verb's forms carry their pronoun (me arrepiento ·
@@ -938,8 +937,6 @@ tener. To keep the learner's record, read it first with `defaults read` and writ
 is not JSON, so turn each escape back into its letter before writing.
 
 ## Quiz
-
-The pedagogy plan reshapes the quiz and should extend this rather than replace it.
 
 **Levels.** The learner chooses one of four levels in Settings (`Settings.quizLevel`, key
 `quizLevel`; a new install starts at Beginner), and nothing unlocks. `QuizLevel`
@@ -2157,7 +2154,7 @@ of 50 points."), on the results and in the hub's row; the row and Share Result h
 
 **`FrequencyBand`** (`Models/FrequencyBand.swift`, `nonisolated`) defines the bands once: `.top100`,
 `.top300`, and `.top1000`, with `VerbMapEntry.isIn(_:)` and `VerbMap.entries(in:)`, most frequent
-first. The rank has no ties, so each band holds exactly its count. The pedagogy plan's levels use
+first. The rank has no ties, so each band holds exactly its count. The quiz's levels use
 them.
 
 **`VerbDraw`** (`Models/VerbDraw.swift`, `nonisolated`) chooses the widget's verb of the day and
@@ -2239,7 +2236,7 @@ A pattern list holds only **base verbs among the 1,000 most frequent** (`isPatte
 because compounds such as detener follow their base verbs, and every compound is still on its
 model's page, which has its own bar. With compounds the lists would hold 33 to 49 verbs, mostly of
 tener, poner, venir, and traer. The pattern tests are static and take any infinitive, so the
-pedagogy plan's draw can ask them. `VerbFamilies`' hand-made lists are their oracle in
+quiz's draw can ask them. `VerbFamilies`' hand-made lists are their oracle in
 `VerbCollectionTests`: each derivation finds their verbs (ser, ir, and dar aside, whose pretéritos
 are irregular but not strong).
 
@@ -2277,9 +2274,8 @@ and the App Store link; on iPad the sheet anchors to the button's own frame
 Each of these waits out something UIKit or SwiftUI does without saying when it is done. Each is
 commented in the code as a hack, with the failure it works around. Retry them on each new iOS: if
 the failure no longer happens without the wait, delete the wait and its row. The Verbs tab's were
-last tried on iOS 26.3, on 2026-11-26, in Phase 9 of
-[`plans/verb_browse_fixes.md`](../plans/verb_browse_fixes.md); the Quiz tab's date from the
-pedagogy plan. None can be tested in a unit test, so the check is by hand in the simulator.
+last tried on iOS 26.3, on 2026-11-26; the Quiz tab's are
+older. None can be tested in a unit test, so the check is by hand in the simulator.
 
 **`ViewControllerTransitions.waitUntilIdle()`** polls every 50 ms, for a second at most, until no
 view controller is presenting or dismissing. With nothing animating, as on an iPhone, it returns at

@@ -7,9 +7,8 @@
 
 import Foundation
 
-/// The count a round's results and the hub's last result both begin with: "Correct: 8 / 10 ·
-/// Second Try: 1", the second part only when an answer was right on its second attempt. Each adds
-/// its own parts after these.
+/// The count a round's results and the hub's last result both begin with. Each adds its own parts
+/// after these.
 enum QuizCountLine {
   static func parts(correctCount: Int, questionCount: Int, secondAttemptCount: Int) -> [String] {
     var parts = ["\(L.Results.correct): \(correctCount) / \(questionCount)"]

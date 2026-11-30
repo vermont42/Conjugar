@@ -6,24 +6,10 @@
 //  Copyright © 2026 Josh Adams. All rights reserved.
 //
 
-// The composition-aware conjugator.
-//
-// The no-`model:` entry points resolve a verb's model from the
-// verb→model map (`VerbMap` → `ModelCatalog`), falling back to a regular base
-// inferred from the ending for any verb outside the 4,818. The `model:`-taking
-// overloads take an explicit `VerbModel` and are unchanged (the tests and the
-// alternate-forms path call them directly). The composition seam (`compose`) is
-// end-anchored, so a prefixed verb (detener, reconocer) rides its base's model
-// for free.
 nonisolated enum Conjugator {
   /// Smallest valid Spanish infinitive length ("ir").
   static let minimumInfinitiveLength = 2
 
-  /// Conjugate by verb name alone — the convenience entry point. Resolves the
-  /// verb's model from the verb→model map (see `resolvedModel`) and
-  /// conjugates against it, so an irregular verb conjugates correctly without the
-  /// caller naming its model. A verb outside the map falls back to a regular base
-  /// inferred from the ending.
   static func conjugate(infinitive: String, tense: EngineTense) -> Result<String, ConjugatorError> {
     guard infinitive.count >= minimumInfinitiveLength else {
       return .failure(.infinitiveTooShort)
@@ -34,10 +20,9 @@ nonisolated enum Conjugator {
     return conjugate(infinitive: infinitive, tense: tense, model: resolvedModel(for: infinitive, base: base))
   }
 
-  /// Conjugate `infinitive` against an explicit `model` (base + ordered features).
-  /// Endings come from `model.base`; the stem is the infinitive minus its two-
-  /// letter ending, so a prefixed verb (`releer`, `reenviar`) conjugates on its
-  /// own stem and the model's end-anchored features ride along untouched.
+  /// The stem is the infinitive minus its two-letter ending, so a prefixed verb (`releer`,
+  /// `reenviar`) conjugates on its own stem and the model's end-anchored features ride along
+  /// untouched.
   static func conjugate(infinitive: String, tense: EngineTense, model: VerbModel) -> Result<String, ConjugatorError> {
     guard infinitive.count >= minimumInfinitiveLength else {
       return .failure(.infinitiveTooShort)
@@ -45,17 +30,15 @@ nonisolated enum Conjugator {
     guard RegularRoot(infinitive: infinitive) != nil else {
       return .failure(.invalidInfinitiveEnding(String(infinitive.suffix(2))))
     }
-    // The single-form answer is the **primary** feature stack only — alternates
-    // (`model.alternates`) are invisible here, so this path (and the irregularity
-    // score that reads `model.features`) is unaffected by them.
+    // The single-form answer is the **primary** feature stack only. `model.alternates` are
+    // invisible here, so this path and the irregularity score that reads `model.features` are
+    // unaffected by them.
     return conjugateOne(infinitive: infinitive, tense: tense, base: model.base, features: model.features)
       .map(Orthography.currentSpelling(of:))
   }
 
-  /// All accepted forms for a slot — the **primary** form plus any alternates,
-  /// primary first, in preference order, de-duplicated. For a regular
-  /// verb or a single-form irregular this is exactly `[conjugate(...)]`; the path
-  /// is a strict superset of `conjugate` that degenerates correctly.
+  /// All accepted forms for a slot: the **primary** form plus any alternates, primary first, in
+  /// preference order, de-duplicated. The first element equals `conjugate`'s result.
   ///
   /// Two sources of alternates compose here:
   ///   1. **Variant paradigms** (`model.alternates`): each is a whole alternate
@@ -65,10 +48,6 @@ nonisolated enum Conjugator {
   ///   2. **Per-slot literal alternates**: a second participle carried on
   ///      `IrregularParticiple.alternate` (impreso/imprimido, frito/freído, the
   ///      escribir `-scripto` family), surfaced only in the PP slot.
-  ///
-  /// The primary element **must** equal `conjugate`'s result; it is in
-  /// fact produced by the identical call. An alternate stack that fails/suppresses
-  /// for a given slot is simply skipped (it contributes no form there).
   static func conjugateAll(infinitive: String, tense: EngineTense) -> Result<[String], ConjugatorError> {
     guard infinitive.count >= minimumInfinitiveLength else {
       return .failure(.infinitiveTooShort)
@@ -76,8 +55,6 @@ nonisolated enum Conjugator {
     guard let base = RegularRoot(infinitive: infinitive) else {
       return .failure(.invalidInfinitiveEnding(String(infinitive.suffix(2))))
     }
-    // Same resolution as `conjugate`, so the all-forms path picks up a mapped
-    // model's alternates (erguir yergo/irgo, raer raigo/rayo, …) by verb name.
     return conjugateAll(infinitive: infinitive, tense: tense, model: resolvedModel(for: infinitive, base: base))
   }
 
@@ -89,23 +66,19 @@ nonisolated enum Conjugator {
       return .failure(.invalidInfinitiveEnding(String(infinitive.suffix(2))))
     }
 
-    // Primary first — the same call `conjugate` makes, so element 0 is identical.
     let primary = conjugateOne(infinitive: infinitive, tense: tense, base: model.base, features: model.features)
     guard case let .success(primaryForm) = primary else {
-      // A formless primary slot (defective) has no alternates to offer either.
       return primary.map { [$0] }
     }
 
     var forms = [primaryForm]
 
-    // 1. Variant-paradigm alternate stacks (each through the same machinery).
     for stack in model.alternates {
       if case let .success(form) = conjugateOne(infinitive: infinitive, tense: tense, base: model.base, features: stack) {
         forms.append(form)
       }
     }
 
-    // 2. Per-slot literal participle alternates (PP only).
     if tense == .participioPasado {
       let stem = String(infinitive.dropLast(2))
       for case let participle as IrregularParticiple in model.features {
@@ -115,12 +88,10 @@ nonisolated enum Conjugator {
       }
     }
 
-    // 3. The spelling the 2010 Ortografía retired (rió beside rio), last, since a learner may
+    // The spelling the 2010 Ortografía retired (rió beside rio), last, since a learner may
     // have been taught it.
     forms = forms.map(Orthography.currentSpelling(of:)) + forms
 
-    // Stable dedup: keep first occurrence, so order is primary then alternates in
-    // preference order, and coincident slots collapse to a single form.
     var seen = Set<String>()
     return .success(forms.filter { seen.insert($0).inserted })
   }
@@ -135,26 +106,16 @@ nonisolated enum Conjugator {
     return resolvedModel(for: infinitive, base: base)
   }
 
-  /// Resolve a verb's model for the no-`model:` entry points: consult the
-  /// verb→model map (`VerbMap`, loaded from `verbModelMap.xml`) — verb → its
-  /// default class number → the `ModelCatalog` model — so an irregular verb
-  /// conjugates correctly by name, and a prefixed compound (detener, reconocer)
-  /// rides its base's model on its own stem (the end-anchored payoff).
-  ///
-  /// **Fallback policy:** a verb **not** in the map (a typo, or a verb outside the
-  /// 4,818 — `hablar`, `vivir`, …) falls back to a **regular base inferred from the
-  /// ending**. This is the safe, useful default: an unknown verb that conjugates
-  /// regularly still works, and every no-`model:` test stays green. (The
-  /// alternative — a `.unknownVerb` error — was
-  /// rejected: it would break those tests and gives callers nothing useful.) The
-  /// same fallback covers the should-never-happen case of a class number the map
+  /// **Fallback policy:** a verb **not** in the map (a typo, say) falls back to a **regular base
+  /// inferred from the ending**. This is the safe, useful default: an unknown verb that conjugates
+  /// regularly still works. (The alternative, a `.unknownVerb` error, gives callers nothing
+  /// useful.) The same fallback covers the should-never-happen case of a class number the map
   /// carries but the catalog lacks (the catalog-completeness test rules it out).
   ///
   /// **Homonym policy:** the map stores **both** senses of the 4 homonyms
-  /// (apostar/asolar/aterrar/atestar); the resolver conjugates the **default
-  /// sense** — `entry.classNumber`, the first/everyday sense (apostar→bet 4B,
-  /// asolar→raze 4B, aterrar→terrify 1, atestar→stuff 4A). Both senses remain
-  /// retrievable through `VerbMap` for the future UI, which can offer the other.
+  /// (apostar/asolar/aterrar/atestar); the resolver conjugates the **default sense**,
+  /// `entry.classNumber`, the first/everyday sense (apostar→bet 4B, asolar→raze 4B,
+  /// aterrar→terrify 1, atestar→stuff 4A). Both senses remain retrievable through `VerbMap`.
   ///
   /// The gloss (`entry.gloss`) is display-only and never consulted here, so it can
   /// never influence a conjugation.
@@ -167,10 +128,9 @@ nonisolated enum Conjugator {
     return VerbModel(base: base)
   }
 
-  /// The post-validation single-slot core: defectivity check → regular ending →
-  /// `compose` (or the derived imperative). Shared by `conjugate` (the primary
-  /// stack) and `conjugateAll` (the primary stack *and* each alternate stack), so
-  /// alternates ride the exact same seam, derivation rules, and imperative logic.
+  /// Shared by `conjugate` (the primary stack) and `conjugateAll` (the primary stack *and* each
+  /// alternate stack), so alternates ride the exact same seam, derivation rules, and imperative
+  /// logic.
   private static func conjugateOne(infinitive: String, tense: EngineTense, base: RegularRoot, features: [ConjugationFeature]) -> Result<String, ConjugatorError> {
     // Outside the presente de indicativo and the affirmative imperative — the
     // two tenses with distinct voseo forms — vos conjugates identically to tú,
@@ -180,16 +140,11 @@ nonisolated enum Conjugator {
     let tense = canonicalized(tense)
     let stem = String(infinitive.dropLast(2))
 
-    // Defectivity (abolir): a slot a feature declares formless has no
-    // composition at all — report it before reaching the ending tables.
     if features.contains(where: { $0.suppresses(tense) }) {
       return .failure(.noForm(tense))
     }
 
     guard let ending = base.ending(for: tense) else {
-      // The only slot a regular root legitimately lacks is an affirmative
-      // imperative for a non-2nd-person; those are now **derived** (usted/
-      // ustedes/nosotros from the present subjunctive).
       if case let .imperativoAfirmativo(personNumber) = tense {
         return deriveImperative(personNumber: personNumber, stem: stem, base: base, features: features)
       }
@@ -199,9 +154,9 @@ nonisolated enum Conjugator {
     return .success(compose(stem: stem, ending: ending, tense: tense, features: features))
   }
 
-  /// The tú-slot equivalent of a vos slot in the tenses where vos and tú share
-  /// every form; identity everywhere else (PI and IMP keep their real voseo
-  /// slots — cantás/cantá and the sos/ves/has/andá residue).
+  /// The tú-slot equivalent of a vos slot in the tenses where vos and tú share every form;
+  /// identity for the presente de indicativo and the imperative, which keep their real voseo
+  /// slots (cantás/cantá and the sos/ves/has/andá residue).
   private static func canonicalized(_ tense: EngineTense) -> EngineTense {
     switch tense {
     case .pretérito(.secondSingularVos):
@@ -236,9 +191,6 @@ nonisolated enum Conjugator {
     }
     let subjunctive = compose(stem: stem, ending: psEnding, tense: .presenteDeSubjuntivo(personNumber), features: features)
 
-    // Apply any imperative-slot residue (a literal override) on top of the PS
-    // form. Only residue literals target a non-2nd imperative person, so this
-    // loop is a no-op except for the `ir` vamos exception.
     let imperative = EngineTense.imperativoAfirmativo(personNumber)
     var form = subjunctive
     for feature in features where feature.applies(to: imperative) {
@@ -255,9 +207,7 @@ nonisolated enum Conjugator {
     conjugate(infinitive: infinitive, tense: .futuro(.firstSingular)).map { String($0.dropLast()) }
   }
 
-  /// Whether any slot of this verb's paradigm has no form at all (abolir). True
-  /// exactly when the resolved model carries a feature that
-  /// suppresses at least one slot.
+  /// Whether any slot of this verb's paradigm has no form at all (abolir).
   static func isDefective(infinitive: String) -> Bool {
     guard let base = RegularRoot(infinitive: infinitive) else {
       return false
@@ -285,7 +235,6 @@ nonisolated enum Conjugator {
     }
   }
 
-  /// Every slot a verb's paradigm can have — the domain `isDefective` sweeps.
   private static var allSlots: [EngineTense] {
     var slots: [EngineTense] = [.participioPasado, .gerundio]
     for personNumber in EnginePersonNumber.allCases {
@@ -304,13 +253,10 @@ nonisolated enum Conjugator {
     return slots
   }
 
-  /// Composition seam: start from the regular `(stem, ending)` pair
-  /// and thread it through the model's features in listed order. Each feature
-  /// that `applies(to:)` this slot rewrites the pair, seeing the prior features'
-  /// result — so orthogonal changes stack (`a-stem` then `o-car` → `ahínque`) and
-  /// a true conflict resolves last-wins. Every feature operation is end-anchored,
-  /// so prefixes ride along untouched. With no features this returns the regular
-  /// `stem + ending`.
+  /// Each feature that `applies(to:)` this slot rewrites the pair, seeing the prior features'
+  /// result, so orthogonal changes stack (`a-stem` then `o-car` → `ahínque`) and a true conflict
+  /// resolves last-wins. Every feature operation is end-anchored, so prefixes ride along
+  /// untouched.
   private static func compose(stem: String, ending: String, tense: EngineTense, features: [ConjugationFeature]) -> String {
     // The regular base stem, captured before any feature runs, so the
     // 1s/subjunctive features and the residue stem features can rebuild from it
@@ -325,7 +271,6 @@ nonisolated enum Conjugator {
   }
 }
 
-/// Spelling rules the engine applies to every form it composes.
 nonisolated enum Orthography {
   /// A form with each word that the 2010 *Ortografía* counts as a monosyllable written without
   /// its accent: rió as rio, guié as guie, huí as hui, riáis as riais, and the voseo fiás as fias.

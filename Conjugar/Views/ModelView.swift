@@ -20,8 +20,7 @@ struct ModelView: View {
   /// Whether the title at the top of the page is on screen. See `WrappingTitle`.
   @State private var isTitleVisible = true
 
-  /// The grid's tense rows: five core tenses, plus futuro (Spanish concentrates
-  /// irregularity in the future stem).
+  /// Futuro is among the rows because Spanish concentrates irregularity in the future stem.
   static let gridTenses: [(label: String, tense: DisplayTense)] = [
     ("Ind. Presente", .presenteDeIndicativo),
     ("Imperativo", .imperativoPositivo),
@@ -31,11 +30,9 @@ struct ModelView: View {
     ("Subj. Imperfecto", .imperfectoDeSubjuntivo1)
   ]
 
-  /// The grid's person columns, in canonical order, for a given second-singular
-  /// preference. The second-singular column follows `Settings.secondSingularBrowse`
-  /// exactly as `VerbView`'s rows do — tú, vos, or both — so a vos learner is not
-  /// shown tú forms here after asking for vos everywhere else. `.both` yields a
-  /// seven-column grid, which the card already scrolls horizontally.
+  /// The second-singular column follows `Settings.secondSingularBrowse` as `VerbView`'s rows do,
+  /// so a vos learner is not shown tú forms here after asking for vos everywhere else. `.both`
+  /// yields a seven-column grid, which the card scrolls horizontally.
   static func gridPersons(for secondSingular: SecondSingularBrowse) -> [DisplayPersonNumber] {
     var persons: [DisplayPersonNumber] = [.firstSingular]
     switch secondSingular {
@@ -58,15 +55,10 @@ struct ModelView: View {
   private let isDefective: Bool
   private let participio: String
   private let gerundio: String
-  /// The verbs using this model, in each order, derived once in `init`. The page always opens on
-  /// the alphabetical order, which is not saved.
+  /// The page always opens on the alphabetical order, which is not saved.
   private let entriesBySort: [VerbSort: [VerbMapEntry]]
-  /// The person columns this instance renders, resolved from the browse setting in
-  /// `init` — like `VerbView`'s row set, so both screens agree on tú/vos/both.
   private let gridPersons: [DisplayPersonNumber]
-  /// The grid's conjugated forms, precomputed once in `init` — indexed
-  /// `[tenseIndex][personIndex]` to parallel `gridTenses` / `gridPersons`, `nil` where a
-  /// slot has no form, so `body` never re-conjugates.
+  /// Indexed `[tenseIndex][personIndex]`, `nil` where a slot has no form.
   private let gridForms: [[String?]]
 
   init(model: ModelInfo, source: AnalyticsSource) {
@@ -104,9 +96,7 @@ struct ModelView: View {
         }
       }
       .padding()
-      // Cap the whole column to reading width and center it so the header, the
-      // (already horizontally-scrollable) grid card, and the verbs list sit in one
-      // tidy column instead of stretching across a 13" iPad. No-op on iPhone.
+      // Caps the column to reading width so it does not stretch across a 13" iPad.
       .readingWidth()
     }
     .background(Color.customBackground.ignoresSafeArea())

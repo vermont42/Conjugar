@@ -39,7 +39,7 @@ import Testing
     questions.map { "\($0.verb) \($0.tense) \($0.personNumber)" }.joined(separator: ", ")
   }
 
-  /// Four verbs looked up ten days ago, each with a yo presente a Beginner is asked.
+  /// Verbs looked up ten or more days ago, each with a yo presente a Beginner is asked.
   private func practiceWithDueVerbs(_ verbs: [String]) -> PracticeStore {
     let practice = PracticeStore.test()
     for (index, verb) in verbs.enumerated() {
@@ -63,7 +63,6 @@ import Testing
   @Test func noRoundOfAnyScopeRepeatsAQuestion() {
     for (name, scope, level) in Self.scopes {
       for seed in Self.seeds.prefix(20) {
-        // Due core verbs, which the old draw asked again beside its own.
         let quiz = makeQuiz(level: level, seed: seed, practice: practiceWithDueVerbs(["tener", "ser", "ir", "hacer"]))
         #expect(quiz.start(scope: scope), "\(name)")
         var roundStart = 0

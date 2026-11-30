@@ -22,7 +22,6 @@ nonisolated struct VerbVisitTracker: Sendable {
     /// A visit began. `isArrival` is true for the page's first visit, which is also the verb's
     /// open, and false for one that comes back with source `resume`.
     case began(VerbVisit, isArrival: Bool)
-    /// A visit ended at the date given.
     case ended(VerbVisit, end: Date)
   }
 
@@ -59,24 +58,21 @@ nonisolated struct VerbVisitTracker: Sendable {
     begin(source: .resume, isArrival: false, at: now)
   }
 
-  /// A sheet over the page opened or closed.
   mutating func coveredChanged(_ isCovered: Bool, at now: Date) -> Event? {
     self.isCovered = isCovered
     return isCovered ? end(at: now) : begin(source: .resume, isArrival: false, at: now)
   }
 
-  /// The page is about to scroll itself to a marked form.
   mutating func beganLanding() {
     isLanding = true
   }
 
-  /// The learner scrolled the page, which ends the landing.
   mutating func learnerScrolled() {
     isLanding = false
   }
 
-  /// A section came on screen or left it. Returns true when the learner reached it: it came on
-  /// screen other than by the landing scroll.
+  /// Returns true when the learner reached the section: it came on screen other than by the
+  /// landing scroll.
   mutating func sectionVisibilityChanged(_ section: VerbPageSection, isVisible: Bool) -> Bool {
     guard isVisible else {
       visibleSections.remove(section)

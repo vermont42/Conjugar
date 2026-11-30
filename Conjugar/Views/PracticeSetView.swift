@@ -183,7 +183,6 @@ struct PracticeSetQRView: View {
   let practiceSet: PracticeSet
   @Environment(\.dismiss) private var dismiss
 
-  /// What the code carries, which its caption names.
   private var code: PracticeSet {
     practiceSet.forQRCode
   }

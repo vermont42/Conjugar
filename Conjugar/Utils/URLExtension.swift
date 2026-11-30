@@ -11,8 +11,8 @@ extension URL {
   /// Where feedback goes: Settings' email button and the verb search's request for a missing verb.
   nonisolated static let developerEmail = "vermontcoder@gmail.com"
 
-  /// Conjugar's App Store page, which the verb page's share text links to. With no storefront in
-  /// the path, the App Store opens the reader's own.
+  /// Conjugar's App Store page. With no storefront in the path, the App Store opens the reader's
+  /// own.
   nonisolated static var appStore: URL {
     var components = URLComponents()
     components.scheme = "https"
@@ -39,12 +39,10 @@ extension URL {
     return segments.count == 1 ? segments[0] : nil
   }
 
-  /// Whether the link has no path at all, as `conjugar://search` has.
   nonisolated var hasNoDeeplinkTarget: Bool {
     pathComponents.filter { $0 != "/" }.isEmpty
   }
 
-  /// The value of a query item, such as a search's text.
   nonisolated func deeplinkQueryValue(named name: String) -> String? {
     URLComponents(url: self, resolvingAgainstBaseURL: false)?
       .queryItems?
@@ -114,7 +112,6 @@ extension URL {
     ])
   }
 
-  /// `conjugar://quiz/daily?source=reminder`, which a tapped reminder opens.
   /// `conjugar://quiz/challenge?date=2026-11-24&level=elementary&region=spain&version=1a2b3c4d&source=challengeLink`,
   /// a day's challenge and the content version that drew it (`DailyChallenge.contentVersion`).
   /// Without the key, the day's challenge at the learner's level and region, and no version.
@@ -128,6 +125,7 @@ extension URL {
     ])
   }
 
+  /// `conjugar://quiz/daily?source=reminder`, which a tapped reminder opens.
   nonisolated static func dailySessionDeeplink(source: AnalyticsSource) -> URL? {
     deeplink(host: quizHost, target: dailySessionTarget, queryItems: [
       URLQueryItem(name: sourceQueryName, value: source.rawValue)

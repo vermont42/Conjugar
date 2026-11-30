@@ -13,7 +13,6 @@ struct RelatedVerbListDestination: Hashable {
   let verbs: [String]
 }
 
-/// Every verb built on one root, by frequency or alphabetically.
 struct RelatedVerbListView: View {
   let destination: RelatedVerbListDestination
   private let lists: [VerbSort: [VerbMapEntry]]

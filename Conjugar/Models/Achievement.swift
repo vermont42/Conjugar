@@ -20,7 +20,6 @@ nonisolated enum Achievement: String, CaseIterable, Sendable {
   case coreTwentyFive
   case coreFifty
 
-  /// How far the record has come toward an achievement.
   struct Progress: Equatable {
     let mastered: Int
     let required: Int
@@ -76,7 +75,6 @@ nonisolated enum Achievement: String, CaseIterable, Sendable {
     }
   }
 
-  /// The level whose every pattern a pattern achievement asks for.
   var patternLevel: QuizLevel? {
     switch self {
     case .patternsBeginner:

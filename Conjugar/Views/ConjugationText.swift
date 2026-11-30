@@ -21,11 +21,8 @@ struct ConjugationText: View {
       .fontDesign(.serif)
   }
 
-  /// Build the attributed form: irregular runs red, the rest `regularColor`,
-  /// everything lowercased for display. The whole string is tagged
-  /// `languageIdentifier = "es"` so VoiceOver pronounces the Spanish forms
-  /// with Spanish rules instead of reading *hablo* as English — restoring what the
-  /// retired UIKit `setAccessibilityLabelInSpanish` did.
+  /// The whole string is tagged `languageIdentifier = "es"` so VoiceOver pronounces the Spanish
+  /// forms with Spanish rules instead of reading *hablo* as English.
   static func attributedString(for form: String, regularColor: Color = .customForeground) -> AttributedString {
     guard case .conjugation(let parts) = form.parseConjugationToSegment() else {
       var plain = AttributedString(form.lowercased())

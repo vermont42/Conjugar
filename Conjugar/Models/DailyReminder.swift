@@ -40,7 +40,6 @@ enum DailyReminderPlan {
   /// Days ahead to schedule. A learner who does not open the app for two weeks stops being
   /// reminded, which seems kinder than reminding forever.
   static let dayCount = 14
-  /// 18:00, in minutes after midnight.
   static let defaultMinutes = 18 * 60
 
   /// The reminders from `now` on, at `minutes` after midnight of each day, as the record and the
@@ -75,7 +74,6 @@ enum DailyReminderPlan {
     }
   }
 
-  /// The identifier of the reminder of `date`'s day, which names the day as the streak does.
   static func identifier(for date: Date, calendar: Calendar = .current) -> String {
     identifierPrefix + DailyStreak.dayKey(date, calendar: calendar)
   }
@@ -132,7 +130,6 @@ enum DailyReminderPlan {
 }
 
 extension World {
-  /// `DailyReminderPlan.reschedule` with this world's scheduler, settings, and record.
   func rescheduleReminders(now: Date = .now) {
     DailyReminderPlan.reschedule(with: reminderScheduler, settings: settings, practice: practice, now: now)
   }

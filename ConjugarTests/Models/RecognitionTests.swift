@@ -35,13 +35,10 @@ struct RecognitionTests {
     RecognitionAnswer(infinitive: infinitive, tense: tense, personNumber: personNumber)
   }
 
-  /// The first right answer to the question on screen.
   private func rightAnswer(_ quiz: Quiz) throws -> RecognitionAnswer {
     let cell = try #require(quiz.currentQuestion?.recognition?.cells.first)
     return answer(cell.verb, cell.cell.tense, cell.cell.personNumber)
   }
-
-  // The cells a prompt is
 
   @Test func fueraIsSersAndIrsRaFormForYoAndEl() throws {
     let fuera = try question("ser", .imperfectoDeSubjuntivo1, .firstSingular)
@@ -103,8 +100,6 @@ struct RecognitionTests {
     #expect(choices.first { $0.tense == .presenteDeIndicativo }?.personNumbers.contains(.secondSingularVos) == false)
     #expect(choices.first { $0.tense == .presenteDeIndicativo }?.personNumbers.contains(.secondPlural) == true)
   }
-
-  // Grading
 
   @Test func everyRightReadingIsRight() throws {
     let fuera = try question("ser", .imperfectoDeSubjuntivo1, .firstSingular)
@@ -171,8 +166,6 @@ struct RecognitionTests {
     }
   }
 
-  // What the screen shows
-
   @Test func theCorrectionListsEveryRightAnswerOneLinePerVerb() throws {
     #expect(try question("hablar", .presenteDeSubjuntivo, .thirdSingular).answerLines == [
       "hablar · Presente de Subjuntivo (yo, él) · Imperativo Positivo (usted)"
@@ -203,8 +196,6 @@ struct RecognitionTests {
     #expect(RecognitionMood.tenseOrder.count == Set(RecognitionMood.tenseOrder).count)
   }
 
-  // The scope
-
   @Test func theScopeIsUnrankedAndContinues() {
     let scope = QuizScope.recognition()
     #expect(scope.isRecognition)
@@ -217,8 +208,6 @@ struct RecognitionTests {
     #expect(scope.startsLiveActivity)
     #expect(LastQuizResult.Kind(scope: scope) == .recognition)
   }
-
-  // A round
 
   @Test func aBeginnerRoundAsksTenDistinctFormsOfTheBandAndTenses() {
     let quiz = makeQuiz()

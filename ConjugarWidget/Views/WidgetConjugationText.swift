@@ -32,8 +32,6 @@ private let widgetIrregularColor = dynamicColor(
   dark: (0xC1 / 255, 0x00 / 255, 0x1D / 255))
 
 extension Text {
-  /// Build a `Text` from an engine-marked form, coloring the irregular (UPPERCASE)
-  /// span red and lowercasing everything for display.
   init(mixedCase markedForm: String) {
     var result = AttributedString()
     var runIsIrregular = false

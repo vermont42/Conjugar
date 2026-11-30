@@ -34,7 +34,6 @@ struct LookupSignalsTests {
     #expect(VerbPageSection.allCases.sorted() == VerbPageSection.allCases)
   }
 
-  /// The search's kinds go out under their own names, so a dashboard reads as the code does.
   @Test(arguments: VerbSearch.MatchKind.allCases)
   func matchKindIsSentByItsName(kind: VerbSearch.MatchKind) {
     #expect(kind.analyticsValue.rawValue == String(describing: kind))
@@ -118,14 +117,12 @@ struct LookupSignalsTests {
     #expect(tracker.finish()?.query == "tene")
   }
 
-  // A search's source is the surface that opened the field, until the learner types into it.
   @Test func aSurfaceThatOpensTheFieldOwnsTheNextSearch() {
     var tracker = SearchTracker()
     #expect(tracker.fieldOpened(from: .control) == nil)
     _ = tracker.textChanged(to: "fue")
     _ = tracker.textChanged(to: "fuer")
     #expect(tracker.finish() == SearchTracker.Search(query: "fuer", source: .control))
-    // The next search, begun in the tab, is the tab's.
     _ = tracker.textChanged(to: "ir")
     #expect(tracker.finish()?.source == .tab)
   }
@@ -259,7 +256,6 @@ struct LookupSignalsTests {
     #expect(visit.leaveParameters(end: start.addingTimeInterval(20)) == ["deepestSection": "example", "dwell": "15-60s"])
   }
 
-  /// The first card of each block marks its arrival, wherever the blocks sit on the page.
   @Test func theFirstCardOfEachBlockMarksItsSection() {
     #expect(VerbView.section(markedBy: .presenteDeIndicativo) == .simple)
     #expect(VerbView.section(markedBy: .perfectoDeIndicativo) == .compound)

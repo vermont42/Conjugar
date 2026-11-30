@@ -121,7 +121,6 @@ struct Mastery {
     }
   }
 
-  /// The learner's: the level, the record, the tú or vos, and the region set now.
   static func current() -> Mastery {
     let settings = Current.settings
     return Mastery(

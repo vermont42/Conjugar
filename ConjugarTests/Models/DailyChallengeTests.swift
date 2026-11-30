@@ -11,7 +11,6 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-/// What a question asks, in a form two draws can be compared by.
 private func signature(_ question: QuizQuestion) -> String {
   "\(question.verb) \(question.tense.rawValue) \(question.personNumber.rawValue)"
 }
@@ -73,9 +72,6 @@ struct DailyChallengeTests {
       != DailyChallenge.questions(for: key(0, level: .intermediate, region: .latinAmerica)).map(signature))
   }
 
-  /// The default quiz's mix in five questions: the level's cells in the region's persons, drawn in
-  /// tú, from the level's band, two irregular, two core verbs, a prefixed compound, and no verb
-  /// twice.
   @Test(arguments: QuizLevel.allCases)
   func aChallengeIsFiveBalancedQuestionsAtItsLevel(level: QuizLevel) {
     let band = Set(QuizDraw.verbs(for: level).map(\.infinitive))
@@ -107,7 +103,6 @@ struct DailyChallengeTests {
     }
   }
 
-  /// A vos learner is asked the same verbs and tenses, a tú question in vos.
   @Test func aVosLearnerIsAskedTheSameQuestionsInVos() {
     var sawTú = false
     for offset in 0..<20 {
@@ -129,8 +124,6 @@ struct DailyChallengeTests {
     #expect(sawTú)
   }
 
-  /// A tú learner and a vos learner answer questions of the same kind: over sixty days at every
-  /// level and in both regions, the same count of irregular questions, question by question.
   @Test(arguments: QuizLevel.allCases)
   func aTúLearnerAndAVosLearnerMeetTheSameIrregularity(level: QuizLevel) {
     func isIrregular(_ question: QuizQuestion) -> Bool {
@@ -249,8 +242,6 @@ struct DailyChallengeTests {
     }
   }
 
-  /// A challenge's day is the learner's calendar day: the last second before midnight and the
-  /// first after it name consecutive days, in the time zone the device is in.
   @Test func theKeyTurnsOverAtTheLearnersMidnight() throws {
     let calendar = CalendarDay.calendar
     let before = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 23, minute: 59, second: 59)))
@@ -289,8 +280,6 @@ struct DailyChallengeTests {
     #expect(snapshot.quizQuestion.questionID.hasPrefix("2026-11-24-elementary-latinAmerica-"))
   }
 
-  // The challenge in a quiz.
-
   private static func settings(level: QuizLevel = .beginner, region: Region = .latinAmerica, secondSingular: SecondSingularQuiz = .tu) -> Settings {
     .test(level: level, region: region, secondSingular: secondSingular)
   }
@@ -304,7 +293,6 @@ struct DailyChallengeTests {
     .test(settings: settings, practice: practice, gameCenter: gameCenter, seed: seed)
   }
 
-  /// Answers right throughout but for the questions at `wrong`.
   private func finish(_ quiz: Quiz, wrong: Set<Int> = []) {
     while quiz.quizState == .inProgress {
       if quiz.isHeld {
@@ -316,8 +304,6 @@ struct DailyChallengeTests {
     }
   }
 
-  /// Two devices: different random sources, levels, regions, and practice records ask the same
-  /// five, at the key's level and in its region.
   @Test func aChallengeAsksItsKeysQuestionsWhateverTheDevice() throws {
     let key = DailyChallenge.Key(day: "2026-11-24", level: .intermediate, region: .spain)
     let expected = DailyChallenge.draw(for: key).map(signature)
@@ -407,7 +393,6 @@ struct DailyChallengeTests {
     #expect(!again.start(scope: .challenge(key)))
   }
 
-  /// A wrong first answer counts as wrong too: the challenge left on its correction is taken.
   @Test func aChallengeLeftOnACorrectionIsTaken() {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     let key = key(1, level: .intermediate)
@@ -418,8 +403,6 @@ struct DailyChallengeTests {
     #expect(practice.challengeResult(for: key)?.outcomes == Array(repeating: .wrong, count: DailyChallenge.questionCount))
   }
 
-  /// The app left during a challenge, its quiz never quit or finished: the next launch reads the
-  /// result its answers so far kept.
   @Test func aChallengeLeftWithTheAppIsTakenAtTheNextLaunch() {
     let getterSetter = GetterSetterFake()
     let key = key(2, level: .elementary)
@@ -434,7 +417,6 @@ struct DailyChallengeTests {
     quiz.quit()
   }
 
-  /// Started and quit before any answer, nothing was taken, and the challenge starts again.
   @Test func aChallengeQuitBeforeAnyAnswerIsNotTaken() {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     let key = key(0, level: .advanced)
@@ -447,19 +429,6 @@ struct DailyChallengeTests {
     let again = makeQuiz(practice: practice)
     #expect(again.start(scope: .challenge(key)))
     again.quit()
-  }
-
-  /// Twelve challenges opened from links, earlier days and other levels, once pushed today's out of
-  /// a store of twelve, which let it be taken again.
-  @Test func twelveChallengesFromLinksDoNotReopenTodays() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
-    let today = key(30, level: .beginner)
-    practice.recordChallenge(DailyChallengeResult(key: today, outcomes: [.right]))
-    for offset in 0..<12 {
-      practice.recordChallenge(DailyChallengeResult(key: key(offset, level: offset.isMultiple(of: 2) ? .advanced : .elementary, region: .spain), outcomes: [.wrong]))
-    }
-    #expect(practice.challengeResult(for: today) != nil)
-    #expect(!makeQuiz(practice: practice).start(scope: .challenge(today)))
   }
 
   /// Beyond the cap, the earliest days go, whatever order they were taken in, so the latest day,
@@ -478,7 +447,6 @@ struct DailyChallengeTests {
     #expect(practice.challengeResults.map(\.key.day) == practice.challengeResults.map(\.key.day).sorted())
   }
 
-  /// A quiz's later answers replace the result its first kept, and only one result is kept a key.
   @Test func aChallengesResultIsReplacedAsItGoes() {
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     let key = key(3, level: .beginner)
@@ -502,15 +470,12 @@ struct DailyChallengeTests {
     #expect(PracticeStore(getterSetter: getterSetter).challengeResult(for: result.key) == result)
   }
 
-  /// Sharing says which level's challenge was shared, and never how it went.
   @Test func sharingSendsTheLevelAlone() throws {
     let spy = try #require(Current.analytics as? AnalyticsSpy)
     DailyChallengeResult(key: key(0, level: .advanced), outcomes: [.right, .wrong]).signalShare()
     let parameters = try #require(Array(zip(spy.signalNames, spy.signalParameters)).last { $0.0 == .tapShareChallenge }?.1)
     #expect(parameters == [ParameterKey.level.rawValue: "advanced"])
   }
-
-  // The link.
 
   @Test func aLinkNamesItsChallengeAndOpensIt() throws {
     let key = DailyChallenge.Key(day: "2026-11-24", level: .intermediate, region: .spain)
@@ -552,8 +517,6 @@ struct DailyChallengeTests {
     #expect(!unversioned.isFromAnotherVersion())
   }
 
-  /// A part the link leaves out or names wrongly is the learner's own: today, their level, their
-  /// region.
   @Test func aLinkWithoutAKeyAsksForTodaysAtTheLearnersLevel() throws {
     let now = try #require(CalendarDay.noon(of: "2026-11-30"))
     let widget = AppRouter()

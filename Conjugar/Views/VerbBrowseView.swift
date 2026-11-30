@@ -24,7 +24,6 @@ struct VerbBrowseView: View {
 
   private var settings: Settings { Current.settings }
 
-  /// The full prompt wherever it fits, and a shorter one only where it would truncate.
   private var searchPrompt: String {
     SearchPrompt.longestFitting(
       [
@@ -107,7 +106,7 @@ struct VerbBrowseView: View {
 
   /// Return opens the highlighted row or guess on any keyboard. With nothing highlighted, the iPad
   /// idiom, which a Mac running the app also reports, opens the first result, else the guess; the
-  /// iPhone keyboard's Search key only lowers the keyboard, as it always has.
+  /// iPhone keyboard's Search key only lowers the keyboard.
   private func openKeyboardSelection() {
     guard navigationPath.isEmpty, let destination = search.submit(opensFirstResult: Self.isPadOrMac) else {
       return
@@ -129,7 +128,6 @@ struct VerbBrowseView: View {
     }
   }
 
-  /// Pops to the list, then focuses the field or lets it go.
   private func showSearch(focused: Bool) async {
     if !navigationPath.isEmpty {
       navigationPath = NavigationPath()

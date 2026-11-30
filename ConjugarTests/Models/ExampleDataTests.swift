@@ -20,14 +20,12 @@ import Testing
     #expect(example != nil)
     #expect(example?.es.isEmpty == false)
     #expect(example?.en.isEmpty == false)
-    // The example's token is a real surface form, and the source is a corpus filename.
     #expect(example?.source.isEmpty == false)
   }
 
   @Test func medievalExamplesLoadAndAreOrdered() {
     let examples = MedievalData.examples(for: "abajar")
     #expect(examples.count > 1)
-    // Every entry carries a known work, a citation, an Old-Spanish line, and a translation.
     for example in examples {
       #expect(["cid", "berceo", "lba"].contains(example.work))
       #expect(example.ref.isEmpty == false)
@@ -62,7 +60,6 @@ import Testing
       return
     }
     #expect(body == "INE, Informe Anual 2024")
-    // The localized "Fuente:/Source:" prefix wraps the body.
     #expect(source.attribution.contains(body))
   }
 

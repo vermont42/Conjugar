@@ -25,10 +25,9 @@ import Testing
 
 @Suite("Quiz golden forms (quiz-list verbs → known Spanish)")
 struct QuizGoldenFormsTests {
-  /// (verb, tense the verb's family is quizzed at, person, expected plain Spanish).
   /// Every verb is a member of a `VerbFamilies` list; the tense is that list's intent.
   static let goldens: [(verb: String, tense: DisplayTense, person: DisplayPersonNumber, expected: String)] = [
-    // regularArVerbs / regularErVerbs / regularIrVerbs — plain regular drills across tenses
+    // regularArVerbs / regularErVerbs / regularIrVerbs
     ("hablar", .presenteDeIndicativo, .firstSingular, "hablo"),
     ("hablar", .pretérito, .firstSingular, "hablé"),
     ("hablar", .imperativoPositivo, .secondSingularVos, "hablá"),
@@ -52,7 +51,7 @@ struct QuizGoldenFormsTests {
     ("ir", .imperfectoDeIndicativo, .firstPlural, "íbamos"),
     ("ver", .imperfectoDeIndicativo, .thirdPlural, "veían"),
 
-    // irregularPreteritoVerbs → pretérito (strong preterites, incl. j-stems)
+    // irregularPreteritoVerbs → pretérito
     ("tener", .pretérito, .firstSingular, "tuve"),
     ("estar", .pretérito, .thirdSingular, "estuvo"),
     ("hacer", .pretérito, .thirdSingular, "hizo"),
@@ -60,7 +59,7 @@ struct QuizGoldenFormsTests {
     ("decir", .pretérito, .thirdPlural, "dijeron"),
     ("conducir", .pretérito, .thirdPlural, "condujeron"),
 
-    // irregularRaizFuturaVerbs → futuro / condicional (irregular future stem)
+    // irregularRaizFuturaVerbs → futuro / condicional
     ("tener", .futuroDeIndicativo, .firstSingular, "tendré"),
     ("hacer", .futuroDeIndicativo, .thirdSingular, "hará"),
     ("salir", .futuroDeIndicativo, .firstPlural, "saldremos"),
@@ -77,7 +76,7 @@ struct QuizGoldenFormsTests {
     ("pedir", .presenteDeSubjuntivo, .thirdSingular, "pida"),
     ("conocer", .presenteDeSubjuntivo, .firstSingular, "conozca"),
 
-    // irregularTuImperativoVerbs → imperativo positivo (tú), the short irregular forms
+    // irregularTuImperativoVerbs → imperativo positivo (tú)
     ("ser", .imperativoPositivo, .secondSingularTú, "sé"),
     ("hacer", .imperativoPositivo, .secondSingularTú, "haz"),
     ("decir", .imperativoPositivo, .secondSingularTú, "di"),

@@ -94,8 +94,6 @@ nonisolated enum VerbSearch {
     }
   }
 
-  /// A verb offered when a search matched nothing, with the form it was guessed from, if it was
-  /// guessed from one.
   struct Guess: Equatable, Sendable {
     let entry: VerbMapEntry
     let form: MatchedForm?
@@ -153,9 +151,9 @@ nonisolated enum VerbSearch {
   /// found nothing. On a tie, the verb that shares more of the query's beginning wins, because a
   /// learner usually gets the start of a word right: "hablr" is one edit from haber as well as
   /// from hablar, but shares four letters with hablar and three with haber. Then the more
-  /// frequent verb wins. Nil when no verb is near enough to be
-  /// a plausible misspelling, so that nonsense guesses nothing. The query is read as the
-  /// infinitive search reads it, so a pronominal "levantarse" is measured as levantar.
+  /// frequent verb wins. Nil when no verb is near enough to be a plausible misspelling, so that
+  /// nonsense guesses nothing. The query is read as the infinitive search reads it, so a
+  /// pronominal "levantarse" is measured as levantar.
   static func closestVerb(to query: String, in entries: some Sequence<VerbMapEntry>) -> VerbMapEntry? {
     let foldedQuery = Array(SpellingComparison.fold(spanishQuery(from: query)))
     guard !foldedQuery.isEmpty else {
@@ -261,7 +259,6 @@ nonisolated enum VerbSearch {
     /// that a query typed toward it ("arrepentirs") keeps finding it. Nil for any other verb.
     let citation: String?
     let foldedCitation: String?
-    /// Every gloss of every sense of a homonym, lowercased.
     let glosses: [String]
     let glossSenses: Set<String>
 

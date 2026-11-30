@@ -25,10 +25,6 @@
 nonisolated struct VerbModel {
   let base: RegularRoot
   let features: [ConjugationFeature]
-  /// Zero or more alternate feature stacks (whole co-equal paradigms). Each is
-  /// composed independently by `conjugateAll`; the union (primary first, then
-  /// these in listed order, de-duplicated) is the slot's answer. Invisible to
-  /// `conjugate` and to the irregularity score.
   let alternates: [[ConjugationFeature]]
 
   init(base: RegularRoot, features: [ConjugationFeature] = [], alternates: [[ConjugationFeature]] = []) {

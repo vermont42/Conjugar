@@ -30,7 +30,6 @@ class World {
   /// What each quiz answer and lookup has practiced, kept in the App Group and sent nowhere.
   var practice: PracticeStore
   var liveActivities: LiveActivities
-  /// The daily reminders' notifications.
   var reminderScheduler: ReminderScheduler
 
   private static let fakeRatingsCount = 42
@@ -68,17 +67,15 @@ class World {
   }
 
   /// The App Group's defaults, where the record of the learner's verbs and the practice record
-  /// live. The standard
-  /// defaults stand in should the group be unavailable, so that the record is still kept.
+  /// live. The standard defaults stand in should the group be unavailable, so that the record is
+  /// still kept.
   private static var sharedGetterSetter: GetterSetterReal {
     GetterSetterReal(userDefaults: WidgetConstants.sharedDefaults ?? .standard)
   }
 
-  // Under the SwiftUI App lifecycle there is no custom main.swift to select a
-  // TestingAppDelegate, so the unit-test World selection lives here instead: a
-  // simulator process with the XCTest runtime loaded is a unit-test run and
-  // gets World.unitTest. (UI tests run the app in its own process and instead
-  // override Current via the launch-argument path in AppDelegate.)
+  // A simulator process with the XCTest runtime loaded is a unit-test run and gets
+  // World.unitTest. UI tests run the app in its own process and instead override Current via
+  // the launch-argument path in AppDelegate.
   static func chooseWorld() -> World {
 #if targetEnvironment(simulator)
     if NSClassFromString("XCTest") != nil {

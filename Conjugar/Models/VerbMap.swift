@@ -21,7 +21,7 @@
 // **Homonyms** (apostar/asolar/aterrar/atestar) appear as **two** elements with the
 // same `in` and different `cl`/`tn`; they collapse into one `Entry` whose
 // `classNumbers`/`glosses` hold both senses **in file order = default sense first**
-// (the resolver conjugates the default; the future UI can offer both).
+// (the resolver conjugates the default).
 
 import Foundation
 
@@ -59,9 +59,7 @@ nonisolated struct VerbMapEntry: Equatable {
 
   /// The default-sense class number (what the no-`model:` resolver conjugates).
   var classNumber: String { classNumbers[0] }
-  /// The default-sense gloss.
   var gloss: String { glosses[0] }
-  /// Whether this verb carries more than one sense (a homonym).
   var isHomonym: Bool { classNumbers.count > 1 }
   /// The infinitive as a dictionary cites it and the UI shows it: arrepentirse for a
   /// reflexive-only verb, the bare infinitive otherwise. The map, the engine, and deeplinks key
@@ -74,7 +72,7 @@ nonisolated struct VerbMapEntry: Equatable {
   var isIrregular: Bool { !Self.isRegularClass(classNumber) }
 
   /// Whether a class number is one of the three perfectly regular classes: 1 (cantar), 2 (comer),
-  /// and 3 (vivir). Every other class, an orthographic one included, is irregular.
+  /// and 3 (vivir).
   static func isRegularClass(_ classNumber: String) -> Bool {
     regularClassNumbers.contains(classNumber)
   }
@@ -96,14 +94,12 @@ nonisolated struct VerbMapEntry: Equatable {
 }
 
 nonisolated final class VerbMap: @unchecked Sendable {
-  /// infinitive → its mapping.
   private(set) var entries: [String: VerbMapEntry] = [:]
 
   /// Every entry, the most frequent first: entry `n` has rank `n + 1`, since ranks are dense.
   /// A frequency band is a prefix of it (`entries(in:)`), so nothing sorts the map again.
   private(set) var entriesByFrequency: [VerbMapEntry] = []
 
-  /// The shared map, loaded once from the app/test bundle resource.
   static let shared = VerbMap()
 
   /// Spanish collation, the last tie-break in `ranked(_:)`. Lives here rather than on
@@ -121,7 +117,7 @@ nonisolated final class VerbMap: @unchecked Sendable {
   /// entry — the name says which of the two meanings a caller wants.
   var rankCount: Int { entries.count }
 
-  /// Load from an explicit URL (used by the `swiftc` driver and unit tests).
+  /// Load from an explicit URL (used by unit tests).
   init(url: URL) {
     if let parser = XMLParser(contentsOf: url) {
       let delegate = VerbMapParser()
@@ -173,8 +169,6 @@ nonisolated final class VerbMap: @unchecked Sendable {
   ///
   /// The map is keyed by infinitive and a homonym's two `<verb>` rows have already merged
   /// into one entry, so each rank belongs to one spelling with no grouping step needed.
-  ///
-  /// Returns the ranked entries both by infinitive and in rank order.
   private static func ranked(_ entries: [String: VerbMapEntry]) -> (byInfinitive: [String: VerbMapEntry], byFrequency: [VerbMapEntry]) {
     let ordered = entries.keys.sorted { lhs, rhs in
       guard let left = entries[lhs], let right = entries[rhs] else {
@@ -247,8 +241,8 @@ nonisolated private final class VerbMapParser: NSObject, XMLParserDelegate {
     provisional: Bool
   ) {
     if let existing = entries[infinitive] {
-      // A second sense of a homonym — append, preserving file order. Both rows carry the
-      // same counts (they belong to the spelling); keep whichever the first row supplied.
+      // Both rows of a homonym carry the same counts, which belong to the spelling; keep
+      // whichever the first row supplied.
       entries[infinitive] = VerbMapEntry(
         infinitive: infinitive,
         classNumbers: existing.classNumbers + [cl],

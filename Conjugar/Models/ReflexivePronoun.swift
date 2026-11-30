@@ -30,7 +30,6 @@ nonisolated enum ReflexivePronoun: Sendable {
   /// Any other verb's form is unchanged.
   case written
 
-  /// The pronoun of a person: me, te, se, nos, os, se. Nil for `.none`.
   static func pronoun(for personNumber: DisplayPersonNumber) -> String? {
     switch personNumber {
     case .firstSingular:
@@ -69,13 +68,10 @@ nonisolated enum ReflexivePronoun: Sendable {
   private static let reflexiveOnlyClitics: Set<String> = ["te", "os", "se"]
   private static let directObjectClitics: Set<String> = ["lo", "la", "los", "las"]
 
-  /// Whether the bundled map flags `infinitive` as reflexive-only.
   static func isReflexiveOnly(_ infinitive: String) -> Bool {
     VerbMap.shared.entry(for: infinitive)?.isReflexive ?? false
   }
 
-  /// The infinitive as a dictionary cites it: arrepentirse for a reflexive-only verb, the bare
-  /// infinitive for any other.
   static func citationForm(of infinitive: String) -> String {
     VerbMap.shared.entry(for: infinitive)?.citationForm ?? infinitive
   }

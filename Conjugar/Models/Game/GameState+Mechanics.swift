@@ -6,9 +6,6 @@
 import CoreGraphics
 
 extension GameState {
-  /// Draw the next stage's mechanic: honor the `CONJUGAR_GAME_MECHANIC` override if
-  /// set, otherwise pull from the shuffle bag (refill + reshuffle through `bossRNG`
-  /// when empty), so a mechanic never repeats until all three have appeared.
   func drawStageMechanic() -> ChallengeMechanic {
     if let forced = Self.debugForcedMechanic { return forced }
     if mechanicBag.isEmpty {
@@ -17,17 +14,11 @@ extension GameState {
     return mechanicBag.removeLast()
   }
 
-  /// Draw and store this stage's mechanic, then arm its first-appearance countdown.
-  /// Called from `reset()` (stage 1) and `advanceToNextStage()` (every later stage).
   func assignStageMechanic() {
     assignedMechanic = drawStageMechanic()
     armMechanicCountdown(firstDelay: true)
   }
 
-  /// Set `mechanicCountdown` for the next firing: a random point in `mechanicFirstDelay`
-  /// for a stage's first appearance, otherwise the fixed `mechanicRepeatDelay`. When a
-  /// mechanic is forced for verification (`CONJUGAR_GAME_MECHANIC`) both are shortened
-  /// to ~2 s so it fires almost at once and loops quickly.
   func armMechanicCountdown(firstDelay: Bool) {
     if Self.debugForcedMechanic != nil {
       mechanicCountdown = 2.0
@@ -38,9 +29,6 @@ extension GameState {
     }
   }
 
-  /// One frame of the mechanic scheduler (ticks only in `.climb`). While a mechanic is
-  /// active its window winds down (`mechanicRemaining`); otherwise the countdown to the
-  /// next firing does (`mechanicCountdown`).
   func updateMechanicScheduler(dt: CGFloat) {
     if activeMechanic != nil {
       mechanicRemaining -= Double(dt)
@@ -53,13 +41,9 @@ extension GameState {
         startMechanic()
       }
     }
-    // Refresh the apagón spotlight from the (just-updated) window state, so the darkness
-    // tracks `mechanicRemaining` and a natural/cancelled end leaves it at 0.
     updateApagon()
   }
 
-  /// Fire this stage's mechanic: open its window, play its announcement (a bull
-  /// "speech" jaleo + the mechanic's SFX), and start what it does.
   func startMechanic() {
     activeMechanic = assignedMechanic
     mechanicRemaining = mechanicDuration(assignedMechanic)
@@ -68,21 +52,14 @@ extension GameState {
       spawnBullSpeech(L.Game.zombieAnnouncement)
       Current.soundPlayer.play(.zombieGroan, shouldDebounce: false)
     case .encierro:
-      // El Encierro: a stampede of 🐂 chargers runs across the girders (updateChargers
-      // spawns them while this window is open, then lets stragglers finish crossing).
       spawnBullSpeech(L.Game.encierroAnnouncement)
       Current.soundPlayer.play(.stampede, shouldDebounce: false)
-      chargerSpawnTimer = 0                // the first charger enters on the next frame
-      encierroCoveredPlayerLevel = false   // guarantee one down the player's girder
+      chargerSpawnTimer = 0
+      encierroCoveredPlayerLevel = false
     case .apagon:
-      // El Apagón: the lights cut. `updateApagon` ramps `apagonDim` up from 0 over
-      // this window (GameView renders the spotlight mask); `endMechanic` pops the
-      // lights back on.
       spawnBullSpeech(L.Game.apagonAnnouncement)
       Current.soundPlayer.play(.lightsOut, shouldDebounce: false)
     case .terremoto:
-      // El Terremoto: the ground shakes. Open the fading girder gaps, start the jiggle
-      // phase, and warm + arm the pulsed rumble haptics (no CoreHaptics here).
       spawnBullSpeech(L.Game.earthquakeAnnouncement)
       Current.soundPlayer.play(.stampede, shouldDebounce: false)   // shared w/ encierro: literally a rumble
       Current.hapticPlayer.prepare()
@@ -90,19 +67,16 @@ extension GameState {
       quakeHapticTimer = 0
       openPlatformGaps()
     case .camada:
-      // La Camada: the obstacles multiply. A one-shot — spawn one baby per eligible parent
-      // right now; `camadaDuration` is just long enough for the birth slide before the
-      // scheduler re-arms, after which the babies live on independently.
+      // `camadaDuration` is just long enough for the birth slide before the scheduler re-arms; the babies
+      // then live on independently.
       spawnBullSpeech(L.Game.multiplyAnnouncement)
       Current.soundPlayer.play(.chirp, shouldDebounce: false)      // a light "poof" (not .pop — the jump cue)
       spawnBabies()
     }
   }
 
-  /// Close the active window cleanly (re-integrate zombie obstacles onto the girders)
-  /// and re-arm the countdown so the mechanic re-fires later in the stage. A natural
-  /// apagón end pops the lights back on (`Sound.pop`); a *cancel* (escape/boss/respawn)
-  /// does not, so a between-stage or death transition isn't punctuated by the pop.
+  /// A natural apagón end pops the lights back on; a cancel (escape, boss, respawn) does not, so a
+  /// between-stage or death transition isn't punctuated by the pop.
   func endMechanic() {
     let ending = activeMechanic
     finishActiveMechanic()
@@ -112,33 +86,28 @@ extension GameState {
     armMechanicCountdown(firstDelay: false)
   }
 
-  /// Cancel the active window WITHOUT re-arming — used by escape, boss entry, and
-  /// respawn (each rebuilds or re-arms the scheduler on its own). Unlike a natural
-  /// window end (`endMechanic`), a cancel also clears any 🐂 chargers still crossing:
-  /// they belong to the interrupted climb, not the next stage / respawn.
+  /// Does not re-arm the countdown, because escape, boss entry, and respawn each rebuild or re-arm
+  /// the scheduler on their own. Unlike a natural end, it also clears any 🐂 chargers still crossing,
+  /// which belong to the interrupted climb.
   func cancelActiveMechanic() {
     finishActiveMechanic()
     chargers.removeAll()
   }
 
-  /// Shared teardown: undo a mechanic's live effects and clear the active state. The
-  /// zombie's homing obstacles are re-integrated onto the nearest girder below them
-  /// (callers that also clear `obstacles` make this a cheap no-op).
   private func finishActiveMechanic() {
     switch activeMechanic {
     case .zombie:
       reintegrateZombieObstacles()
     case .terremoto:
-      platformGaps.removeAll()   // heal: the girders are whole again (jiggle stops with the window)
+      platformGaps.removeAll()
     default:
       break
     }
     activeMechanic = nil
     mechanicRemaining = 0
-    apagonDim = 0   // the lights come back on (updateApagon's guard then leaves it 0)
+    apagonDim = 0
   }
 
-  /// The window length for each mechanic.
   func mechanicDuration(_ mechanic: ChallengeMechanic) -> Double {
     switch mechanic {
     case .zombie: return Self.zombieDuration
@@ -149,24 +118,17 @@ extension GameState {
     }
   }
 
-  /// The bull "speaks" a mechanic announcement — a big jaleo popping just below the
-  /// bull and rising gently, animated like the boss fight's speech. Localization
-  /// follows the title-card policy: the zombie line is narrative and localizes en/es,
-  /// while "¡El encierro!"/"¡Apagón!" stay Spanish in both.
   func spawnBullSpeech(_ text: String) {
-    // Hold the announcement fully-opaque and stationary for 1 s (so it's readable),
-    // then fade + rise over the usual 2 s — total ttl 3 s.
+    // Held fully opaque and stationary for 1 s so it is readable, then fades and rises over the
+    // usual 2 s.
     spawnJaleo(text, x: bullX, y: bullY + Self.bullSize, size: 30, riseRate: Self.jaleoDriftRise, ttl: 3.0, hold: 1.0)
   }
 
-  /// While the zombie window is open, each obstacle abandons the roll/fall state
-  /// machine and drifts straight toward the player at half speed. `.spin` sets keep
-  /// their cosmetic tumble; `.face` sets turn to face the drift.
   func updateZombieObstacles(dt: CGFloat) {
     let speed = obstacleSpeed * Self.zombieSpeedFactor
     for i in obstacles.indices {
       var f = obstacles[i]
-      if f.isSpecial { continue }   // babies/chasers/fading are owned by their own subsystems
+      if f.isSpecial { continue }
       let dx = playerX - f.x
       let dy = playerY - f.y
       let dist = max(1, (dx * dx + dy * dy).squareRoot())
@@ -186,10 +148,6 @@ extension GameState {
     }
   }
 
-  /// When the zombie window ends, drop every homing obstacle back onto the girders:
-  /// `relevel` sends it falling toward the nearest girder below its feet (or despawns
-  /// it if it drifted below the bottom girder), so the ordinary roll/fall pipeline
-  /// takes over again.
   func reintegrateZombieObstacles() {
     for i in obstacles.indices {
       relevel(&obstacles[i])
@@ -197,10 +155,8 @@ extension GameState {
     obstacles.removeAll { $0.despawn }
   }
 
-  /// Re-seat one obstacle onto the nearest girder at/below its feet: set `level` one
-  /// above that girder and `falling = true` (velocityY zeroed) so the landing code in
-  /// `updateObstacles` snaps it down and re-rolls its horizontal speed/facing. An
-  /// obstacle that drifted below the bottom girder is marked to despawn.
+  /// Sets `level` one above the nearest girder at or below its feet and `falling = true`, so the
+  /// landing code in `updateObstacles` snaps it down and re-rolls its horizontal speed and facing.
   func relevel(_ obstacle: inout Obstacle) {
     let feet = obstacle.y + Self.obstacleSize / 2
     guard let target = platforms
@@ -214,10 +170,6 @@ extension GameState {
     obstacle.velocityY = 0
   }
 
-  /// One frame of the charger stampede: spawn a fresh charger on its interval while the
-  /// encierro window is open (stragglers from a just-closed window keep crossing —
-  /// spawning stops but movement doesn't), then run every charger straight across its
-  /// girder at 2× the stage's obstacle speed, despawning any that clear a screen edge.
   func updateChargers(dt: CGFloat) {
     if activeMechanic == .encierro {
       chargerSpawnTimer -= Double(dt)
@@ -236,10 +188,6 @@ extension GameState {
     chargers.removeAll { $0.x < -margin || $0.x > screenSize.width + margin }
   }
 
-  /// Spawn one charger for the open encierro window. It targets the player's girder the
-  /// first time (so the stampede always threatens the player at least once), then random
-  /// girders (levels 0…top−1, never the bull's), entering from the screen edge opposite
-  /// its travel and snorting as it charges.
   private func spawnCharger() {
     let top = Self.levelCount - 1
     let level: Int
@@ -251,18 +199,13 @@ extension GameState {
     }
     let direction: CGFloat = Bool.random(using: &bossRNG) ? 1 : -1
     let y = platforms[level].surfaceY - Self.chargerSize / 2
-    // Enter from the edge opposite the travel direction (rightward → from the left).
     let startX = direction > 0 ? -Self.chargerSize / 2 : screenSize.width + Self.chargerSize / 2
     chargers.append(Charger(id: chargerCounter, x: startX, y: y, level: level, direction: direction))
     chargerCounter += 1
     Current.soundPlayer.play(.snort, shouldDebounce: true, volume: 0.3)
   }
 
-  /// Charger↔player collisions (called from `resolveCollisions`): the obstacle rules
-  /// with a tight `chargerHitSize` box — a cape smashes the 🐂 (chomp), otherwise it
-  /// costs a pip (soccer-kick) unless the damage cooldown is still up, and a lethal hit
-  /// soft-respawns. Returns `true` iff it respawned (so the caller can bail early).
-  func resolveChargerCollisions() -> Bool {
+  func didRespawnFromChargerCollisions() -> Bool {
     for i in chargers.indices {
       let c = chargers[i]
       guard rectsIntersect(
@@ -271,7 +214,7 @@ extension GameState {
       ) else { continue }
 
       if isCaped {
-        chargers[i].despawn = true                             // caped: smash the charger
+        chargers[i].despawn = true
         Current.soundPlayer.play(.chomp, shouldDebounce: true)
       } else if damageCooldown <= 0 {
         health -= 1
@@ -289,13 +232,8 @@ extension GameState {
     return false
   }
 
-  /// Drive the blackout envelope from the active window's remaining time: the darkness
-  /// (`apagonDim`, 0…1) fades in over `apagonFadeIn`, holds at full for the middle of
-  /// the window, then fades back out over the last `apagonFadeOut`. It's purely a
-  /// function of `mechanicRemaining` — no per-frame randomness, no `dt` accumulation —
-  /// so it's deterministic and self-correcting. When no apagón is active the guard
-  /// leaves `apagonDim` alone (kept at 0 by `finishActiveMechanic`). Called from
-  /// `updateMechanicScheduler` after the window state has been ticked.
+  /// Purely a function of `mechanicRemaining`, with no per-frame randomness and no `dt`
+  /// accumulation, so it's deterministic and self-correcting.
   func updateApagon() {
     guard activeMechanic == .apagon else { return }
     let elapsed = Self.apagonDuration - mechanicRemaining
@@ -308,9 +246,6 @@ extension GameState {
     }
   }
 
-  /// Per-frame quake upkeep, ticked every climb frame: advance the jiggle phase, pulse the
-  /// rumble haptic on its interval (both only while the window is open), and fade the gaps
-  /// in — a gap stays SOLID while it fades and becomes a true hole only at `fadeRemaining == 0`.
   func updateTerremoto(dt: CGFloat) {
     guard activeMechanic == .terremoto || !platformGaps.isEmpty else { return }
 
@@ -328,9 +263,6 @@ extension GameState {
     }
   }
 
-  /// Remove `earthquakeGapFraction` of every girder's width, split across `earthquakeGapCount`
-  /// non-overlapping holes at random x positions. Each starts fully faded-in (still solid) and
-  /// opens over `earthquakeGapFade`.
   func openPlatformGaps() {
     platformGaps.removeAll()
     let gapWidth = (Self.earthquakeGapFraction / CGFloat(Self.earthquakeGapCount))
@@ -356,8 +288,7 @@ extension GameState {
         let minX = rect.minX + width
         let maxX = rect.maxX - width * 2
         guard maxX > minX else { continue }
-        // Land each hole clear of the other holes and every ladder mouth on this girder; give
-        // up quietly only if the beam is too crowded to place one.
+        // Gives up quietly only if the beam is too crowded to place a hole.
         guard let start = Self.gapStart(width: width, in: minX...maxX, avoiding: forbidden + placed, using: &bossRNG) else {
           continue
         }
@@ -418,17 +349,13 @@ extension GameState {
     return free.last?.lower
   }
 
-  /// Whether `x` on `level` sits inside a **finished** gap (a true hole) — the traversability
-  /// test for the player's landing snap and the obstacles' gap-hop. A still-fading gap
-  /// (`fadeRemaining > 0`) is solid and returns false.
+  /// A gap stays solid while it fades and is a true hole only once `fadeRemaining` reaches 0.
   func hasFinishedGap(level: Int, x: CGFloat) -> Bool {
     platformGaps.contains { $0.level == level && $0.fadeRemaining <= 0 && $0.xRange.contains(x) }
   }
 
-  /// The player fell through a finished hole in the **bottom** girder: dock one heart
-  /// (respecting the damage cooldown so one fall = one pip), then reposition to a safe spot
-  /// on the bottom platform with a grace window. Lighter than `respawn()` — it keeps the
-  /// obstacles, power-ups, and stage state. A lethal fall routes to the full `respawn()`.
+  /// Lighter than `respawn()`: it keeps the obstacles, power-ups, and stage state. A lethal fall
+  /// routes to the full `respawn()`.
   func fellThroughFloor() {
     let w = screenSize.width
     if damageCooldown <= 0 {
@@ -450,10 +377,7 @@ extension GameState {
     damageCooldown = Self.respawnGrace
   }
 
-  /// Spawn one half-size baby at the center of each eligible on-screen obstacle. Eligible =
-  /// a full-size, non-fading, non-chaser obstacle at trigger time (babies and chasers are
-  /// excluded, so a baby can't beget a baby). Each baby slides one obstacle-width out
-  /// opposite its parent's travel over `babyBirthSlide`, then locks to that trailing offset.
+  /// Babies and chasers are excluded as parents, so a baby can't beget a baby.
   func spawnBabies() {
     let parents = obstacles.filter { $0.parentID == nil && !$0.isChaser && $0.fadeRemaining <= 0 && $0.vibrateRemaining <= 0 }
     for parent in parents {
@@ -481,19 +405,15 @@ extension GameState {
     }
   }
 
-  /// The trailing offset a baby slides out to: one obstacle-width in the direction OPPOSITE
-  /// the parent's travel (rolling right → baby left; rolling left → baby right; falling → up).
   private func babyBirthOffset(for parent: Obstacle) -> CGSize {
     let magnitude = Self.obstacleSize
     if parent.falling {
-      return CGSize(width: 0, height: -magnitude)   // opposite a downward fall → up
+      return CGSize(width: 0, height: -magnitude)
     }
     let sign: CGFloat = parent.velocityX >= 0 ? -1 : 1
     return CGSize(width: sign * magnitude, height: 0)
   }
 
-  /// Advance the babies: slide each out from its parent over the birth window, then mirror the
-  /// parent exactly (locked trailing offset), riding along until the parent despawns.
   func updateBabies(dt: CGFloat) {
     guard obstacles.contains(where: { $0.parentID != nil }) else { return }
     // Snapshot so a baby can read its (already-moved) parent without overlapping access.
@@ -517,8 +437,7 @@ extension GameState {
     obstacles.removeAll { $0.despawn }
   }
 
-  /// When a baby is hit, ALL babies fade out sympathetically (the parents are untouched).
-  /// Called from `resolveCollisions`.
+  /// All babies fade out sympathetically; the parents are untouched.
   func startBabyFade() {
     for i in obstacles.indices where obstacles[i].parentID != nil {
       obstacles[i].fadeRemaining = Self.obstacleFadeDuration
@@ -527,8 +446,7 @@ extension GameState {
     }
   }
 
-  /// Age the sympathetic/catch fade-outs and drop the fully-faded obstacles. Vibrate windows
-  /// (cortejo pre-chase) are owned by `updateCortejo`, not here.
+  /// Vibrate windows (cortejo pre-chase) are owned by `updateCortejo`, not here.
   func updateObstacleFades(dt: CGFloat) {
     guard obstacles.contains(where: { $0.fadeRemaining > 0 }) else { return }
     for i in obstacles.indices where obstacles[i].fadeRemaining > 0 {

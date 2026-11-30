@@ -13,13 +13,12 @@
 import Foundation
 
 nonisolated struct MedievalExample: Codable, Hashable {
-  let work: String // "cid" | "berceo" | "lba"
+  let work: String
   let ref: String
   let os: String
   let tr: String
 
-  /// The display title of the source work, prepended to `ref` on the card. Proper
-  /// nouns — identical in every language, so not localized.
+  /// Proper nouns, identical in every language, so not localized.
   var workTitle: String {
     switch work {
     case "cid": return "Cantar de mio Cid"
@@ -29,8 +28,6 @@ nonisolated struct MedievalExample: Codable, Hashable {
     }
   }
 
-  /// The full citation shown under the medieval heading, e.g.
-  /// "Cantar de mio Cid, Cantar I, v. 330".
   var reference: String {
     "\(workTitle), \(ref)"
   }

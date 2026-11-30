@@ -81,7 +81,6 @@ final class VerbBrowseReviewCard {
     }
   }
 
-  /// Offers the irregular verb whose key conjugation is longest overdue, if any.
   private func choose() {
     isChosen = true
     chosenAtReset = practice.resetCount
@@ -101,8 +100,7 @@ final class VerbBrowseReviewCard {
     analytics.signal(name: .viewReviewCard)
   }
 
-  /// A reveal moves the verb's due key conjugations to the second box at most. That is below
-  /// mastery, so a reveal earns no achievement and reports none.
+  /// A reveal leaves its items below mastery, so it earns no achievement and reports none.
   func reveal() {
     guard let card, !card.isRevealed else {
       return
@@ -117,9 +115,7 @@ final class VerbBrowseReviewCard {
     card.map { VerbDestination(infinitive: $0.offer.entry.infinitive, source: .reviewCard) }
   }
 
-  /// A card dismissed before its conjugations were seen was no review: its key conjugations stay
-  /// due for Review and the daily session, and no card returns that day. A dismissal after the
-  /// reveal only closes the card.
+  /// A dismissal after the reveal only closes the card.
   func dismiss() {
     guard let card else {
       return

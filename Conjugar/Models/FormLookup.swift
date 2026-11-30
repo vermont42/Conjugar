@@ -28,7 +28,6 @@ nonisolated struct MatchedForm: Hashable, Sendable {
     Self.shownCells(of: cells, hiding: hidden)
   }
 
-  /// `cells`, as `shownCells(hiding:)` leaves them.
   static func shownCells(of cells: [ConjugationCell], hiding hidden: Set<DisplayPersonNumber>) -> [ConjugationCell] {
     let all = Set(cells)
     return cells.filter { cell in
@@ -63,8 +62,6 @@ nonisolated struct MatchedForm: Hashable, Sendable {
     .secondSingularVos: .secondSingularTú
   ]
 
-  /// "Presente de Subjuntivo (yo, él) · Imperativo Positivo (usted)", in the tense names the
-  /// page uses. Persons go in parentheses, which a Spanish line needs no conjunction for.
   func cellNames(hiding hidden: Set<DisplayPersonNumber> = []) -> String {
     var groups: [(name: String, persons: [String])] = []
     for cell in shownCells(hiding: hidden) {
@@ -81,7 +78,6 @@ nonisolated struct MatchedForm: Hashable, Sendable {
       .joined(separator: " · ")
   }
 
-  /// "hablo: Presente de Indicativo (yo)", the line a result row shows.
   func line(hiding hidden: Set<DisplayPersonNumber> = []) -> String {
     "\(text): \(cellNames(hiding: hidden))"
   }
@@ -121,7 +117,6 @@ nonisolated struct MatchedForm: Hashable, Sendable {
 /// Every candidate is confirmed against the engine's own forms, so nothing merely shaped like a
 /// form matches. Accents may be missing: a form that matches only after folding is marked so.
 nonisolated enum FormLookup {
-  /// The forms each verb matched, keyed by infinitive.
   static func forms(for query: String, index: ConjugationIndex = .bundled) -> [String: [MatchedForm]] {
     var words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
     var persons: Set<DisplayPersonNumber>?
@@ -238,7 +233,6 @@ nonisolated enum FormLookup {
     let bases: [String]
   }
 
-  /// Every way to read the end of `word` as one or two pronouns: dímelo as dí + me + lo.
   private static func encliticParses(of word: String) -> [EncliticParse] {
     var parses: [EncliticParse] = []
     for last in clitics where word.hasSuffix(last) {
@@ -295,7 +289,6 @@ nonisolated enum FormLookup {
         accents = looser
         cells = ConjugationMatch.cells(of: infinitive, equalTo: text, accents: accents)
       }
-      // Group the cells by spelling: "habria dicho" might match more than one.
       var cellsBySpelling: [(text: String, cells: [ConjugationCell])] = []
       for cell in cells {
         let spelled = spelling(of: infinitive, at: cell, matching: text, accents: accents)
@@ -325,7 +318,6 @@ nonisolated enum FormLookup {
     return text
   }
 
-  /// Subject pronouns, written with or without their accents, and the persons each names.
   private static let subjectPersons: [String: Set<DisplayPersonNumber>] = {
     var persons: [String: Set<DisplayPersonNumber>] = [:]
     for word in ["yo"] { persons[word] = [.firstSingular] }

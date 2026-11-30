@@ -14,11 +14,6 @@
 #
 # Run from anywhere:   scripts/write_forms_json.sh
 # Both outputs are gitignored. Regenerate them when verbModelMap.xml or the engine changes.
-#
-# Until 2026-11-22 these files came from ConjugarTests/Models/CorpusFormsDumpTests, a disabled
-# test harness that had to be enabled by hand to run. This script's forms_all.json was
-# byte-identical to the harness's last, and its forms.json differed only in which verbs are the
-# top 1,000, which the ranking of 2026-08-30 had moved.
 
 set -euo pipefail
 

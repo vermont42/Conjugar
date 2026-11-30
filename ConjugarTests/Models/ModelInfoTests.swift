@@ -16,7 +16,6 @@ struct ModelInfoTests {
     ModelInfo.all.first { $0.classNumber == classNumber }
   }
 
-  /// The model page's grid shows the second singular as the learner chose, tú, vos, or both.
   @Test(arguments: zip(
     [SecondSingularBrowse.tu, .vos, .both],
     [
@@ -29,7 +28,6 @@ struct ModelInfoTests {
     #expect(ModelView.gridPersons(for: secondSingular) == persons)
   }
 
-  /// The grid's columns are the verb page's rows, in the same order, for each choice.
   @Test(arguments: [SecondSingularBrowse.tu, .vos, .both])
   func theGridsPersonsAreTheVerbPagesRows(secondSingular: SecondSingularBrowse) throws {
     let page = VerbPageForms(verb: "hablar", marks: [], secondSingular: secondSingular)

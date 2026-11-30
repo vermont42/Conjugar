@@ -19,14 +19,11 @@
 
 import Foundation
 
-/// A top-level block of an Info article: either a section subheading or a run of
-/// inline body segments.
 enum RichTextBlock: Hashable {
   case body([TextSegment])
   case subheading(String)
 }
 
-/// One inline run within a body block.
 enum TextSegment: Hashable {
   case bold(String)
   case conjugation([ConjugationPart])
@@ -34,8 +31,6 @@ enum TextSegment: Hashable {
   case plain(String)
 }
 
-/// A run inside a `$…$` conjugation segment: `irregular` letters render red, the
-/// rest render in the normal foreground color.
 enum ConjugationPart: Hashable {
   case irregular(String)
   case regular(String)
@@ -55,9 +50,6 @@ extension String {
     return result
   }
 
-  /// Parse the full marked-up body of an Info article into ordered blocks.
-  /// Subheadings (`^…^`) become their own `.subheading` blocks; the text between
-  /// them is parsed into `.body` segments.
   var richTextBlocks: [RichTextBlock] {
     var blocks: [RichTextBlock] = []
     var currentText = ""
@@ -111,7 +103,6 @@ extension String {
     return blocks
   }
 
-  /// Parse a single body run into inline segments (plain / bold / link / conjugation).
   func parseBodyToSegments() -> [TextSegment] {
     var segments: [TextSegment] = []
     var currentText = ""
@@ -196,9 +187,6 @@ extension String {
     return URL(string: encoded)
   }
 
-  /// Split a conjugation string into irregular (uppercase) and regular runs,
-  /// lowercasing everything for display. Also used directly for the Verb/Model/Quiz conjugation displays, where the
-  /// engine marks the irregular span with uppercase letters.
   func parseConjugationToSegment() -> TextSegment {
     guard !isEmpty else { return .conjugation([]) }
 
@@ -231,8 +219,6 @@ extension String {
 }
 
 extension [TextSegment] {
-  /// The concatenated plain text of these segments, markup stripped — for
-  /// accessibility labels and tests.
   var plainText: String {
     map { segment in
       switch segment {

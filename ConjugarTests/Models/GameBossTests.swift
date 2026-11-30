@@ -28,17 +28,14 @@ struct GameBossTests {
     return gameState
   }
 
-  /// A GameState dropped straight into the duel (intro tap-skipped), with a
-  /// seeded RNG so the phrase is deterministic.
   private func duelReady(seed: UInt64 = 42) -> GameState {
     let gameState = configured()
     gameState.bossRNG = SplitMix64(seed: seed)
     gameState.enterBossIntro()
-    gameState.handleBossTap()   // any tap skips the intro
+    gameState.handleBossTap()
     return gameState
   }
 
-  /// Run the bull's demo out so input unlocks.
   private func advanceToEcho(_ gameState: GameState) {
     var safety = 0
     while !gameState.isEchoActive && safety < 500 {
@@ -47,7 +44,6 @@ struct GameBossTests {
     }
   }
 
-  /// Echo the whole phrase correctly (waiting out any freeze slot).
   private func completeEcho(_ gameState: GameState) {
     var safety = 0
     while case .playerEcho(let step) = gameState.duelState, safety < 20 {
@@ -61,7 +57,7 @@ struct GameBossTests {
     }
   }
 
-  /// Step the real frame tick with scripted dates (the GameStateTests pattern).
+  /// Step the real frame tick with scripted dates.
   private func tick(_ gameState: GameState, seconds: Double) {
     var date = Date(timeIntervalSinceReferenceDate: 1_000)
     gameState.update(currentTime: date)   // primes lastUpdateTime (dt == 0 frame)
@@ -89,7 +85,7 @@ struct GameBossTests {
     gameState.checkReachedBull()
     #expect(gameState.summitCount == 5)
     #expect(gameState.phase == .bossIntro)
-    #expect(gameState.obstacles.isEmpty)       // field cleared for the stage
+    #expect(gameState.obstacles.isEmpty)
     #expect(gameState.capedRemaining == 0)
     #expect(gameState.speedRemaining == 0)
     #expect(gameState.serenataRemaining == 0)
@@ -128,7 +124,6 @@ struct GameBossTests {
     }
     #expect(gameState.isEchoActive)
     #expect(gameState.duelState == .playerEcho(step: 0))
-    // Compás budget: moves × 1.5 s + 2 s grace.
     let expectedBudget = Double(length) * GameState.echoTimePerMove + GameState.echoGrace
     #expect(abs(gameState.echoTotal - expectedBudget) < 0.001)
   }
@@ -136,18 +131,16 @@ struct GameBossTests {
   @Test func demoHoldsFinalSequenceOneBeatBeforeEcho() {
     let gameState = duelReady()
     let length = gameState.phraseSequence.count
-    // Step through every move but the last at the normal per-move cadence.
     for step in 0..<(length - 1) {
       #expect(gameState.duelState == .bullDemo(step: step))
-      gameState.updateBoss(dt: CGFloat(gameState.demoStepDuration) + 0.05)
+      gameState.updateBoss(dt: CGFloat(gameState.demoSecondsPerMove) + 0.05)
     }
     #expect(gameState.duelState == .bullDemo(step: length - 1))
     // The final move's own step time elapses — but the recall hold keeps the whole
     // sequence of cue chips on screen, so we're still demoing, not yet echoing.
-    gameState.updateBoss(dt: CGFloat(gameState.demoStepDuration) + 0.05)
+    gameState.updateBoss(dt: CGFloat(gameState.demoSecondsPerMove) + 0.05)
     #expect(gameState.duelState == .bullDemo(step: length - 1))
     #expect(!gameState.isEchoActive)
-    // Only after the recall hold do the chips clear and the echo unlock.
     gameState.updateBoss(dt: CGFloat(GameState.demoRecallHold))
     #expect(gameState.isEchoActive)
     #expect(gameState.duelState == .playerEcho(step: 0))
@@ -160,7 +153,6 @@ struct GameBossTests {
     completeEcho(gameState)
     #expect(gameState.duelState == .phraseResult(success: true))
     #expect(gameState.banked == 1)
-    // Round-1 phrase: +50 per move, +200 × round (1-based).
     #expect(gameState.score == length * GameState.movePoints + GameState.phraseBonus)
   }
 
@@ -174,8 +166,7 @@ struct GameBossTests {
     let wrong = DanceMove.phraseMoves.first { $0 != expected } ?? .cape
     gameState.danceInput(wrong)
     #expect(gameState.duelState == .phraseResult(success: false))
-    #expect(gameState.banked == 0)                          // slid back a notch
-    // Result hold → showboat-lite → a FRESH phrase of the same length.
+    #expect(gameState.banked == 0)
     gameState.updateBoss(dt: CGFloat(GameState.phraseResultHold) + 0.05)
     #expect(gameState.duelState == .showboat)
     gameState.updateBoss(dt: CGFloat(GameState.showboatLiteDuration) + 0.05)
@@ -190,7 +181,7 @@ struct GameBossTests {
     let expected = gameState.phraseSequence[0]
     let wrong = DanceMove.phraseMoves.first { $0 != expected } ?? .cape
     gameState.danceInput(wrong)
-    #expect(gameState.banked == 0)                          // was 0; floored, not −1
+    #expect(gameState.banked == 0)
   }
 
   @Test func compasExpiryFailsThePhrase() {
@@ -214,7 +205,6 @@ struct GameBossTests {
     gameState.banked = 4
     gameState.startPhrase()
     advanceToEcho(gameState)
-    // Play correctly until the freeze slot is current, then commit the sin.
     var safety = 0
     while case .playerEcho(let step) = gameState.duelState, safety < 10 {
       safety += 1
@@ -249,7 +239,7 @@ struct GameBossTests {
     #expect(gameState.jaleoPops.contains { $0.text.contains("¡quieta!") })
     #expect(gameState.didShowFreezeHint)
 
-    // A later freeze phrase relies on memory — no second hint.
+    // A later freeze phrase relies on memory, so there is no second hint.
     completeEcho(gameState)                                 // finish this phrase
     gameState.jaleoPops.removeAll()
     gameState.banked = 4
@@ -264,7 +254,7 @@ struct GameBossTests {
     gameState.banked = 4
     gameState.startPhrase()
     advanceToEcho(gameState)
-    completeEcho(gameState)                                 // waits the freeze out
+    completeEcho(gameState)
     #expect(gameState.duelState == .phraseResult(success: true))
     #expect(gameState.banked == 5)
   }
@@ -278,11 +268,11 @@ struct GameBossTests {
     completeEcho(gameState)
     #expect(gameState.banked == 2)
     gameState.updateBoss(dt: CGFloat(GameState.phraseResultHold) + 0.05)
-    #expect(gameState.duelState == .showboat)               // between-round strut
+    #expect(gameState.duelState == .showboat)
     gameState.updateBoss(dt: CGFloat(GameState.showboatDuration) + 0.05)
     #expect(gameState.duelState == .bullDemo(step: 0))
     #expect(gameState.phraseSequence.count == 4)            // round 2 length
-    #expect(gameState.demoStepDuration == GameState.demoStepDurations[1])
+    #expect(gameState.demoSecondsPerMove == GameState.demoStepDurations[1])
   }
 
   @Test func bankedFourTriggersShowboatIntoRoundThree() {
@@ -310,15 +300,14 @@ struct GameBossTests {
     gameState.updateBoss(dt: CGFloat(GameState.phraseResultHold) + 0.05)
     #expect(gameState.phase == .victory)
     #expect(gameState.bullAction == .bow)
-    // +50 × moves (incl. the survived freeze), +200 × round 3, +2,000 clear.
+    // The survived freeze counts as a move.
     let expected = moveCount * GameState.movePoints + GameState.phraseBonus * 3 + GameState.bossClearBonus
     #expect(gameState.score == expected)
 
     gameState.updateBoss(dt: CGFloat(GameState.victoryHold) + 0.05)
     #expect(gameState.phase == .endScene)
-    #expect(gameState.bullAction == .bow)                   // bow held through the scene
+    #expect(gameState.bullAction == .bow)
 
-    // The matador holds a beat, then slides from his pedestal to the dancer's side.
     let slideEnd = GameState.matadorSlideDelay + GameState.matadorSlideDuration
     var safety = 0
     while gameState.endSceneTime < slideEnd + 0.2 && safety < 100 {
@@ -327,7 +316,6 @@ struct GameBossTests {
     }
     #expect(abs(gameState.bullfighterX - (gameState.dancerStageX + 36)) < 0.5)
     #expect(gameState.endSceneBurstDone)
-    // The reunion burst spawns a fan of hearts and roses over the pair.
     #expect(gameState.jaleoPops.filter { $0.text == "❤️" || $0.text == "🌹" }.count >= 3)
   }
 
@@ -375,14 +363,12 @@ struct GameBossTests {
     return gameState
   }
 
-  /// Tick the boss loop for `seconds` in small steps.
   private func run(_ gameState: GameState, seconds: Double, step: Double = 0.05) {
     for _ in 0..<Int((seconds / step).rounded()) {
       gameState.updateBoss(dt: CGFloat(step))
     }
   }
 
-  /// Run the current slide's hold out and its wipe to completion.
   private func advanceOneSlide(_ gameState: GameState) {
     run(gameState, seconds: GameState.endSceneHold(for: gameState.endSceneSlide) + 0.05)
     run(gameState, seconds: GameState.endSceneIrisDuration + 0.05)
@@ -455,7 +441,7 @@ struct GameBossTests {
   @Test func portraitsHoldForTheirWholeCameraMove() {
     #expect(GameState.endSceneImageHold == Self.panEnd + GameState.endSceneLastDwell)
     let gameState = reunited()
-    advanceOneSlide(gameState)                              // on Los toreros
+    advanceOneSlide(gameState)
     run(gameState, seconds: GameState.endSceneImageHold - 0.2)
     #expect(gameState.endSceneIncomingSlide == nil)         // longer than the live 5 s
     run(gameState, seconds: 0.3)
@@ -471,18 +457,17 @@ struct GameBossTests {
     #expect(framing(GameState.endSceneWideHold - 0.01) == .wide)
 
     let midPushIn = framing(GameState.endSceneWideHold + GameState.endScenePushInDuration / 2)
-    #expect(midPushIn.zoom > 0.3 && midPushIn.zoom < 0.7)   // zooming and panning together
+    #expect(midPushIn.zoom > 0.3 && midPushIn.zoom < 0.7)
     #expect(midPushIn.focusX < 0.5 && midPushIn.focusX > subjects.left)
 
     let onFirst = EndSceneFraming(zoom: 1, focusX: subjects.left)
     #expect(framing(Self.pushInEnd) == onFirst)
-    #expect(framing(Self.panStart) == onFirst)              // the dwell
+    #expect(framing(Self.panStart) == onFirst)
 
     let midFirstLeg = framing(Self.panStart + GameState.endScenePanLegDuration / 2)
     #expect(midFirstLeg.zoom == 1)
     #expect(midFirstLeg.focusX > subjects.left && midFirstLeg.focusX < subjects.middle)
 
-    // The camera rests on the animal for a full second.
     let onMiddle = EndSceneFraming(zoom: 1, focusX: subjects.middle)
     #expect(framing(Self.middleArrival) == onMiddle)
     #expect(framing(Self.middleArrival + GameState.endSceneMiddleDwell / 2) == onMiddle)
@@ -583,7 +568,7 @@ struct GameBossTests {
 
   @Test func subjectSoundsPlayOncePerShowing() throws {
     let gameState = reunited()
-    advanceOneSlide(gameState)                              // on Los toreros
+    advanceOneSlide(gameState)
     #expect(gameState.endSceneCallsPlayed == 0)             // the wide shot is quiet
     let times = GameState.endSceneCallTimes(.toreros, stills: false)
     for (index, time) in times.enumerated() {
@@ -624,7 +609,6 @@ struct GameBossTests {
     gameState.reset()
     expectSlideshowCleared(gameState)
 
-    // Dirty it again from the climb, then take the debug jump.
     gameState.endSceneSlide = .familia
     gameState.endSceneIncomingSlide = .live
     gameState.endSceneIrisProgress = 0.4
@@ -645,7 +629,7 @@ struct GameBossTests {
 
   @Test func danceInputIgnoredOutsideEcho() {
     let gameState = duelReady()
-    #expect(gameState.duelState == .bullDemo(step: 0))      // demo: input locked
+    #expect(gameState.duelState == .bullDemo(step: 0))
     let scoreBefore = gameState.score
     gameState.danceInput(.stomp)
     #expect(gameState.duelState == .bullDemo(step: 0))

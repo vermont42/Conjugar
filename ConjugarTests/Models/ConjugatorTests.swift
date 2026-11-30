@@ -15,11 +15,9 @@ import Testing
 // pairs; multi-verb / non-finite / failure checks stay plain `@Test`s.
 @Suite("Conjugator (new engine)")
 struct ConjugatorTests {
-  // The ~95 model exemplars now live in the app target's
-  // `ModelCatalog`, keyed by class number. These `static let`s alias the
-  // catalog, so every assertion below exercises the catalog (the single source
-  // of truth). `model(forClass:)` is force-unwrapped on purpose: a nil here is a
-  // real regression (a class number that stopped resolving), surfaced loudly.
+  // These `static let`s alias the catalog, so every assertion below exercises the catalog.
+  // `model(forClass:)` is force-unwrapped on purpose: a nil here is a real regression (a class
+  // number that stopped resolving), surfaced loudly.
   static let tocar = ModelCatalog.model(forClass: "1-1")!
   static let pagar = ModelCatalog.model(forClass: "1-2")!
   static let averiguar = ModelCatalog.model(forClass: "1-3")!
@@ -130,12 +128,12 @@ struct ConjugatorTests {
   static let tenerFDr = VerbModel(base: .er, features: [FutureEndings.fDr])
   static let decirFContract = VerbModel(base: .ir, features: [StemFeature.contractedFuture(from: "dec", to: "di"), FutureEndings.fContract])
 
-  // Two-form-participle exemplars. freír/inscribir follow classes
-  // 6B-4/3-11 but carry a richer participle (frito/freído, inscrito/inscripto);
-  // kept local to exercise the alternate-PP path without overstating the catalog.
   static func residue(_ pairs: [(EngineTense, String)]) -> LiteralSlotOverride {
     LiteralSlotOverride(overrides: pairs.map { (slot: $0.0, form: $0.1) })
   }
+  // Two-form-participle exemplars. freír/inscribir follow classes
+  // 6B-4/3-11 but carry a richer participle (frito/freído, inscrito/inscripto);
+  // kept local to exercise the alternate-PP path without overstating the catalog.
   static let freir = VerbModel(base: .ir, features: [
     StemVowel.rEiStr, StemVowel.rEiWk, CollapseDoubleI.collapse,
     IrregularParticiple("fre", "frito", alternate: "freído"),
@@ -152,8 +150,6 @@ struct ConjugatorTests {
   ])
   static let inscribir = VerbModel(base: .ir, features: [IrregularParticiple("scrib", "scrito", alternate: "scripto")])
 
-  // The four classes never built as test exemplars before, and the prefix-accent
-  // aliases — all resolved through the catalog.
   static let trocar = ModelCatalog.model(forClass: "4B-1")!
   static let desosar = ModelCatalog.model(forClass: "4B-5")!
   static let avergonzar = ModelCatalog.model(forClass: "4B-6")!
@@ -217,7 +213,7 @@ struct ConjugatorTests {
     expectForm("avergonzar", model: Self.avergonzar, tense, expected)
   }
 
-  // 10 oír — full paradigm (the never-exemplar'd -go/-y/hiatus mix).
+  // 10 oír: the -go/-y/hiatus mix.
   @Test("oír (10) — presente de indicativo", arguments: zip(EnginePersonNumber.oracleOrder,
     ["oigo", "oyes", "oye", "oímos", "oís", "oyen"]))
   func oirPresent(person: EnginePersonNumber, expected: String) {
@@ -2323,7 +2319,7 @@ struct ConjugatorTests {
     expectForm("reír", model: Self.reir, tense, expected)
   }
 
-  // Prefix-invariance: the 6B-4 model is now fully end-anchored, so every
+  // Prefix-invariance: the 6B-4 model is fully end-anchored, so every
   // compound conjugates on its OWN stem — frío (not río), deslío (not *desrío,
   // proving the stem is computed, not prepended), sonrío/sofrío/refrío/engrío. The
   // PP rides along as the regular freído (the preferred frito/sofrito variants are

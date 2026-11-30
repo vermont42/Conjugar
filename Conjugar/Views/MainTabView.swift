@@ -15,17 +15,11 @@ struct MainTabView: View {
 
   var body: some View {
     TabView(selection: $router.selectedTab) {
-      // Tab(_:image:value:) builders (iOS 18+) replace the soft-deprecated
-      // .tabItem/.tag pair. Models/Info/Settings are stock SF
-      // Symbols; the dancer (Browse) and bull (Quiz) are still custom line-art bitmaps.
-      // Tab bars auto-substitute the .fill variant of an SF Symbol, which would clash
-      // with the outline dancer/bull — so the three symbol tabs use the explicit-label
-      // Tab(value:content:label:) form and pin `.symbolVariants(.none)` on the Label
-      // (the TabView-level environment doesn't reach the tab-bar chrome) to hold the
-      // whole bar to one outline family. Browse/Quiz use custom symbol sets ("dancer"/
-      // "bull", spliced from Noun Project line art into an SF Symbols template): custom
-      // symbols take `image:`, not `systemImage:`, and aren't auto-filled, so they render
-      // their line art as-is and need no symbolVariants override.
+      // Tab bars auto-substitute the .fill variant of an SF Symbol, which would clash with the
+      // outline dancer and bull. The three SF Symbol tabs therefore use the explicit-label
+      // Tab(value:content:label:) form and pin `.symbolVariants(.none)` on the Label, because the
+      // TabView-level environment does not reach the tab-bar chrome. The custom symbols take
+      // `image:`, not `systemImage:`, and are not auto-filled, so they need no override.
       Tab(L.BrowseVerbs.localizedTitle, image: "dancer", value: AppTab.browseVerbs) {
         VerbBrowseView()
       }
@@ -57,17 +51,13 @@ struct MainTabView: View {
     }
     .environment(router)
     .task {
-      // Widgets show today's verb/quiz; clean up any Live Activity left by a prior run.
       Current.liveActivities.endAll()
-      // Off-main: refresh() parses verbModelMap.xml + runs ~50 conjugations;
-      // everything it touches is nonisolated/Sendable, so it belongs off the launch path.
-      // My Verbs is read here, on the main actor, and resolved off it.
+      // Off-main: refresh() parses verbModelMap.xml, and everything it touches is
+      // nonisolated/Sendable, so it belongs off the launch path.
       refreshWidgetSnapshot()
       // Warm the ~4 MB content caches off-main so the first verb push isn't a main-thread
       // decode. refresh() is date-gated and often no-ops, so it can't be relied on to warm.
       Task.detached { ContentCaches.warm() }
-      // One Spotlight entry per verb, off the main actor and behind the launch's own work. Skipped
-      // when this version has already indexed the same verbs.
       Task(priority: .background) { await VerbSpotlight.indexVerbs() }
       presentOnboardingIfNeeded()
     }
@@ -78,7 +68,6 @@ struct MainTabView: View {
       }
     }
     .onOpenURL { router.handle(url: $0) }
-    // A tap on one of `VerbSpotlight`'s entries.
     .onContinueUserActivity(CSSearchableItemActionType) { activity in
       guard
         let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
@@ -103,17 +92,14 @@ struct MainTabView: View {
       refreshWidgetSnapshot()
       drainPendingDeeplink()
     }
-    // The quiz widget's question is the first of the day's challenge at the level, in the region
-    // and the tú or vos the settings name.
     .onChange(of: widgetChallengeContext) {
       refreshWidgetSnapshot()
     }
-    // The game, from a `conjugar://game` link, Settings' Play button, or the tour, over any tab.
     // The router is passed explicitly (cover content doesn't inherit the custom
     // environment object) so GameView can consume a `conjugar://game/boss` entry.
     .fullScreenCover(isPresented: $router.showGame) { GameView(router: router) }
-    // The welcome tour, at the first launch or from Settings. Its game-preview CTA defers the game
-    // launch to this cover's onDismiss so the two covers never overlap.
+    // The tour's game-preview CTA defers the game launch to this cover's onDismiss so the two
+    // covers never overlap.
     .fullScreenCover(isPresented: $router.showOnboarding, onDismiss: router.onboardingDismissed) {
       OnboardingView(router: router, isReshow: router.isOnboardingReshow, requestGame: router.requestGameAfterOnboarding)
     }
@@ -142,7 +128,6 @@ struct MainTabView: View {
     Task.detached { WidgetSnapshotWriter.refresh(myVerbs: myVerbs, challenge: challenge) }
   }
 
-  /// Trip the first-launch onboarding cover, unless already seen or disabled for screenshots.
   private func presentOnboardingIfNeeded() {
     guard OnboardingDisplay.onboardingEnabled, !Current.settings.hasSeenOnboarding else {
       return

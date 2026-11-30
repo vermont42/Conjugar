@@ -14,21 +14,19 @@ extension GameState {
     min(banked / 2, Self.phraseLengths.count - 1)
   }
 
-  /// Bull-demo seconds per move this round — playback speeds up round over round.
-  var demoStepDuration: Double {
+  var demoSecondsPerMove: Double {
     Self.demoStepDurations[bossRound]
   }
 
-  /// How long to hold `.bullDemo` on a given step before advancing. The LAST step
-  /// gets an extra `demoRecallHold` so the whole sequence of cue chips stays on
-  /// screen a beat longer before `beginEcho()` clears them (the final move was
-  /// vanishing too fast to memorize, especially in the 5-step round-3 phrases).
+  /// How long to hold `.bullDemo` on a given step before advancing. The last step gets an extra
+  /// `demoRecallHold` so the whole sequence of cue chips stays on screen a beat longer before
+  /// `beginEcho()` clears them. Otherwise the final move vanishes too fast to memorize,
+  /// especially in the 5-step round-3 phrases.
   func demoStepTimer(forStep step: Int) -> Double {
     let isLast = step == phraseSequence.count - 1
-    return demoStepDuration + (isLast ? Self.demoRecallHold : 0)
+    return demoSecondsPerMove + (isLast ? Self.demoRecallHold : 0)
   }
 
-  /// Whether the boss control cluster should accept (and brightly render) input.
   var isEchoActive: Bool {
     guard phase == .duel, case .playerEcho = duelState else { return false }
     return true
@@ -44,10 +42,6 @@ extension GameState {
   var matadorStageX: CGFloat { pedestalCenterX }
   var matadorStageY: CGFloat { pedestalTopY - Self.bullfighterSize / 2 }
 
-  /// The boss's front door, called from `checkReachedBull()` on the triggering
-  /// summit (and by the two debug entries). Freezes climb inputs, clears the field,
-  /// starts the scenery crossfade, and fades the gameplay music out — the boss track
-  /// fades in when the transition completes (the llamada beat).
   func enterBossIntro() {
     guard phase == .climb else { return }
     Current.analytics.signal(name: .enterBossFight)
@@ -80,7 +74,6 @@ extension GameState {
     damageCooldown = 0
     obstacles.removeAll()
     bullThrowTimer = 0
-    // The boss interrupts any active climb mechanic (zombie/encierro/apagón/terremoto/camada).
     cancelActiveMechanic()
 
     introFromPlayerX = playerX
@@ -100,7 +93,6 @@ extension GameState {
     Current.soundPlayer.stopMusic(fadeDuration: Self.bossTransitionDuration)
   }
 
-  /// Any tap during the intro jumps straight to the duel.
   func skipBossIntro() {
     guard phase == .bossIntro else { return }
     bossTransition = 1
@@ -120,15 +112,13 @@ extension GameState {
     bullFacing = 1
   }
 
-  /// The bull's opening llamada: stomp burst + shake + the boss track fading in.
-  /// Idempotent — the tap-skip path may race the timed path.
+  /// Idempotent: the tap-skip path may race the timed path.
   private func performLlamada() {
     guard !didLlamada else { return }
     didLlamada = true
     playerAction = .idle
     commandBullMove(.stomp, duration: Self.danceBurstDuration)
     triggerScreenShake()
-    // The stomp thud that opens the duel.
     Current.soundPlayer.play(.stompThud, shouldDebounce: false, volume: 0.5)
     Current.hapticPlayer.play(.impactHeavy)
     if !bossMusicStarted {
@@ -165,7 +155,6 @@ extension GameState {
     startPhrase()
   }
 
-  /// Roll a fresh phrase for the current round and begin the bull's demo.
   func startPhrase() {
     rollPhrase()
     duelState = .bullDemo(step: 0)
@@ -173,9 +162,7 @@ extension GameState {
     performBullDemo(move: phraseSequence[0])
   }
 
-  /// A fresh uniform-random phrase at the current round's length. Round 3 injects
-  /// exactly one freeze at a random non-first slot. Rerolled fresh on failure — the
-  /// player never rote-repeats a failed phrase.
+  /// Rerolled fresh on failure, so the player never rote-repeats a failed phrase.
   func rollPhrase() {
     let length = Self.phraseLengths[bossRound]
     var moves = (0..<length).map { _ in DanceMove.phraseMoves.randomElement(using: &bossRNG) ?? .stomp }
@@ -187,15 +174,14 @@ extension GameState {
   }
 
   private func performBullDemo(move: DanceMove) {
-    commandBullMove(Self.bullDanceAction(move), duration: demoStepDuration)
+    commandBullMove(Self.bullDanceAction(move), duration: demoSecondsPerMove)
     switch move {
     case .pasoLeft: bullFacing = -1
     case .pasoRight: bullFacing = 1
     default: bullFacing = 1
     }
-    // Each move speaks in its own voice — castanets (paso l/r), palmas (olé),
-    // thud (stomp), whoosh (cape). Non-debounced: the cues are deliberately spaced
-    // and a phrase may repeat a move within the 1 s debounce window.
+    // Non-debounced: the cues are deliberately spaced, and a phrase may repeat a move within
+    // the 1 s debounce window.
     if let cue = move.cueSound {
       Current.soundPlayer.play(cue, shouldDebounce: false, volume: 0.3)
     }
@@ -214,8 +200,6 @@ extension GameState {
   private func prepareEchoSlot(_ step: Int) {
     if phraseSequence[step] == .freeze {
       freezeTimer = Self.freezeHold
-      // A warning buzz marks the "hold!" moment — the physical counterpart to the
-      // demo's ominous tension sting.
       Current.hapticPlayer.play(.warning)
       // Teach the fake-out at the moment it's actionable: the first freeze slot a
       // player ever faces (per boss run) says what to do — nothing.
@@ -226,20 +210,17 @@ extension GameState {
     }
   }
 
-  /// Judge one player input against the expected slot. Boss buttons call this on
-  /// touch-down (never held intents).
+  /// Boss buttons call this on touch-down (never held intents).
   func danceInput(_ move: DanceMove) {
     guard phase == .duel, case .playerEcho(let step) = duelState else { return }
     let expected = phraseSequence[step]
     guard expected != .freeze else {
-      // The 🔥 fake-out: any input during the freeze window fails the phrase.
       failPhrase()
       return
     }
     if move == expected {
       score += Self.movePoints
       commandPlayerMove(move)
-      // The dancer echoes the move in the same voice the bull demoed it in.
       if let cue = move.cueSound {
         Current.soundPlayer.play(cue, shouldDebounce: false, volume: 0.4)
       }
@@ -269,7 +250,6 @@ extension GameState {
     score += Self.phraseBonus * (bossRound + 1)
     banked += 1
     spawnPlayerSpeech(L.Game.jaleoOle, size: 44)
-    // A banked phrase earns palmas and a crowd olé.
     Current.soundPlayer.play(.palmas, shouldDebounce: false, volume: 0.45)
     Current.soundPlayer.play(.crowdOle, shouldDebounce: false, volume: 0.4)
     Current.hapticPlayer.play(.success)
@@ -281,7 +261,6 @@ extension GameState {
     banked = max(0, banked - 1)
     Current.soundPlayer.play(.buzz, shouldDebounce: false)
     spawnJaleo(L.Game.jaleoUy, x: playerX, y: playerY - 74, size: 32)
-    // The bull snorts and stomps smugly.
     Current.soundPlayer.play(.snort, shouldDebounce: true, volume: 0.4)
     Current.hapticPlayer.play(.error)
     commandBullMove(.stomp, duration: Self.danceBurstDuration)
@@ -331,7 +310,6 @@ extension GameState {
       if phraseSequence[step] == .freeze {
         freezeTimer -= dt
         if freezeTimer <= 0 {
-          // Survived the fake-out: sparkle and auto-advance.
           score += Self.movePoints
           spawnJaleo("✨", x: playerX, y: playerY - 64, size: 30)
           Current.soundPlayer.play(.chirp, shouldDebounce: false, volume: 0.4)
@@ -352,7 +330,6 @@ extension GameState {
 
     case .showboat:
       duelTimer -= dt
-      // One rear-up flourish in the strut's final second.
       if !showboatDidRear && duelTimer <= Self.showboatLiteDuration {
         showboatDidRear = true
         commandBullMove(.rear, duration: Self.danceBurstDuration)
@@ -370,7 +347,6 @@ extension GameState {
     score += Self.bossClearBonus
     // Hide the Duende meter for the rest of the boss sequence — a cleaner curtain call.
     hasWon = true
-    // The bull — impressed — bows and holds the final frame (capped each tick).
     bullAction = .bow
     bullPhase = 0
     bullMoveTimer = 0
@@ -400,10 +376,6 @@ extension GameState {
     bullPhase = min(bullPhase, lastFramePhase)
   }
 
-  /// The end scene: the boss track fades out, `Music.onboarding` fades in (its
-  /// long-intended use), and the freed matador slides from his pedestal to the dancer.
-  /// Five seconds after the reunion, the slideshow (`GameState+Slideshow.swift`) starts
-  /// cycling two still portraits with the live scene. Only the X button leaves.
   func enterEndScene() {
     guard phase == .victory else { return }
     phase = .endScene
@@ -421,7 +393,6 @@ extension GameState {
     capBullBowHold()
     endSceneTime += dt
 
-    // Two seconds in, the dancer turns to face the matador sliding in from her right.
     if endSceneTime >= Self.endSceneDancerTurnDelay {
       if endSceneTime - dt < Self.endSceneDancerTurnDelay {
         Current.soundPlayer.play(.ole, shouldDebounce: false)
@@ -436,8 +407,6 @@ extension GameState {
       Current.soundPlayer.startMusic(.onboarding)
     }
 
-    // The freed matador holds a beat (applause + confetti land), then walks from his
-    // pedestal to the dancer's side, decelerating into place (smoothstep easing).
     let slide = min(1.0, max(0.0, (endSceneTime - Self.matadorSlideDelay) / Self.matadorSlideDuration))
     let t = Self.smoothstep(CGFloat(slide))
     let targetX = dancerStageX + 36
@@ -447,7 +416,6 @@ extension GameState {
 
     guard slide >= 1 else { return }
 
-    // The couple has reunited — the scene now *lives* rather than freezing on a still.
     if !endSceneBurstDone {
       endSceneBurstDone = true
       spawnReunionBurst(midX: coupleMidX)
@@ -457,10 +425,8 @@ extension GameState {
       advanceEndSceneSlideshow(dt: dt)
     }
 
-    // The freed bull celebrates with a loop of dance: every `endSceneDanceInterval` it
-    // performs one randomly-chosen animated move (walk is danced in place — its
-    // position never changes), held its burst duration then returning to idle via
-    // `advanceBossCosmetics` (a bow instead freezes at the bottom until the next move).
+    // A walk is danced in place (its position never changes), and a bow freezes at the bottom
+    // until the next move.
     endSceneDanceTimer -= dt
     if endSceneDanceTimer <= 0 {
       endSceneDanceTimer = Self.endSceneDanceInterval
@@ -468,9 +434,8 @@ extension GameState {
       commandBullMove(move, duration: Self.endSceneDanceMoveDuration)
     }
 
-    // …and vocalizes every few seconds while it dances — an equal-odds choice of a
-    // snort, a moo, a stomp, or (nil) staying quiet. Silent while a still image covers
-    // him; the roll still happens, so the RNG sequence doesn't depend on the slideshow.
+    // Silent while a still image covers him; the roll still happens, so the RNG sequence doesn't
+    // depend on the slideshow.
     endSceneMooTimer -= dt
     if endSceneMooTimer <= 0 {
       endSceneMooTimer = Double.random(in: Self.endSceneMooIntervalRange, using: &bossRNG)
@@ -480,8 +445,6 @@ extension GameState {
       }
     }
 
-    // Hearts and roses keep flying up from the couple on their own random cadence (the
-    // chime only when the couple is in view).
     endSceneBurstTimer -= dt
     if endSceneBurstTimer <= 0 {
       endSceneBurstTimer = Double.random(in: Self.endSceneBurstIntervalRange, using: &bossRNG)
@@ -492,19 +455,15 @@ extension GameState {
     }
   }
 
-  /// The x-midpoint of the reunited pair (dancer + freed matador) — the origin the
-  /// hearts and roses fly up from.
   private var coupleMidX: CGFloat {
     (playerX + bullfighterX) / 2
   }
 
-  /// The reunion payoff: a small fan of hearts and roses blooming over the pair as
-  /// the matador arrives. Deterministic spread (indexed, not RNG) so it reads the
-  /// same every win and the tests stay stable.
+  /// Deterministic spread (indexed, not RNG) so it reads the same every win and the tests stay
+  /// stable.
   private func spawnReunionBurst(midX: CGFloat) {
     let glyphs = ["❤️", "🌹", "❤️", "🌹", "❤️"]
     for (index, glyph) in glyphs.enumerated() {
-      // Fan out from the center: −2…+2 columns, alternating heights.
       let column = CGFloat(index - glyphs.count / 2)
       let dx = column * 22
       let dy = CGFloat(index.isMultiple(of: 2) ? -78 : -94)
@@ -512,8 +471,6 @@ extension GameState {
     }
   }
 
-  /// The boss counterpart of the climb pipeline, routed from `update(currentTime:)`
-  /// for every phase except `.climb`.
   func updateBoss(dt: CGFloat) {
     let dtSeconds = Double(dt)
     advanceBossCosmetics(dt: dtSeconds)
@@ -534,8 +491,6 @@ extension GameState {
     }
   }
 
-  /// Flipbook phases, one-shot burst expiry, shake decay, and jaleo aging — shared
-  /// by every boss phase.
   private func advanceBossCosmetics(dt: Double) {
     playerPhase += dt
     bullPhase += dt
@@ -599,7 +554,6 @@ extension GameState {
     }
   }
 
-  /// The bull's demo animation for each move.
   static func bullDanceAction(_ move: DanceMove) -> BullAction {
     switch move {
     case .pasoLeft, .pasoRight: return .walk
@@ -640,14 +594,11 @@ extension GameState {
     spawnJaleo(text, x: playerX, y: spawnY, size: size, riseRate: travel / Self.jaleoSpeechDuration, ttl: Self.jaleoSpeechDuration)
   }
 
-  /// True during the brief hold after a phrase is echoed correctly — drives the blue
-  /// success particle burst.
   var isPhraseSuccess: Bool {
     phase == .duel && duelState == .phraseResult(success: true)
   }
 
-  /// Tap routing for the boss's full-screen tap layer: skip the intro, or skip the
-  /// victory hold into the end scene. The end scene has no tap layer; only X leaves it.
+  /// The end scene has no tap layer; only X leaves it.
   func handleBossTap() {
     switch phase {
     case .bossIntro:
@@ -665,12 +616,12 @@ extension GameState {
   /// the debug path exercises the same setup the played-through path does.
   func debugJumpToEndScene() {
     guard phase == .climb else { return }
-    enterBossIntro()          // freeze the climb, clear the field, set intro anchors
+    enterBossIntro()
     bossTransition = 1
-    snapActorsToStage()       // bull/dancer at their marks, matador on his pedestal
+    snapActorsToStage()
     banked = Self.meterNotches
-    enterVictory()            // → .victory (bull bows, status bar latches)
-    enterEndScene()           // → .endScene (the living reunion loop)
+    enterVictory()
+    enterEndScene()
   }
 
   static func lerp(_ a: CGFloat, _ b: CGFloat, _ t: CGFloat) -> CGFloat {

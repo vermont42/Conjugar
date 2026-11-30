@@ -87,7 +87,6 @@ struct RecognitionChoicesView: View {
     .sensoryFeedback(.selection, trigger: personNumber)
   }
 
-  /// The moods the level asks a tense of.
   private var moods: [RecognitionMood] {
     RecognitionMood.allCases.filter { mood in
       mood.tenses.contains { recognition.choice(for: $0) != nil }

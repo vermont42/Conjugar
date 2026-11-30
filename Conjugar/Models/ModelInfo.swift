@@ -35,12 +35,9 @@ nonisolated struct ModelInfo: Identifiable, Hashable, Sendable {
   let verbs: [VerbMapEntry]
   let irregularityPercent: Int
 
-  /// The class number uniquely identifies a model row — used for SwiftUI
-  /// navigation and list identity.
   var id: String { classNumber }
 
-  /// Every displayable model row, built once. Order is unspecified; `ModelSort`
-  /// supplies the display orders.
+  /// Order is unspecified; `ModelSort` supplies the display orders.
   static let all: [ModelInfo] = {
     var verbsByClass: [String: [VerbMapEntry]] = [:]
     for entry in VerbMap.shared.entriesByFrequency {
@@ -72,7 +69,6 @@ nonisolated struct ModelInfo: Identifiable, Hashable, Sendable {
     hasher.combine(classNumber)
   }
 
-  /// Every row, by its class number.
   static let byClassNumber: [String: ModelInfo] = Dictionary(uniqueKeysWithValues: all.map { ($0.classNumber, $0) })
 
   /// The row whose page lists a verb under its default sense, which is the model the verb page
@@ -101,8 +97,6 @@ nonisolated struct ModelInfo: Identifiable, Hashable, Sendable {
     return Int((Double(differingCount) / Double(allSlots.count) * 100.0).rounded())
   }
 
-  /// The compared slot set: every person-bearing simple tense across all seven
-  /// persons, plus the two non-finite forms.
   private static var allSlots: [EngineTense] {
     var slots: [EngineTense] = [.participioPasado, .gerundio]
     for personNumber in EnginePersonNumber.allCases {

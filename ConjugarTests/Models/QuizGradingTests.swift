@@ -236,7 +236,6 @@ import Testing
   }
 }
 
-/// Commands are asked of every person but yo, tú included.
 @MainActor
 @Suite struct QuizPersonRotationTests {
   private func commandPersons(level: QuizLevel, region: Region, quizzes: Int) -> [DisplayTense: [DisplayPersonNumber: Int]] {

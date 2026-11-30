@@ -42,7 +42,6 @@ struct SmallWidgetView: View {
   }
 }
 
-/// The verb + gloss + frequency-rank line shared by the home-screen sizes.
 struct WidgetVerbHeader: View {
   let snapshot: WidgetSnapshot
 

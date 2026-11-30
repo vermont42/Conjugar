@@ -15,7 +15,6 @@
 // through `TenseBridge` so futuro perfecto de subjuntivo picks up the derived
 // futuro de subjuntivo of haber (hubiere) for free.
 nonisolated enum CompoundTense {
-  /// The form of a compound `DisplayTense`: "haber-in-tense participle".
   static func conjugate(infinitive: String, tense: DisplayTense, personNumber: DisplayPersonNumber) -> Result<String, ConjugatorError> {
     guard case let .success(haberTense) = tense.haberTenseForCompoundTense() else {
       fatalError("\(tense.displayName) is not a compound tense.")

@@ -34,7 +34,6 @@ nonisolated struct DailyStreak: Codable, Equatable, Sendable {
       }
     }
 
-    /// Whether one more session today would keep the streak, which the results offer.
     var awaitsRepairSession: Bool {
       if case let .repairable(_, sessionsToday) = self {
         return sessionsToday > 0
@@ -44,7 +43,6 @@ nonisolated struct DailyStreak: Codable, Equatable, Sendable {
   }
 
   static let storageKey = "dailyStreak"
-  /// Sessions on the day after a missed day that repair the streak.
   static let repairSessionCount = 2
 
   /// Finished daily sessions by day, keyed `2026-11-24` as `CalendarDay` names a day: in the
@@ -145,7 +143,6 @@ nonisolated struct DailyStreak: Codable, Equatable, Sendable {
     sessions = sessions.filter { (Self.dayNumber(key: $0.key, calendar: calendar) ?? .min) >= firstKept }
   }
 
-  /// The day of `date` in the calendar's time zone, as `CalendarDay` names it.
   static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
     CalendarDay.string(for: date, in: calendar.timeZone)
   }

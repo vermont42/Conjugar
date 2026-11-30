@@ -22,7 +22,6 @@ enum AuthoredSentenceCheck {
     text.lowercased().split { !$0.isLetter }.map(String.init)
   }
 
-  /// The sentence with its braces and what they hold taken out.
   static func outsideBraces(_ text: String) -> String {
     var result = ""
     var isInside = false
@@ -41,7 +40,6 @@ enum AuthoredSentenceCheck {
     return result
   }
 
-  /// What is wrong with a sentence written in `written`, labeled `id`, or nothing.
   @MainActor
   static func problems(of sentence: GapSentence, id: String, written: DisplayPersonNumber) -> [String] {
     var problems: [String] = []

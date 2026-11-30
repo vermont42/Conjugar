@@ -36,12 +36,10 @@ nonisolated enum SpanishMarks {
     "\(open)\(spanish)\(close)"
   }
 
-  /// The line as the screen shows it, without its marks.
   static func plain(_ marked: String) -> String {
     marked.filter { $0 != open && $0 != close }
   }
 
-  /// The line as VoiceOver reads it, its marked runs tagged Spanish.
   static func spoken(_ marked: String) -> AttributedString {
     var result = AttributedString()
     var run = ""
@@ -70,7 +68,6 @@ nonisolated enum SpanishMarks {
   }
 }
 
-/// A VoiceOver announcement whose Spanish runs are read in a Spanish voice.
 enum SpokenAnnouncement {
   /// The announcement as VoiceOver receives it. On screen VoiceOver reads a Text's
   /// `languageIdentifier`, but an announcement is an attributed string handed to UIKit, which

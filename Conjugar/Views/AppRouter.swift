@@ -80,10 +80,8 @@ final class AppRouter {
   /// onboarding "Meet the Tutor" CTA. `InfoBrowseView` consumes and clears it.
   var pendingTutor = false
   /// Records that an onboarding game-preview CTA was tapped, so the presenting cover's
-  /// `onDismiss` launches the game rather than the CTA itself — the game cover must
-  /// never open over the still-dismissing onboarding cover (two covers can't share the
-  /// anchor at once). Both onboarding presenters (`MainTabView`, `SettingsView`) route
-  /// through this one flag + helper.
+  /// `onDismiss` launches the game rather than the CTA itself. The game cover must never open
+  /// over the still-dismissing onboarding cover, since two covers can't share the anchor at once.
   var pendingGameAfterOnboarding = false
 
   /// The practice set `MainTabView`'s sheet shows: none while the tour or the game covers the
@@ -103,14 +101,12 @@ final class AppRouter {
     pendingGameAfterOnboarding = true
   }
 
-  /// Run from the onboarding cover's `onDismiss`: presents the game if a CTA requested it.
   func launchGameAfterOnboardingIfRequested() {
     guard pendingGameAfterOnboarding else { return }
     pendingGameAfterOnboarding = false
     showGame = true
   }
 
-  /// Settings' Show Onboarding: the tour again, as a reshow.
   func reshowOnboarding() {
     isOnboardingReshow = true
     showOnboarding = true
@@ -123,13 +119,8 @@ final class AppRouter {
   }
 
   /// Route a `conjugar://` deeplink. `docs/feature_architecture.md` § Deeplinks has the grammar
-  /// and every route: `verb/<infinitive>` (bare or with "se", so `verb/arrepentirse` opens
-  /// arrepentir, or `verb/random`), with `match`, a form the page marks, and `cells`, the cells it
-  /// marks when `match` alone would mark more; `search`, with its text in `q`;
-  /// `info/<stableKey>` (or a position); `list/<key>`, a collection; `quiz` (any target starts a
-  /// quiz, except `quiz/set`, a practice set, `quiz/daily`, a daily session, `quiz/challenge`, a
-  /// daily challenge, and `quiz/tab`, the tab alone); and `game`. The scheme and the route are compared
-  /// without regard to case, and a target is not.
+  /// and every route. The scheme and the route are compared without regard to case, and a target
+  /// is not.
   /// A link to a verb page, a search, or a quiz may name the surface it came from in `source`
   /// (`?source=widget`); a link that names none reports `deeplink`. A practice set reports only
   /// `qrCode` or `sharedLink` (`PracticeSetRequest.source(of:)`). Unknown routes, unknown
@@ -211,11 +202,9 @@ final class AppRouter {
         pendingQuizStart = source
       }
     case URL.gameHost:
-      // `conjugar://game/boss` is the boss fight's debug entry and
-      // `conjugar://game/end` jumps straight to its end scene (same host, one
-      // path component); plain `conjugar://game` starts the climb as always.
-      // The flags are consumed only by `GameView.onAppear`, so ignore them when the
-      // game is already up — otherwise one lingers and hijacks the next plain `game`.
+      // `conjugar://game/boss` is the boss fight's debug entry and `conjugar://game/end` jumps
+      // straight to its end scene. The flags are consumed only by `GameView.onAppear`, so they are
+      // ignored when the game is already up; otherwise one lingers and hijacks the next plain `game`.
       if !showGame {
         switch url.lastPathComponent {
         case "boss": pendingBossEntry = true

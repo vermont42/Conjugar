@@ -12,8 +12,6 @@ enum VerbSort: String, ListSort {
   case frequency
   case alphabetical
 
-  /// Spanish collation. Defined on `VerbMap`, which is `nonisolated` and needs it for the
-  /// last tie-break in `ranked(_:)`; this enum is `@MainActor` like everything unannotated.
   static let spanish = VerbMap.spanish
 
   var localizedDisplayName: String {

@@ -36,7 +36,6 @@ struct ModelBrowseView: View {
       VStack(spacing: 0) {
         ScrollViewReader { proxy in
           ScrollView {
-            // The featured collections lead the tab and step aside while a search is typed.
             if !search.isSearching {
               collectionsSection
                 .id("top")
@@ -109,13 +108,11 @@ struct ModelBrowseView: View {
         Current.reviewPrompter.promptableActionHappened()
       }
     }
-    // A model page, a verb page, and the pages they lead to push onto this stack.
     .pushesVerbPages(onto: $navigationPath)
   }
 }
 
 extension ModelBrowseView {
-  /// The featured collections: rows on iPhone, cards on iPad.
   private var collectionsSection: some View {
     VStack(alignment: .leading, spacing: Layout.defaultSpacing) {
       ListHeading(L.VerbCollection.heading)

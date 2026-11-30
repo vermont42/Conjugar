@@ -745,7 +745,7 @@ plans/                          # What Claude writes to get another session to d
 │                                          #   the letter keys covering the quiz's answer field. Three phases. Not started
 ├── voice_memo_bugs/                       # His six screenshots at half size, screenshot_1.jpg to screenshot_6.jpg
 ├── gap_sentences_batch_1.md               # The review sheet of the first 118 sentences (the 25 most frequent verbs), from gap_sentences.py
-├── gap_sentences_next_batch.md            # The next batch of sentences and choices: two drafts to approve, hiding a tense the context forces (D17), the thin pools
+├── gap_sentences_next_batch.md            # The next batch of sentences and choices: two drafts to approve, hiding a tense the context forces, the thin pools
 ├── choice_questions_batch_1.md            # The review sheet of the first 45 choice questions (which tense a speaker would use), from choice_questions.py
 ├── pedagogy_variant_audit.md              # Which alternate Spanish forms the quiz accepts (rio/rió, frito, satisface,
 │                                          #   adecúo, vos hablés…), with RAE sources per row and Josh's rulings

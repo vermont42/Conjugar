@@ -6,8 +6,7 @@ call-and-response flamenco dance-off against the bull.
 
 Code: `Conjugar/Views/GameView.swift` (the whole UI) and `Conjugar/Models/Game/`
 (`GameModels.swift`, `GameState.swift`, and the `GameState+…` extensions). Strings live in
-`L.Game`. The original design documents are `plans/game_la_subida.md` and
-`plans/game_boss_llamada.md`.
+`L.Game`.
 
 ## Running the game in the simulator
 
@@ -86,7 +85,7 @@ The climb is split across `GameState+Obstacles.swift` (the rolling obstacle sets
     aren't showing (mid-jump and on a ladder, which render capeless) — `isCarriedCapeVisible`,
     so the two are never on screen together. It swings a **quarter-turn through a jump**:
     clockwise facing right, counter-clockwise facing left, unwinding on landing
-    (`updateCapeRotation` at `capeRotationRate` deg/s). Collecting a cape while already caped
+    (`updateCapeRotation` at `capeRotationDegreesPerSecond`). Collecting a cape while already caped
     snaps it back to standard orientation; the next jump turns it again.
   - **speed ⚡** — the dancer's walk + climb ×2 (`speedFactorNow`) **and the bull's pacing ×2**
     (`bullSpeedFactorNow`), so the whole scene quickens. Translation only: both flipbooks stay

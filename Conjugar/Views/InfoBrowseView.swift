@@ -16,8 +16,6 @@ struct InfoBrowseView: View {
   @Environment(AppRouter.self) private var router
   @State private var navigationPath = NavigationPath()
   @State private var infoDifficulty: InfoDifficulty = Current.settings.infoDifficulty
-  // Programmatic push of the tutor, triggered by the onboarding "Meet the Tutor" CTA
-  // via `router.pendingTutor` (the in-list NavigationLink handles manual taps).
   @State private var showTutor = false
 
   private var aboutInfos: [Info] {
@@ -64,10 +62,6 @@ struct InfoBrowseView: View {
           }
         }
       }
-      // iPad / regular width: cap the grouped list to a comfortable measure and
-      // center it, filling the surround with the same grouped background so the
-      // sections sit in a centered column instead of stretching edge-to-edge. A
-      // no-op on iPhone (narrower than the cap).
       .readingWidth()
       .background(Color(.systemGroupedBackground).ignoresSafeArea())
       .navigationTitle(L.BrowseInfo.localizedTitle)
@@ -75,8 +69,8 @@ struct InfoBrowseView: View {
         InfoView(info: info) { target in navigationPath.append(target) }
       }
       .navigationDestination(isPresented: $showTutor) { TutorView() }
-      // Consume the onboarding tutor deep-link: `.task(id:)` runs both when the Info
-      // tab first appears with the flag already set and when it flips while visible.
+      // `.task(id:)` runs both when the Info tab first appears with the flag already set and
+      // when it flips while visible.
       .task(id: router.pendingTutor) {
         guard router.pendingTutor else { return }
         router.pendingTutor = false
@@ -84,8 +78,7 @@ struct InfoBrowseView: View {
           showTutor = true
         }
       }
-      // An `info` link's article, pushed onto the tab's list. `initial` covers a link that
-      // arrives before the tab first appears.
+      // `initial` covers a link that arrives before the tab first appears.
       .onChange(of: router.pendingInfo, initial: true) { _, info in
         guard let info else { return }
         router.pendingInfo = nil
@@ -96,9 +89,6 @@ struct InfoBrowseView: View {
       .onAppear {
         Current.analytics.signal(name: .viewInfoBrowseView)
       }
-      // Poll the on-device model's availability while this screen is visible; SwiftUI
-      // cancels the task on disappear, so the tutor row flips live without any manual
-      // start/stop pairing.
       .task { await Current.languageModelService.monitorAvailability() }
       .onChange(of: infoDifficulty) { _, newValue in
         Current.settings.infoDifficulty = newValue
@@ -120,10 +110,6 @@ struct InfoBrowseView: View {
     .accessibilityIdentifier("info_row_\(info.stableKey)")
   }
 
-  // The conjugation-tutor entry point. Reads the `@Observable` service's live
-  // availability: a tappable row when the on-device model is ready, otherwise a
-  // reason row (tap to open Settings when Apple Intelligence is merely off). The
-  // whole section hides only when there is neither availability nor a reason.
   @ViewBuilder
   private var tutorSection: some View {
     let service = Current.languageModelService

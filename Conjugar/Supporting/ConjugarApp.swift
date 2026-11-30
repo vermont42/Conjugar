@@ -9,8 +9,7 @@ import SwiftUI
 import TipKit
 
 // Under XCTest we launch a minimal placeholder scene instead of the full UI, so the test
-// bundle drives an app process that isn't racing the real UI. `World.chooseWorld()`
-// selects `World.unitTest`.
+// bundle drives an app process that isn't racing the real UI.
 @main
 enum AppLauncher {
   static func main() {
@@ -23,9 +22,7 @@ enum AppLauncher {
 }
 
 struct ConjugarApp: App {
-  // Kept only for the delegate hooks the App lifecycle doesn't cover: UIKit
-  // appearance config, the UI-test-World launch-argument override, and
-  // Utterer setup / became-active analytics.
+  // Kept only for the delegate hooks the App lifecycle doesn't cover.
   @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
   // Held here rather than by MainTabView so that a menu command, such as Command-F, can route,
   // and shared so that the Home Screen quick action's scene delegate can too.
@@ -36,16 +33,15 @@ struct ConjugarApp: App {
     // gitignored Conjugar/Secrets.xcconfig as TELEMETRY_DECK_APP_ID, is surfaced
     // through the TelemetryDeckAppID Info.plist key, and is read here. A missing
     // or empty value leaves AnalyticsReal uninitialized, so it drops every signal
-    // rather than crashing — a fresh clone without Secrets.xcconfig still builds.
+    // rather than crashing; a fresh clone without Secrets.xcconfig still builds.
     let appID = Bundle.main.infoDictionary?["TelemetryDeckAppID"] as? String ?? ""
     Current.analytics.initialize(appID: appID)
     // Before any view can start a quiz of its own, whose entry this would report.
     QuizAbandonment.reportAndClear(getterSetter: Current.getterSetter, analytics: Current.analytics)
 
-    // TipKit shows nothing until configured, so the `tipsEnabled` kill switch —
-    // flipped off before capturing screenshots — hides every tip app-wide with no
-    // per-call-site changes. Configured here (only the real app, never TestApp, is
-    // launched by AppLauncher), so the unit-test process never touches TipKit.
+    // TipKit shows nothing until configured, so the `tipsEnabled` kill switch hides every tip
+    // app-wide. Configured here (only the real app, never TestApp, is launched by AppLauncher),
+    // so the unit-test process never touches TipKit.
     if TipDisplay.tipsEnabled {
       try? Tips.configure()
     }

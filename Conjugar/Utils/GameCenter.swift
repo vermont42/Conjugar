@@ -42,11 +42,6 @@ extension QuizLevel {
 
 /// The decision the Quiz screen makes about the Game Center opt-in, on appear and again once
 /// the hub itself is on screen.
-///
-/// Extracted as a pure, `nonisolated` function so the gating logic is
-/// unit-testable without a live GameKit session. `GameCenterPromptTests` pins the
-/// truth table, so an inverted guard (one that authenticates only users who said No)
-/// cannot slip in silently.
 nonisolated enum GameCenterPrompt: Equatable {
   /// Already authenticated, or the user opted out — leave them alone.
   case doNothing

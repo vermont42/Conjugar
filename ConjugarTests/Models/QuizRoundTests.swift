@@ -126,7 +126,6 @@ import Testing
     #expect(quiz.questions.count == 11)
   }
 
-  /// Nine right answers, a miss, and its re-ask right: 90 + 0 + 5.
   @Test func aRightReaskEarnsHalfAndCountsApart() {
     let quiz = makeQuiz()
     quiz.start()
@@ -141,7 +140,6 @@ import Testing
     #expect(quiz.reaskCorrectCount == 1)
   }
 
-  /// A slip on a re-ask still earns its second attempt, which earns the re-ask's 5.
   @Test func aReaskRightOnItsSecondAttemptEarnsHalf() {
     let quiz = makeQuiz()
     quiz.start(scope: .verbPage("hablar"))
@@ -310,7 +308,6 @@ import Testing
     #expect(Settings(getterSetter: getterSetter).quizClock == .show)
   }
 
-  /// The clock counts while hidden, but the Live Activity shows no time.
   @Test func aHiddenClockKeepsTheTimeOffTheLiveActivity() {
     for clock in QuizClock.allCases {
       let quiz = makeQuiz(clock: clock)

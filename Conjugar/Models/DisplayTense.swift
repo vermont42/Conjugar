@@ -162,7 +162,6 @@ nonisolated enum DisplayTense: String, CaseIterable {
     }
   }
 
-  /// A perfect tense, which the page composes as haber + participle.
   var isCompound: Bool {
     if case .success = haberTenseForCompoundTense() {
       return true
@@ -170,7 +169,6 @@ nonisolated enum DisplayTense: String, CaseIterable {
     return false
   }
 
-  /// The imperativo, positive or negative.
   var isCommand: Bool {
     self == .imperativoPositivo || self == .imperativoNegativo
   }

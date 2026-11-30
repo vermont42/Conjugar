@@ -69,9 +69,7 @@ struct PracticeItemTests {
     #expect(PracticeItem.pattern(tenseKey: "preterito", person: "xx", ending: "ar").cell == nil)
   }
 
-  /// Every cell a level asks, in each tense family, of a verb irregular there.
   @Test(arguments: [
-    // The yo presente's stem, and the cells nearest it.
     ("tener", DisplayTense.presenteDeIndicativo, DisplayPersonNumber.firstSingular, PracticeItem.Key.yoPresente),
     ("tener", .presenteDeIndicativo, .secondSingularTú, .yoPresente),
     ("dormir", .presenteDeIndicativo, .thirdSingular, .yoPresente),
@@ -88,10 +86,8 @@ struct PracticeItemTests {
     ("tener", .imperfectoDeSubjuntivo2, .firstSingular, .yoPretérito),
     ("tener", .futuroDeSubjuntivo, .firstSingular, .yoPretérito),
     ("dormir", .gerundio, .none, .yoPretérito),
-    // The yo futuro's.
     ("tener", .futuroDeIndicativo, .firstSingular, .yoFuturo),
     ("hacer", .condicional, .thirdPlural, .yoFuturo),
-    // The participle's, which every compound tense is built on.
     ("escribir", .participio, .none, .participio),
     ("escribir", .perfectoDeIndicativo, .firstSingular, .participio),
     ("hacer", .pluscuamperfectoDeSubjuntivo2, .thirdSingular, .participio),
@@ -110,7 +106,6 @@ struct PracticeItemTests {
   }
 
   @Test(arguments: [
-    // An irregular verb's regular cells share their ending's pattern.
     ("tener", DisplayTense.imperfectoDeIndicativo, DisplayPersonNumber.firstSingular, "pattern:imperfecto_de_indicativo:fs:er"),
     ("tener", .presenteDeIndicativo, .firstPlural, "pattern:presente_de_indicativo:fp:er"),
     ("tener", .presenteDeIndicativo, .secondSingularVos, "pattern:presente_de_indicativo:sv:er"),
@@ -157,9 +152,7 @@ struct PracticeItemTests {
     #expect(Array(PracticeItem.irregularCells(of: "hablar", builtOn: .yoPresente)).isEmpty)
   }
 
-  /// One verb of each kind the mapping must handle, and each frequent irregular verb: every cell
-  /// that exercises a key conjugation is one a review of that key conjugation can ask, so a review
-  /// always moves the item it was for, and the lookup schedules it.
+  /// One verb of each kind the mapping must handle, and each frequent irregular verb.
   @Test(arguments: [
     "tener", "ser", "ir", "haber", "estar", "hacer", "decir", "poder", "poner", "venir", "dar", "ver", "saber",
     "querer", "salir", "pedir", "dormir", "pensar", "jugar", "buscar", "llegar", "coger", "seguir", "leer",
@@ -179,7 +172,6 @@ struct PracticeItemTests {
     }
   }
 
-  /// Every cell the quiz can ask belongs to exactly one key conjugation's family.
   @Test func everyAskedCellHasOneKeyConjugation() {
     let cells = PracticeItem.Key.allCases.flatMap(\.cells)
     #expect(Set(cells).count == cells.count)

@@ -10,7 +10,7 @@ import Foundation
 /// The quizzes in progress, kept so that the next launch can report one that the app was left
 /// during. A quiz writes its entry as it starts and at each question, and removes it when it is
 /// quit or reaches its results, so an entry still present at launch belongs to a quiz that ended
-/// with the app. Entries are keyed by quiz, since a quiz in a sheet can run beside the Quiz tab's.
+/// with the app. Entries are keyed by quiz.
 enum QuizAbandonment {
   struct Entry: Codable, Equatable {
     let level: String

@@ -59,7 +59,6 @@ nonisolated struct StemFinalConsonant: ConjugationFeature {
     return (String(stem.dropLast(from.count)) + to, ending)
   }
 
-  // The consonant-swap catalog. `-ar` swaps fire before -e; `-er`/`-ir` swaps before -a/-o.
   static let oCar = StemFinalConsonant(from: "c", to: "qu", trigger: .beforeFrontE)   // tocar → toqué, toque
   static let oGar = StemFinalConsonant(from: "g", to: "gu", trigger: .beforeFrontE)   // pagar → pagué, pague
   static let oGuar = StemFinalConsonant(from: "gu", to: "gü", trigger: .beforeFrontE) // averiguar → averigüé
@@ -72,7 +71,7 @@ nonisolated struct StemFinalConsonant: ConjugationFeature {
 
 /// The slots both junction features share: unstressed -i- of the ending sits
 /// between the stem-final vowel/palatal and the next vowel. `PR{3s,3p}` + `GER` +
-/// `IS{all}` — every ending here begins with that -i- (-ió, -ieron, -iendo,
+/// `IS{all}`. Every ending here begins with that -i- (-ió, -ieron, -iendo,
 /// -iera…, -iese…).
 private nonisolated func isIGlideSlot(_ tense: EngineTense) -> Bool {
   switch tense {

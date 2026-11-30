@@ -11,11 +11,9 @@ struct Platform: Identifiable {
   let id: Int
   let level: Int
   let rect: CGRect
-  /// The y of the beam's top face — where entities' feet rest.
   var surfaceY: CGFloat { rect.minY }
 }
 
-/// A ladder connecting `lowerLevel`'s girder to `upperLevel`'s girder.
 struct Ladder: Identifiable {
   let id: Int
   let lowerLevel: Int
@@ -35,9 +33,6 @@ enum ObstacleStyle {
   case spin, face, upright
 }
 
-/// An obstacle "barrel" thrown by the bull — a country flag, animal, ball, vehicle,
-/// or sky glyph depending on the stage (see `GameState.stageObstacleEmojis`). Either
-/// rolling along `level`'s girder or `falling` toward `level - 1`.
 struct Obstacle: Identifiable {
   let id: Int
   var x: CGFloat
@@ -73,7 +68,6 @@ struct Obstacle: Identifiable {
   var fadeRemaining: Double = 0
   /// A `cortejo` chaser's pre-chase shiver-in-place window (0 once it starts pursuing).
   var vibrateRemaining: Double = 0
-  /// True once a `cortejo`-possessed obstacle begins pursuing its target.
   var isChaser: Bool = false
   /// The obstacle a `cortejo` chaser is pursuing (retargeted if it despawns).
   var chaseTargetID: Int?
@@ -89,9 +83,6 @@ struct Obstacle: Identifiable {
   }
 }
 
-/// A homing ❤️ projectile fired by a qualifying jump while the `flechazo` power-up is
-/// active — it pursues a random obstacle and destroys it on contact (see
-/// `GameState.updateHeartMissiles`). Rendered at half scale in `GameView`.
 struct HeartMissile: Identifiable {
   let id: Int
   var x: CGFloat
@@ -102,16 +93,10 @@ struct HeartMissile: Identifiable {
   var lifeRemaining: Double
 }
 
-/// Which palette color a `HitParticle` renders in. The obstacle-destruction burst is
-/// all `yellow`; the love/serenade bursts (`GameState.spawnFanfareParticles`) alternate
-/// yellow and blue around the fan.
 enum ParticleTint {
   case yellow, blue
 }
 
-/// A small particle in the burst thrown off when an obstacle is destroyed
-/// (see `GameState.spawnHitParticles` / `updateHitParticles`). Scatters outward under
-/// gravity and fades over its short life; rendered as a `tint`-colored dot in `GameView`.
 struct HitParticle: Identifiable {
   let id: Int
   var x: CGFloat
@@ -124,9 +109,8 @@ struct HitParticle: Identifiable {
   let tint: ParticleTint
 }
 
-/// A 🎵 serenade note spawned by a jump while La Serenata plays. It rides the bull —
-/// its position is re-read from the bull every frame, so it tracks him as he dances —
-/// and after `GameState.serenataNoteLife` bursts into yellow-and-blue particles.
+/// A 🎵 serenade note. Its position is re-read from the bull every frame, so it tracks him as
+/// he dances, and after `GameState.serenataNoteLife` it bursts into yellow-and-blue particles.
 struct SerenataNote: Identifiable {
   let id: Int
   var x: CGFloat
@@ -172,11 +156,8 @@ struct PlatformGap: Identifiable {
   var fadeRemaining: Double
 }
 
-/// A 🐂 charger in the El Encierro stampede (see GameState+Mechanics.swift):
-/// it runs straight across a single girder at 2× the stage's obstacle speed and
-/// despawns off-screen — no falling. Same damage/cape rules as an obstacle, with a
-/// tight `chargerHitSize` box. `direction` is +1 (moving right) / −1 (moving left);
-/// the glyph (left-facing) mirrors to face its travel.
+/// A 🐂 charger in the El Encierro stampede. `direction` is +1 (moving right) / −1 (moving
+/// left); the glyph (left-facing) mirrors to face its travel.
 struct Charger: Identifiable {
   let id: Int
   var x: CGFloat
@@ -186,17 +167,10 @@ struct Charger: Identifiable {
   var despawn: Bool = false
 }
 
-/// Which of La Subida's five power-ups a pickup grants (one kind per stage, drawn
-/// from a shuffle bag — see `GameState.powerUpBag`). `cape` is the muleta
-/// (invulnerability + smash); `speed` doubles walk AND climb speed; `serenata` makes
-/// the bull drop its guard and dance instead of throwing; `flechazo` makes a jump fire a
-/// homing ❤️ missile; `cortejo` makes a jump possess an obstacle that chases another.
 enum PowerUpKind: CaseIterable {
   case cape, speed, serenata, flechazo, cortejo
 }
 
-/// A collectable power-up sitting on a platform. A stage spawns only its drawn
-/// `kind` (`GameState.stagePowerUpKind`); collecting it starts that kind's timer.
 struct PowerUp: Identifiable {
   let id: Int
   let x: CGFloat
@@ -205,45 +179,22 @@ struct PowerUp: Identifiable {
   var collected: Bool
 }
 
-/// One of La Subida's five challenge mechanics — a timed disruption that fires once
-/// (then periodically) within a stage, drawn per stage from a shuffle bag (see
-/// `GameState.mechanicBag`), exactly like the power-ups:
-///
-///   • zombie   — obstacles slow to half speed and home toward the player (they keep
-///                their own emojis — no 🧟 swap; see GameState+Mechanics.swift).
-///   • encierro — 🐂 chargers stampede across the girders.
-///   • apagon   — the lights cut to a spotlight on the dancer.
-///   • terremoto — the ground shakes and gaps open in the girders.
-///   • camada   — the obstacles multiply: each eligible one spawns a baby.
 enum ChallengeMechanic: CaseIterable {
   case zombie, encierro, apagon, terremoto, camada
 }
 
-/// Which frame-count table the player's sprite flipbook cycles through. Every action
-/// — including the boss fight's `ole`/`stomp` dance moves — has its own hand-keyed
-/// rendered imageset (see GameState+Animation).
 enum PlayerAction {
   case idle, walk, climb, jump, cape, capeWalk, ole, stomp
 }
 
-/// Which frame-count table the bull's sprite flipbook cycles through. Every action —
-/// including the boss fight's `stomp`/`rear`/`bow` — has its own hand-keyed rendered
-/// imageset (see GameState+Animation).
 enum BullAction {
   case idle, walk, `throw`, stomp, rear, bow
 }
 
-/// The game's top-level phase. `climb` is La Subida's platforming; its update
-/// pipeline runs only there. `escape` is the between-stage beat (the bull flees
-/// upward carrying the matador; see `GameState+Stages.swift`). Everything else is the
-/// boss fight, driven by `GameState+BossFight.swift`.
 enum GamePhase {
   case climb, escape, bossIntro, duel, victory, endScene
 }
 
-/// The end scene's slideshow (`GameState+Slideshow.swift`): once the couple has
-/// reunited, the live scene alternates with two still portraits, each change an iris
-/// wipe.
 enum EndSceneSlide: CaseIterable {
   case live, toreros, familia
 
@@ -265,7 +216,6 @@ enum EndSceneSlide: CaseIterable {
     }
   }
 
-  /// The slide the next wipe opens on: live → toreros → familia → live.
   var next: EndSceneSlide {
     switch self {
     case .live: return .toreros
@@ -309,15 +259,11 @@ enum DanceGlyph {
 enum DanceMove: CaseIterable, Hashable {
   case pasoLeft, pasoRight, ole, stomp, cape, freeze
 
-  /// The moves a phrase is rolled from — everything but `freeze`, which round 3
-  /// injects into exactly one non-first slot.
   static let phraseMoves: [DanceMove] = [.pasoLeft, .pasoRight, .ole, .stomp, .cape]
 
   /// The glyph the pad button and the cue chip both render for this move. The echo
   /// is from memory — the pad must show exactly what the cue showed — so the
-  /// identity lives here and the two sites can't diverge. `ole` is the custom `ole`
-  /// symbol (Assets.xcassets), a solid arms-up desplante silhouette derived from
-  /// the `dancer_ole_3` sprite's peak frame. `freeze` appears only in cues: the
+  /// identity lives here and the two sites can't diverge. `freeze` appears only in cues: the
   /// correct echo is no input, so it has no pad button.
   var glyph: DanceGlyph {
     switch self {
@@ -349,16 +295,13 @@ enum DanceMove: CaseIterable, Hashable {
   }
 }
 
-/// Sub-state while `phase == .duel`.
 enum DuelState: Equatable {
-  case bullDemo(step: Int)             // bull performs; cue chips accumulate
-  case playerEcho(step: Int)           // input unlocked; compás bar sweeping
-  case phraseResult(success: Bool)     // jaleo pop, meter move, brief hold
-  case showboat                        // between rounds / after a fail; bull struts
+  case bullDemo(step: Int)
+  case playerEcho(step: Int)
+  case phraseResult(success: Bool)
+  case showboat
 }
 
-/// A floating, fading feedback shout (¡Olé! / ¡Uy! / ¡Eso!…), a score pop in words.
-/// Spawned by the boss judge, rendered as drifting `Text`.
 /// `size` is the font point size: per-move jaleos are modest, phrase-level events
 /// (¡Tu turno!, ¡Olé!) render big so they carry the dark mid-screen on device.
 struct JaleoPop: Identifiable {

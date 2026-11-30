@@ -102,7 +102,6 @@ struct QuizWidgetView: View {
     return answers
   }
 
-  /// 64-bit FNV-1a hash — a stable, process-independent seed for the answer shuffle.
   private func fnv1a(_ string: String) -> UInt64 {
     var hash: UInt64 = 0xcbf2_9ce4_8422_2325
     for byte in string.utf8 {
@@ -113,7 +112,6 @@ struct QuizWidgetView: View {
   }
 }
 
-/// A tiny deterministic RNG (SplitMix64) so answer order depends only on the question id.
 private struct SeededRNG: RandomNumberGenerator {
   private var state: UInt64
 

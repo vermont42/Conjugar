@@ -15,7 +15,7 @@ import Foundation
 
 nonisolated enum ExampleSource: Hashable {
   case literature(author: String, title: String, year: String)
-  case government(body: String) // gov/statistics — "Fuente:/Source: <body>".
+  case government(body: String)
   case claude // AI-authored tail.
   case other(String)
 

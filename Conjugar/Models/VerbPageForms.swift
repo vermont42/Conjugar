@@ -10,7 +10,6 @@
 struct VerbPageForms {
   let participio: String
   let gerundio: String
-  /// The future stem with its hyphen, "tendr-".
   let raizFutura: String
   let sections: [ConjugationSection]
   /// Whether the verb itself has a red letter, which the engine marks by writing it in uppercase:
@@ -37,9 +36,6 @@ struct VerbPageForms {
     sections.first { $0.rows.contains(where: \.isMarked) }?.id
   }
 
-  /// One section per tense, each a pronoun-ordered list of rows: yo where the tense has one, the
-  /// second singular as chosen, then the plural persons, with a defective verb's formless slot
-  /// blank.
   private static func sections(verb: String, marks: Set<ConjugationCell>, secondSingular: SecondSingularBrowse) -> [ConjugationSection] {
     var secondSingular = secondSingular
     let hidden: [SecondSingularBrowse: DisplayPersonNumber] = [.tu: .secondSingularVos, .vos: .secondSingularTú]
@@ -86,7 +82,6 @@ struct VerbPageForms {
   }
 }
 
-/// One card of the verb page: a tense and its rows.
 struct ConjugationSection: Identifiable {
   let table: ConjugationTable
   let rows: [ConjugationDisplayRow]
@@ -99,11 +94,10 @@ struct ConjugationDisplayRow: Identifiable {
   let pronoun: String?
   let form: String
   let isImperative: Bool
-  /// True for a cell that the search which opened the page matched.
+  /// True for a cell that the search, link, or quiz correction which opened the page matched.
   let isMarked: Bool
   var id: Int { index }
 
-  /// The form as displayed: imperatives are wrapped in ¡…!.
   var displayForm: String {
     isImperative ? "¡\(form)!" : form
   }
@@ -120,8 +114,6 @@ struct ConjugationDisplayRow: Identifiable {
     form.isEmpty ? nil : form.lowercased()
   }
 
-  /// What to speak on tap: pronoun + form for finite tenses, the bare form for
-  /// imperatives, all lowercased.
   var spokenText: String {
     if let pronoun {
       return "\(pronoun) \(form)".lowercased()

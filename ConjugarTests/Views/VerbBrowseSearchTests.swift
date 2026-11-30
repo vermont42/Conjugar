@@ -18,7 +18,6 @@ struct VerbBrowseSearchTests {
   private let learnerVerbs = LearnerVerbStore(getterSetter: GetterSetterFake())
   private let failures = FailureCounter()
 
-  /// Counts the sad trombones.
   private final class FailureCounter {
     var count = 0
   }
@@ -75,7 +74,6 @@ struct VerbBrowseSearchTests {
     #expect(reports == [SearchReport.ended(query: "hablo", source: .tab, matches: shownMatches).parameters])
   }
 
-  /// A space alone hides nothing and filters nothing: the tip, the card, and the full list stay.
   @Test func aSpaceAloneIsNotASearch() {
     let search = makeSearch()
     search.setText(" ")
@@ -215,7 +213,6 @@ struct VerbBrowseSearchTests {
     #expect(search.selection == VerbSort.mapLists[.frequency]?.first?.infinitive)
   }
 
-  /// On any keyboard, the iPhone's included, Return opens a highlighted row.
   @Test func returnOpensTheHighlightedRowOnAnyKeyboard() {
     let search = makeSearch()
     search.setText("ten")
@@ -263,7 +260,6 @@ struct VerbBrowseSearchTests {
     #expect(reports == [SearchReport.opened(query: "hablo", source: .tab, resultCount: search.results.count, kind: match.kind, position: 0).parameters])
   }
 
-  /// The row carries what it was drawn with, so a tap whose text has since changed opens it anyway.
   @Test func aRowOpensAsItWasDrawn() {
     let search = makeSearch(recents: ["tener"])
     search.setEngaged(true)
@@ -358,7 +354,6 @@ struct VerbBrowseSearchTests {
     #expect(reports == [SearchReport.ended(query: "hablo", source: .tab, matches: shownMatches).parameters])
   }
 
-  /// The same text again still begins a search from the request's source.
   @Test func aRequestForTheSameTextTakesTheRequestsSource() {
     let search = makeSearch()
     _ = search.request(SearchRequest(text: "fue", source: .deeplink))
@@ -375,7 +370,6 @@ struct VerbBrowseSearchTests {
     #expect(search.text == "ñ")
   }
 
-  /// On iPad two quick taps used to arrive reversed, or one was lost.
   @Test func lettersThatWaitArriveInTheOrderTapped() {
     let search = makeSearch()
     #expect(search.typeLetter("á", fieldIsFocused: false))

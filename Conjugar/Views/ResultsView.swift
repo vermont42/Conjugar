@@ -15,7 +15,6 @@ struct ResultsView: View {
   /// Starts a fresh Speed Round, which the results of one offer in place of Ten More, or another
   /// daily session, which a daily session's offer while a repair waits for its second.
   var onAnotherRound: (() -> Void)?
-  /// The rows whose example sentence is open.
   @State private var openExamples: Set<Int> = []
   /// Share Result's frame in window coordinates, which an iPad's share popover anchors to.
   @State private var shareButtonFrame = CGRect.zero
@@ -175,7 +174,6 @@ struct ResultsView: View {
     .card()
   }
 
-  /// "New personal best!", or the best this round did not beat.
   @ViewBuilder
   private var speedRoundBest: some View {
     if quiz.isNewSpeedRoundBest {

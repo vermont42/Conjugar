@@ -34,7 +34,6 @@ nonisolated struct ConjugationCell: Hashable, Sendable {
     self.init(tense: tense, personNumber: personNumber)
   }
 
-  /// The persons of a finite tense: the six, and vos.
   static let finitePersons: [DisplayPersonNumber] = [
     .firstSingular, .secondSingularTú, .secondSingularVos, .thirdSingular, .firstPlural, .secondPlural, .thirdPlural
   ]
@@ -149,7 +148,6 @@ nonisolated extension ConjugationMap {
     })
   }
 
-  /// The inverse of `init(paradigms:)`.
   func paradigms() -> [String: [String?]] {
     var paradigms: [String: [String?]] = [:]
     let indexes = Dictionary(uniqueKeysWithValues: Self.oneWordCells.enumerated().map { ($1, $0) })
@@ -184,8 +182,6 @@ nonisolated extension ConjugationMap {
 }
 
 nonisolated extension ConjugationMap {
-  /// The cells whose forms are one word: the infinitive, the gerund, the participle, the nine
-  /// simple tenses, and the imperativo positivo, every person and vos included.
   static let oneWordCells: [ConjugationCell] = {
     var cells = [DisplayTense.infinitivo, .gerundio, .participio].map { ConjugationCell(tense: $0, personNumber: .none) }
     for tense in DisplayTense.conjugatedTenses where !tense.isCompound && tense != .imperativoNegativo {

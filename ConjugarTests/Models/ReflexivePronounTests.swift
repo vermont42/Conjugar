@@ -92,10 +92,8 @@ struct ReflexivePronounTests {
   }
 
   /// A golden table of joined forms, whose accents the sweep below cannot see, since it compares
-  /// through `SpellingComparison.fold`. One verb of each shape: -ear, both kinds of -iar, -uir, a ue and an
-  /// ie diphthong, ü, qu, gu, e to i, a hiatus in -eír, and one-syllable commands. A reflexive-only
-  /// verb is read as its page writes it; any other has its bare forms joined by `attach`, as a
-  /// learner would write the reflexive.
+  /// through `SpellingComparison.fold`. A reflexive-only verb is read as its page writes it; any
+  /// other has its bare forms joined by `attach`, as a learner would write the reflexive.
   @Test("joined forms carry the accent Spanish writes", arguments: [
     ("contonear", ["contonéate", "contoneate", "contonéese", "contoneémonos", "contoneaos", "contonéense"], "contoneándose"),
     ("vanagloriar", ["vanaglóriate", "vanagloriate", "vanaglóriese", "vanagloriémonos", "vanagloriaos", "vanaglóriense"], "vanagloriándose"),
@@ -153,9 +151,9 @@ struct ReflexivePronounTests {
     #expect(Self.written(infinitive, .participio, .none) == Self.bare(infinitive, .participio, .none))
   }
 
-  /// A joined command or gerund has exactly one written accent, on the syllable the bare form
-  /// stressed, since every one of them now stresses its third syllable from the end or earlier,
-  /// or (vos, vosotros) keeps a final stress the pronoun makes regular or marks as a hiatus.
+  /// A joined command or gerund has at most one written accent, since every one of them stresses
+  /// its third syllable from the end or earlier, or (vos, vosotros) keeps a final stress the
+  /// pronoun makes regular or marks as a hiatus.
   @Test("every joined form has at most one written accent", arguments: reflexiveVerbs)
   func oneAccent(infinitive: String) {
     let joined = [Self.written(infinitive, .gerundio, .none)]

@@ -17,25 +17,20 @@
 // already derives the accented imperative (satisfaz/supón/obtén/convén) and every
 // other feature is prefix-invariant. Their class numbers alias the parent.
 nonisolated enum ModelCatalog {
-  /// The `VerbModel` for a class number, or `nil` if the number is unknown.
   static func model(forClass classNumber: String) -> VerbModel? {
     byClassNumber[classNumber]
   }
 
-  /// Every class number the catalog resolves (the keys of the map). Used by the
-  /// completeness test to assert all 106 numbers resolve.
   static var classNumbers: Set<String> {
     Set(byClassNumber.keys)
   }
 
   /// The exemplar (model verb) for a class number, the human-readable name the Verb
-  /// screen shows for a verb's model (reconocer → 7A → "conocer"). The prefix-accent alias classes (29-2, 30-1,
-  /// 31-1, 32-1) name the parent exemplar they ride.
+  /// screen shows for a verb's model (reconocer → 7A → "conocer").
   static func exemplar(forClass classNumber: String) -> String? {
     exemplarByClassNumber[classNumber]
   }
 
-  /// Build a `LiteralSlotOverride` from `(slot, form)` pairs (the catch-all residue).
   private static func residue(_ pairs: [(EngineTense, String)]) -> LiteralSlotOverride {
     LiteralSlotOverride(overrides: pairs.map { (slot: $0.0, form: $0.1) })
   }
@@ -46,7 +41,7 @@ nonisolated enum ModelCatalog {
     StemFeature(operation: .replaceWhole(whole), slots: Slot.isPresentSubjunctive)
   }
 
-  /// `y-add` restricted to the subj-from-1s slots (PI 1s + PS{all}) — the
+  /// `y-add` restricted to the subj-from-1s slots (PI 1s + PS{all}), the
   /// raer/roer **alternate** paradigm (rayo/raya, royo/roya).
   private static let yAddSubjunctive = StemFeature(operation: .append("y"), slots: Slot.isSubjFrom1s)
 
@@ -54,7 +49,6 @@ nonisolated enum ModelCatalog {
   static let comer = VerbModel(base: .er)
   static let subir = VerbModel(base: .ir)
 
-  // 1-x: -ar orthographic and accent sub-classes
   static let tocar = VerbModel(base: .ar, features: [StemFinalConsonant.oCar])
   static let pagar = VerbModel(base: .ar, features: [StemFinalConsonant.oGar])
   static let averiguar = VerbModel(base: .ar, features: [StemFinalConsonant.oGuar])
@@ -71,7 +65,6 @@ nonisolated enum ModelCatalog {
   static let actuar = VerbModel(base: .ar, features: [AccentStem.aU])
   static let enviar = VerbModel(base: .ar, features: [AccentStem.aI])
 
-  // 2-x: -er orthographic
   static let vencer = VerbModel(base: .er, features: [StemFinalConsonant.oCz])
   static let coger = VerbModel(base: .er, features: [StemFinalConsonant.oGj])
   static let leer = VerbModel(base: .er, features: [IYHiatus.oYhiatus])
@@ -79,7 +72,6 @@ nonisolated enum ModelCatalog {
   static let tañer = VerbModel(base: .er, features: [AbsorbIAfterPalatal.oLlñ])
   static let romper = VerbModel(base: .er, features: [IrregularParticiple("romp", "roto")])
 
-  // 3-x: -ir orthographic
   static let fruncir = VerbModel(base: .ir, features: [StemFinalConsonant.oCz])
   static let dirigir = VerbModel(base: .ir, features: [StemFinalConsonant.oGj])
   static let distinguir = VerbModel(base: .ir, features: [StemFinalConsonant.oGug])
@@ -101,14 +93,11 @@ nonisolated enum ModelCatalog {
   static let errar = VerbModel(base: .ar, features: [StemVowel.dIeYe])
 
   static let mostrar = VerbModel(base: .ar, features: [StemVowel.dUe])
-  // 4B-1 trocar = mostrar (d-ue) + o-car (c→qu): trueco/trueque/troqué.
   static let trocar = VerbModel(base: .ar, features: [StemVowel.dUe, StemFinalConsonant.oCar])
   static let colgar = VerbModel(base: .ar, features: [StemVowel.dUe, StemFinalConsonant.oGar])
   static let forzar = VerbModel(base: .ar, features: [StemVowel.dUe, StemFinalConsonant.oZar])
   static let agorar = VerbModel(base: .ar, features: [StemVowel.dUeGue])
-  // 4B-5 desosar = d-ue-hue on an -ar base (deshueso); oler is the -er cousin (5B-2).
   static let desosar = VerbModel(base: .ar, features: [StemVowel.dUeHue])
-  // 4B-6 avergonzar = d-ue-gue (GO→GÜE) + o-zar (Z→C): avergüenzo / avergüence / avergoncé.
   static let avergonzar = VerbModel(base: .ar, features: [StemVowel.dUeGue, StemFinalConsonant.oZar])
 
   static let perder = VerbModel(base: .er, features: [StemVowel.dIe])
@@ -128,17 +117,14 @@ nonisolated enum ModelCatalog {
   static let elegir = VerbModel(base: .ir, features: [StemVowel.rEiStr, StemVowel.rEiWk, StemFinalConsonant.oGj])
   static let seguir = VerbModel(base: .ir, features: [StemVowel.rEiStr, StemVowel.rEiWk, StemFinalConsonant.oGug])
   static let ceñir = VerbModel(base: .ir, features: [StemVowel.rEiStr, StemVowel.rEiWk, AbsorbIAfterPalatal.oLlñ])
-  // 6B-4 reír = subir + r-ei-str + r-ei-wk (re→ri) + a-i (ri→rí in STR) +
-  // collapse-ii + o-yhiatus — all end-anchored, so the 6 compounds (freír, sonreír,
+  // 6B-4 reír: all features are end-anchored, so the 6 compounds (freír, sonreír,
   // sofreír, refreír, desleír, engreír) conjugate on their own stem (frío, deslío)
   // rather than on a baked-in literal. The raise runs **before** a-i so the accent
   // lands on the raised i (río/ríe/ría). collapse runs **before** o-yhiatus so the
   // glide slots (PR{3s,3p}/GER/IS) drop the double-i (ri+ió→rió, ri+iendo→riendo)
   // instead of gliding (*riyó); o-yhiatus then supplies the hiatus accents on the
-  // unraised-stem slots (reí­ste/reímos/reísteis/reído, plus reímos PI-1p / reíd
-  // IMP-2p from its extended accent set). (The preferred frito/sofrito/refrito PP
-  // variants are per-verb data, out of scope; freír now yields
-  // the accepted regular freído.)
+  // unraised-stem slots (reíste/reímos/reísteis/reído, plus reímos PI-1p / reíd
+  // IMP-2p from its extended accent set).
   static let reir = VerbModel(base: .ir, features: [
     StemVowel.rEiStr, StemVowel.rEiWk,
     AccentStem.aI,
@@ -150,7 +136,6 @@ nonisolated enum ModelCatalog {
   static let morir = VerbModel(base: .ir, features: [StemVowel.dUe, StemVowel.rOuWk, IrregularParticiple("mor", "muerto")])
 
   static let conocer = VerbModel(base: .er, features: [StemFeature.zc])
-  // 7A-1 yacer = zc primary + c→zg (yazgo) and c→g (yago, with apocopated yaz) alternates.
   static let yacer = VerbModel(base: .er,
     features: [StemFeature.zc],
     alternates: [
@@ -176,23 +161,21 @@ nonisolated enum ModelCatalog {
   ])
 
   static let caer = VerbModel(base: .er, features: [StemFeature.g1ig, IYHiatus.oYhiatus])
-  // 9-1 raer = caer-build primary + a y-add alternate stack (rayo/raya).
   static let raer = VerbModel(base: .er,
     features: [StemFeature.g1ig, IYHiatus.oYhiatus],
     alternates: [[yAddSubjunctive, IYHiatus.oYhiatus]])
-  // 9-2 roer = THREE PI-1s/PS variants: regular roo (primary), g1-ig roigo, y-add royo.
   static let roer = VerbModel(base: .er,
     features: [IYHiatus.oYhiatus],
     alternates: [[StemFeature.g1ig, IYHiatus.oYhiatus], [yAddSubjunctive, IYHiatus.oYhiatus]])
 
-  // 10 oír = subir + y-add + g1-ig + o-yhiatus — all end-anchored, so desoír /
-  // entreoír conjugate on their own stem (desoímos / desoíd, not the base's literal).
+  // 10 oír: all features are end-anchored, so desoír / entreoír conjugate on their own
+  // stem (desoímos / desoíd, not the base's literal).
   // g1-ig is listed AFTER y-add so it wins in the overlapping subj-from-1s slots: PI
   // 1s oigo (not *oyo) and PS{all} oiga… (not *oya…), while y-add keeps the glide in
   // PI{2s,3s,3p}/IMP-2s (oyes/oye/oyen/oye). o-yhiatus's extended accent set
   // supplies the present-1p / imperative-2p hiatus accents (oímos / oíd) directly;
   // as literal residue they would break the prefix (desoír would give oímos).
-  // (An `a-stem` would be inert here — oír's stem "o" has no i/u for it to accent —
+  // (An `a-stem` would be inert here; oír's stem "o" has no i/u for it to accent,
   // so it is omitted to keep the irregularity score honest.)
   static let oir = VerbModel(base: .ir, features: [
     StemFeature.yAdd,
@@ -204,10 +187,9 @@ nonisolated enum ModelCatalog {
   static let valer = VerbModel(base: .er, features: [StemFeature.g1g, FutureEndings.fDr])
   static let asir = VerbModel(base: .ir, features: [StemFeature.g1g])
 
-  // 14 ver = comer + wp-i + residue (veo/vea-, veía-, monosyllable veis).
   static let ver = VerbModel(base: .er, features: [
-    StemFeature(operation: .append("e"), slots: Slot.isSubjFrom1s),  // veo, vea-
-    StemFeature(operation: .append("e"), slots: Slot.isImperfect),   // veía-
+    StemFeature(operation: .append("e"), slots: Slot.isSubjFrom1s),
+    StemFeature(operation: .append("e"), slots: Slot.isImperfect),
     PreteriteEndings.wpI,
     IrregularParticiple("v", "visto"),
     residue([
@@ -216,7 +198,6 @@ nonisolated enum ModelCatalog {
       (.imperativoAfirmativo(.secondSingularVos), "ve")  // monosyllable: no accent, unlike the derived *vé
     ])
   ])
-  // 14-1 prever = ver's stem rebuilds + monosyllable→polysyllable accent residue.
   static let prever = VerbModel(base: .er, features: [
     StemFeature(operation: .append("e"), slots: Slot.isSubjFrom1s),
     StemFeature(operation: .append("e"), slots: Slot.isImperfect),
@@ -232,7 +213,6 @@ nonisolated enum ModelCatalog {
   static let jugar = VerbModel(base: .ar, features: [StemVowel.dUUe, StemFinalConsonant.oGar])
   static let adquirir = VerbModel(base: .ir, features: [StemVowel.dIIe])
 
-  // 19 ser = comer + pret-fue + residue (suppletive PI/IM, PS sea-, IMP sé).
   static let ser = VerbModel(base: .er, features: [
     SuppletivePreterite.fue,
     subjunctiveStem("se"),
@@ -248,7 +228,6 @@ nonisolated enum ModelCatalog {
     ])
   ])
 
-  // 20 estar = cantar + sp-end(estuv) + residue (estoy + the stress-shift accents).
   static let estar = VerbModel(base: .ar, features: [
     StemFeature.strongPreterite(from: "est", to: "estuv"), PreteriteEndings.spEnd,
     residue([
@@ -260,7 +239,6 @@ nonisolated enum ModelCatalog {
     ])
   ])
 
-  // 21 haber = comer + sp-end(hub) + f-drope + residue (he/has/ha…, PS haya-).
   static let haber = VerbModel(base: .er, features: [
     StemFeature.strongPreterite(from: "hab", to: "hub"), PreteriteEndings.spEnd,
     FutureEndings.fDrope,
@@ -274,7 +252,6 @@ nonisolated enum ModelCatalog {
     ])
   ])
 
-  // 22 saber = comer + sp-end(sup) + f-drope + residue (PI 1s sé, PS sep-).
   static let saber = VerbModel(base: .er, features: [
     StemFeature.strongPreterite(from: "sab", to: "sup"), PreteriteEndings.spEnd,
     FutureEndings.fDrope,
@@ -282,7 +259,6 @@ nonisolated enum ModelCatalog {
     residue([(.presenteDeIndicativo(.firstSingular), "sé")])
   ])
 
-  // 23 caber = comer + sp-end(cup) + f-drope + residue (PI 1s quepo, PS quep-).
   static let caber = VerbModel(base: .er, features: [
     StemFeature.strongPreterite(from: "cab", to: "cup"), PreteriteEndings.spEnd,
     FutureEndings.fDrope,
@@ -290,7 +266,6 @@ nonisolated enum ModelCatalog {
     residue([(.presenteDeIndicativo(.firstSingular), "quepo")])
   ])
 
-  // 24 ir = subir + pret-fue + residue (voy/vas…, IM iba-, PS vaya-, ve/vamos, yendo).
   static let ir = VerbModel(base: .ir, features: [
     SuppletivePreterite.fue,
     subjunctiveStem("vay"),
@@ -309,7 +284,6 @@ nonisolated enum ModelCatalog {
     ])
   ])
 
-  // 25 dar = cantar + wp-i + residue (doy, the monosyllable accents dé/dais/deis).
   static let dar = VerbModel(base: .ar, features: [
     PreteriteEndings.wpI,
     residue([
@@ -321,7 +295,6 @@ nonisolated enum ModelCatalog {
     ])
   ])
 
-  // 26 poder = comer + d-ue + sp-end(pud) + f-drope + residue (GER pudiendo).
   static let poder = VerbModel(base: .er, features: [
     StemVowel.dUe,
     StemFeature.strongPreterite(from: "pod", to: "pud"), PreteriteEndings.spEnd,
@@ -329,14 +302,12 @@ nonisolated enum ModelCatalog {
     residue([(.gerundio, "pudiendo")])
   ])
 
-  // 27 querer = comer + d-ie + sp-end(quis) + f-drope (querr-).
   static let querer = VerbModel(base: .er, features: [
     StemVowel.dIe,
     StemFeature.strongPreterite(from: "quer", to: "quis"), PreteriteEndings.spEnd,
     FutureEndings.fDrope
   ])
 
-  // 28 decir's shared core (digo, dij-, dir-, dicho) — reused by the sub-classes.
   private static let decirCore: [ConjugationFeature] = [
     StemVowel.rEiStr, StemVowel.rEiWk,
     StemFeature.irregularFirstSingular(from: "dec", to: "dig"),
@@ -354,8 +325,8 @@ nonisolated enum ModelCatalog {
     StemFeature.strongPreterite(from: "dec", to: "dij"), PreteriteEndings.spJend
   ])
 
-  // 29 hacer = comer + hag- + sp-end(hic) + f-contract(har) + residue. Keyed on the
-  // end-anchored core `ac` (h-ac → h-ic), so satisfacer / deshacer ride free.
+  // 29 hacer is keyed on the end-anchored core `ac` (h-ac → h-ic), so satisfacer /
+  // deshacer ride free.
   static let hacer = VerbModel(base: .er, features: [
     StemFeature.irregularFirstSingular(from: "ac", to: "ag"),
     StemFeature.strongPreterite(from: "ac", to: "ic"), PreteriteEndings.spEnd,
@@ -364,12 +335,10 @@ nonisolated enum ModelCatalog {
     IrregularParticiple("ac", "echo"),
     ApocopatedImperative(finalSwap: ("c", "z"))
   ])
-  // 29-1 rehacer = hacer + accent residue (rehíce / rehízo).
   static let rehacer = VerbModel(base: .er, features: hacer.features + [residue([
     (.pretérito(.firstSingular), "rehíce"), (.pretérito(.thirdSingular), "rehízo")
   ])])
 
-  // 30 poner = comer + g1-g + sp-end(pus) + f-dr + residue (PP puesto, IMP pon).
   static let poner = VerbModel(base: .er, features: [
     StemFeature.g1g,
     StemFeature.strongPreterite(from: "pon", to: "pus"), PreteriteEndings.spEnd,
@@ -378,7 +347,6 @@ nonisolated enum ModelCatalog {
     ApocopatedImperative()
   ])
 
-  // 31 tener = comer + d-ie + g1-g + sp-end(tuv) + f-dr + apocopated tú (ten).
   static let tener = VerbModel(base: .er, features: [
     StemVowel.dIe,
     StemFeature.g1g,
@@ -388,7 +356,6 @@ nonisolated enum ModelCatalog {
     ApocopatedImperative()
   ])
 
-  // 32 venir = subir + d-ie + r-ei-wk + g1-g + sp-end(vin) + f-dr + apocopated tú (ven).
   static let venir = VerbModel(base: .ir, features: [
     StemVowel.dIe,
     StemVowel.rEiWk,
@@ -399,29 +366,23 @@ nonisolated enum ModelCatalog {
     ApocopatedImperative()
   ])
 
-  // 33 traer = comer + g1-ig(traig) + sp-jend(traj) + o-yhiatus (trayendo/traído).
   static let traer = VerbModel(base: .er, features: [
     StemFeature.g1ig,
     StemFeature.strongPreterite(from: "tra", to: "traj"), PreteriteEndings.spJend,
     IYHiatus.oYhiatus
   ])
 
-  // 34 conducir (-ducir) = subir + zc + sp-jend(-duj). The strong-preterite swap
-  // anchors on the shared "duc" tail (not "conduc") so every -ducir verb rides it
-  // (aducir → aduje, traducir → traduje) — the end-anchored payoff.
+  // 34 conducir: the strong-preterite swap anchors on the shared "duc" tail (not
+  // "conduc") so every -ducir verb rides it (aducir → aduje, traducir → traduje).
   static let conducir = VerbModel(base: .ir, features: [
     StemFeature.zc,
     StemFeature.strongPreterite(from: "duc", to: "duj"), PreteriteEndings.spJend
   ])
 
-  // 35 andar = cantar + sp-end(anduv).
   static let andar = VerbModel(base: .ar, features: [
     StemFeature.strongPreterite(from: "and", to: "anduv"), PreteriteEndings.spEnd
   ])
 
-  // 106 entries, one per distinct class number. The prefix-accent compounds
-  // 29-2/30-1/31-1/32-1 alias their parents (no distinct model — they ride
-  // hacer/poner/tener/venir by prefix-invariance).
   private static let byClassNumber: [String: VerbModel] = [
     "1": cantar,
     "1-1": tocar, "1-2": pagar, "1-3": averiguar, "1-4": cazar,
@@ -470,8 +431,7 @@ nonisolated enum ModelCatalog {
 
   // Mirrors `byClassNumber` key-for-key (a test asserts every class number has an
   // exemplar), naming each model's exemplar verb with its dictionary spelling
-  // (reír, oír, argüir). The alias classes 29-2/30-1/31-1/32-1 name the parent
-  // exemplar whose model they ride.
+  // (reír, oír, argüir).
   private static let exemplarByClassNumber: [String: String] = [
     "1": "cantar",
     "1-1": "tocar", "1-2": "pagar", "1-3": "averiguar", "1-4": "cazar",

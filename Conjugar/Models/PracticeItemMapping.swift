@@ -137,7 +137,7 @@ nonisolated extension PracticeItem {
   }
 
   /// The item's own cell: a key conjugation's (yo tengo, the participio), or the pattern's. Nil
-  /// for a key this version cannot read.
+  /// for a pattern whose tense this version cannot read.
   var cell: ConjugationCell? {
     switch self {
     case let .keyConjugation(_, key):

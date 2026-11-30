@@ -95,13 +95,11 @@ struct QuizTab: View {
         router.pendingQuizStart = nil
         handleQuizLink(.start(source: linkSource))
       }
-      // A tapped reminder's daily session.
       .onChange(of: router.pendingDailySession, initial: true) { _, linkSource in
         guard let linkSource else { return }
         router.pendingDailySession = nil
         handleQuizLink(.daily(source: linkSource))
       }
-      // A shared link's or the quiz widget's challenge.
       .onChange(of: router.pendingChallenge, initial: true) { _, request in
         guard let request else { return }
         router.pendingChallenge = nil
@@ -141,7 +139,6 @@ struct QuizTab: View {
         Text(L.Quiz.gameCenterMessage)
       }
     }
-    // A correction's links, and the links on the pages they open, push onto this stack.
     .pushesVerbPages(onto: $navigationPath)
     .environment(\.isBeneathQuiz, quiz.quizState == .inProgress)
     // A Speed Round's minute ends the round, whatever the learner is typing. Here rather than on
@@ -196,7 +193,6 @@ struct QuizTab: View {
     startFromResults(scope: scope)
   }
 
-  /// A new session from the results, typed into at once.
   private func startFromResults(scope: QuizScope) {
     showingResults = false
     startQuiz(scope: scope, firstFocusDelay: AnswerFocus.popDelay)

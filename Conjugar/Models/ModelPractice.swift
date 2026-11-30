@@ -23,10 +23,10 @@ struct ModelPracticeGroup: Identifiable {
   let verbs: [String]
   /// The items the group's answers move: the key conjugation each verb's blanks record
   /// (`VerbEssentials.blanks(for:allows:)`). pedir's pidió moves its yo pretérito, built on pedí,
-  /// as pido moves its yo presente. pensar's
-  /// pensé is regular and nothing irregular is built on it, so its answer moves the -ar pretérito's
-  /// pattern, which every regular verb shares and no model owns. Stored, since a model's verbs do
-  /// not change and `isKnown(in:)` reads them for every model on the hub.
+  /// as pido moves its yo presente. pensar's pensé is regular and nothing irregular is built on
+  /// it, so its answer moves the -ar pretérito's pattern, which every regular verb shares and no
+  /// model owns. Stored, since a model's verbs do not change and `isKnown(in:)` reads them for
+  /// every model on the hub.
   let items: [PracticeItem]
 
   init(classNumber: String, exemplar: String, verbs: [String]) {
@@ -159,7 +159,6 @@ nonisolated struct ModelPracticeSession: Hashable, Identifiable, Sendable {
 }
 
 extension ModelPracticeSession {
-  /// "Verbs Like pensar", as the model's page titles its collection, or "Mixed: pensar".
   var title: String {
     let exemplar = ModelCatalog.exemplar(forClass: classNumber) ?? classNumber
     switch mode {

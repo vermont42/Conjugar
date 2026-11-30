@@ -113,7 +113,6 @@ nonisolated enum DailyChallenge {
     }
   }
 
-  /// 64-bit FNV-1a.
   static func stableSeed(for text: String) -> UInt64 {
     var hash: UInt64 = 0xcbf2_9ce4_8422_2325
     for byte in text.utf8 {
@@ -200,7 +199,6 @@ nonisolated enum DailyChallenge {
   /// Where each day begins first: the Line Islands of Kiribati, at UTC+14.
   static let earliestTimeZone = TimeZone(secondsFromGMT: 14 * 3_600) ?? .gmt
 
-  /// The day whose challenges `contentVersion` draws.
   static let referenceDay = "2026-11-24"
 
   /// Eight hex digits that a challenge's link carries, so that the app can say when a friend's link
@@ -235,7 +233,6 @@ nonisolated enum DailyChallenge {
 }
 
 nonisolated extension Region {
-  /// The region as a challenge's link and key name it.
   var linkKey: String {
     switch self {
     case .spain:
@@ -289,7 +286,6 @@ nonisolated struct DailyChallengeResult: Codable, Equatable, Sendable {
     outcomes.map(\.dot).joined()
   }
 
-  /// "35 / 50".
   var pointsLine: String {
     "\(score) / \(DailyChallenge.maximumScore)"
   }
@@ -301,8 +297,6 @@ nonisolated struct DailyChallengeResult: Codable, Equatable, Sendable {
     return L.DailyChallenge.spokenResult(right: right, secondTry: secondTry, count: outcomes.count, score: score, maximum: DailyChallenge.maximumScore)
   }
 
-  /// The title, the date in the app's language and the level, the dots and the points, a link that
-  /// opens the same challenge, and the App Store.
   func shareText(locale: Locale = DailyChallenge.appLocale) -> String {
     L.DailyChallenge.shareText(
       date: key.longDate(locale: locale),
@@ -317,7 +311,6 @@ nonisolated struct DailyChallengeResult: Codable, Equatable, Sendable {
 }
 
 extension DailyChallengeResult {
-  /// The share sheet with `shareText()`, and `tapShareChallenge`.
   @MainActor func share(anchorRect: CGRect?) {
     signalShare()
     ShareSheet.present(
@@ -343,7 +336,6 @@ nonisolated extension DailyChallenge {
 }
 
 nonisolated extension DailyChallenge.Key {
-  /// "November 24, 2026", the day in the language given.
   func longDate(locale: Locale = DailyChallenge.appLocale) -> String {
     let formatter = DateFormatter()
     formatter.calendar = CalendarDay.calendar

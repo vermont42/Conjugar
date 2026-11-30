@@ -17,7 +17,6 @@ nonisolated struct VerbLookup: Sendable {
     /// second.
     case verb(VerbMapEntry, sense: Int = 0)
 
-    /// The word is this form of this verb: fue, of ir.
     case form(MatchedForm, of: VerbMapEntry)
 
     /// The word is neither a verb nor a form, but other kinds of match found verbs: part of an
@@ -137,7 +136,6 @@ nonisolated struct VerbLookup: Sendable {
     return MatchedForm.marks(of: match, on: infinitive, hiding: hidden) == Set(cells) ? nil : cells
   }
 
-  /// The answer as the shortcut speaks and shows it, one finding per line.
   func answer() -> String {
     findings.map { finding in
       switch finding {

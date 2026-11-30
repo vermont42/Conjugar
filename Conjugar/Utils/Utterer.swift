@@ -30,7 +30,7 @@ class Utterer {
     utter("")
   }
 
-  // Extracted from `setup` because the session outlives its configuration: a media-services reset
+  // Separate from `setup` because the session outlives its configuration: a media-services reset
   // reverts the category to the system-default `.soloAmbient`, and an interruption deactivates the
   // session, with nothing re-establishing either on its own. `.soloAmbient` would also break the
   // contract above by silencing the user's music rather than mixing with it. `SoundPlayerReal`

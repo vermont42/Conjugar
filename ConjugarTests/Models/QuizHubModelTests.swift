@@ -35,7 +35,6 @@ struct QuizHubModelTests {
     PracticeItem.pattern(of: ConjugationCell(tense: tense, personNumber: personNumber), ending: ending)!
   }
 
-  /// Five items Beginner asks: two key conjugations and three patterns.
   private static let fiveItems: [PracticeItem] = [
     key("tener", .yoPresente),
     key("ser", .yoPresente),
@@ -55,7 +54,6 @@ struct QuizHubModelTests {
     }
   }
 
-  /// A hub over a record built by `record`, at Beginner in Spain, its quiz's clock at `today`.
   private func makeHub(_ record: (inout PracticeRecord) -> Void = { _ in }) -> Hub {
     var practiceRecord = PracticeRecord()
     record(&practiceRecord)
@@ -148,7 +146,6 @@ struct QuizHubModelTests {
     #expect(row.detail == L.DailyChallenge.doneToday(result.pointsLine))
   }
 
-  /// A hub drawn on the next day offers the next day's challenge, not the result of the one taken.
   @Test func theNextDayOffersTheNextChallenge() {
     let hub = makeHub()
     hub.practice.recordChallenge(DailyChallengeResult(key: DailyChallenge.Key(date: Self.today, level: .beginner, region: .spain), outcomes: [.right]))

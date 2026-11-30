@@ -22,9 +22,8 @@ import Testing
       QuizLevel.allCases.map { (region, $0) }
     }
 
-    // Both shuffle modes, each from a fixed seed, so that a failure is reproduced on the next run
-    // (a regression must not hide behind randomness, which is how `manecer` dodged CI); the
-    // shuffled ones over five seeds. Each must score the maximum for a perfect run.
+    // Both shuffle modes, each from a fixed seed, so that a failure is reproduced on the next run;
+    // the shuffled ones over five seeds.
     for (shouldShuffle, seed) in [(false, UInt64(0))] + (UInt64(1)...5).map({ (true, $0) }) {
       for testCase in cases {
         let quiz = Quiz.test(level: testCase.level, region: testCase.region, seed: seed, shouldShuffle: shouldShuffle)

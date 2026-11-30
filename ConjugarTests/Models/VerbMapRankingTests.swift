@@ -10,15 +10,6 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-// Frequency ranking. `verbModelMap.xml` stores counts — `hi` (CORPES XXI lemma hits) and
-// `gb` (the Google Books tie-breaker) — and `VerbMap.ranked(_:)` derives the dense
-// 1…4,811 rank from them at parse time. These tests cover the derivation on a fixture
-// small enough to reason about, the invariants of the real map, and the agreement between
-// the app's ordering and `docs/frequencies.txt`, which the pipeline writes from the same
-// XML with a hand-rolled imitation of ICU's Spanish collation. That last one is the
-// load-bearing test: where Python and ICU disagree, Python is wrong, and only a comparison
-// finds it.
-//
 // Nonisolated: `VerbMap` and everything it touches are, and keeping the suite that way
 // lets it run in parallel with the rest.
 @Suite("VerbMap frequency ranking")
@@ -73,7 +64,6 @@ struct VerbMapRankingTests {
     #expect(zurear.bookHits == 50)
     #expect(zurear.hitsAreProvisional)
 
-    // A verb with no `gb` parses to nil, not to zero.
     #expect(try #require(map.entry(for: "ñoñear")).bookHits == nil)
   }
 
@@ -83,9 +73,6 @@ struct VerbMapRankingTests {
     let ordered = map.entries.values
       .sorted { $0.frequencyRank < $1.frequencyRank }
       .map(\.infinitive)
-    // ser wins on hi. nadar/obrar/ñoñear tie at hi=500: nadar's 900 beats obrar's 200, and
-    // ñoñear has no gb at all, so it goes last of the three. zurear (450, estimated) and
-    // apostar (400) then rank on hi like anything else.
     #expect(ordered == ["ser", "nadar", "obrar", "ñoñear", "zurear", "apostar"])
   }
 
@@ -103,8 +90,6 @@ struct VerbMapRankingTests {
     let zurear = try #require(map.entry(for: "zurear"))
     let apostar = try #require(map.entry(for: "apostar"))
     #expect(zurear.hitsAreProvisional)
-    // 450 > 400, so the estimate outranks the measurement. Nothing about the flag enters
-    // the sort; it exists only so the provisional population stays countable.
     #expect(zurear.frequencyRank < apostar.frequencyRank)
   }
 
@@ -115,8 +100,6 @@ struct VerbMapRankingTests {
     #expect(apostar.isHomonym)
     #expect(apostar.classNumbers == ["4B", "1"])
     #expect(apostar.hits == 400)
-    // Seven <verb> elements, six spellings: ranks run 1...6, and rankCount counts
-    // spellings rather than elements.
     #expect(map.rankCount == 6)
     #expect(apostar.frequencyRank == 6)
   }

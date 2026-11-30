@@ -16,14 +16,11 @@
 import Foundation
 
 nonisolated enum ContentCaches {
-  /// Force all three content caches to load. Any key works — the caches load the full
-  /// file on first access — so a sentinel infinitive that isn't in the tables is fine.
   static func warm() {
     let sentinel = "__warm__"
     _ = Etymology.text(for: sentinel)
     _ = ExampleData.example(for: sentinel)
     _ = MedievalData.examples(for: sentinel)
-    // The related verbs' index, which the verb page's card reads.
     _ = VerbRelations.shared
     // The Models tab's rows and its featured collections, which conjugate about a thousand
     // verbs: 0.3 to 0.8 s of the tab's first visit in a Debug build in the simulator.

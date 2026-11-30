@@ -50,7 +50,6 @@ nonisolated struct PracticeSet: Equatable, Sendable {
   /// back of a classroom when projected.
   static let maximumQRCodeListCount = 30
 
-  /// The set as its QR code carries it: a list's first `maximumQRCodeListCount` verbs.
   var forQRCode: PracticeSet {
     guard let listCount, listCount > Self.maximumQRCodeListCount, case .list(let infinitives) = custom.verbSet else {
       return self
@@ -136,15 +135,12 @@ extension PracticeSet {
     "\(tensesSummary(levelFallback: levelFallback))\n\(verbsSummary(levelFallback: levelFallback))"
   }
 
-  /// The chosen tenses' Spanish names, or the level that sets them.
   func tensesSummary(levelFallback: QuizLevel) -> String {
     custom.tenses.isEmpty
       ? "\(L.PracticeSet.byLevel): \((level ?? levelFallback).localizedName)"
       : custom.orderedTenses.map(\.titleCaseName).joined(separator: ", ")
   }
 
-  /// The verb set's title, or "Starred Verbs" and their count for a shared My Verbs, or the level
-  /// that sets them.
   func verbsSummary(levelFallback: QuizLevel) -> String {
     if isStarredVerbs, let listCount {
       return "\(L.PracticeSet.starredVerbs) · \(L.BrowseVerbs.verbCount(count: listCount))"

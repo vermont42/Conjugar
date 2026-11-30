@@ -46,7 +46,6 @@ import Testing
     }
   }
 
-  /// A level changed in Settings mid-quiz changes the next quiz, not the board this one posts to.
   @Test func theLevelIsTheOneTheQuizBeganAt() {
     let spy = GameCenterSpy()
     let (quiz, settings) = makeQuiz(level: .beginner, gameCenter: spy)

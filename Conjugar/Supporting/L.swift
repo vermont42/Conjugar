@@ -382,8 +382,8 @@ nonisolated enum L {
       String(localized: "Game.apagonAnnouncement")
     }
 
-    // La Subida — the two newer mechanic announcements (the bull "speaks" them). Both are
-    // narrative sentences and localize en/es, following the `zombieAnnouncement` precedent.
+    // La Subida — the earthquake and multiply announcements (the bull "speaks" them). Both are
+    // narrative sentences and localize en/es, as `zombieAnnouncement` does.
     static var earthquakeAnnouncement: String {
       String(localized: "Game.earthquakeAnnouncement")
     }
@@ -988,12 +988,12 @@ nonisolated enum L {
       String(localized: "ModelPractice.heading")
     }
 
-    /// The card's line for a model of ten verbs or fewer.
+    /// The card's line for a model of fewer than ten verbs.
     static var descriptionAll: String {
       String(localized: "ModelPractice.descriptionAll")
     }
 
-    /// The card's line for a model of more than ten verbs.
+    /// The card's line for a model of ten verbs or more.
     static var descriptionFrequent: String {
       String(localized: "ModelPractice.descriptionFrequent")
     }

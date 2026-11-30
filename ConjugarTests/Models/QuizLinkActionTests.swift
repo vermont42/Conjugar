@@ -16,7 +16,6 @@ import Testing
 @MainActor
 @Suite struct QuizLinkActionTests {
   private static let key = DailyChallenge.Key(day: "2026-11-28", level: .beginner, region: .spain)
-  /// Noon of the key's day.
   private static let now = CalendarDay.noon(of: "2026-11-28") ?? .distantPast
 
   private static let requests: [(QuizLinkAction.Request, QuizScope)] = [
@@ -55,8 +54,7 @@ import Testing
     #expect(checked == 24)
   }
 
-  // A quiz link over the results once started a quiz beneath them, which then listed its unasked
-  // questions as missed.
+  // A quiz started beneath the results would list its unasked questions as missed.
   @Test func aQuizLinkOverTheResultsPopsThem() {
     let action = QuizLinkAction.action(for: .start(source: .deeplink), isQuizInProgress: false, isShowingResults: true, isChallengeTaken: false, now: Self.now)
     #expect(action == .start(.allVerbs(source: .deeplink), popsResults: true))
@@ -94,7 +92,6 @@ import Testing
     #expect(action("2026-11-01", now: atTheLineIslands) == starts("2026-11-01"))
   }
 
-  /// A link from another version says so before its challenge starts.
   @Test func aLinkFromAnotherVersionNotesItBeforeStarting() {
     let action = QuizLinkAction.action(
       for: .challenge(Self.key, source: .challengeLink, isFromAnotherVersion: true),

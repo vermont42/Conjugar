@@ -13,12 +13,12 @@
 // `vos` is supplemental but is a first-class person from the start so it never
 // becomes a later core-type change.
 nonisolated enum EnginePersonNumber: CaseIterable {
-  case firstSingular        // yo
-  case secondSingular       // tú
-  case secondSingularVos    // vos
+  case firstSingular
+  case secondSingular
+  case secondSingularVos
   case thirdSingular        // él / ella / usted
-  case firstPlural          // nosotros
-  case secondPlural         // vosotros
+  case firstPlural
+  case secondPlural
   case thirdPlural          // ellos / ellas / ustedes
 
   /// The six standard persons, in canonical order (vos excluded — it is a

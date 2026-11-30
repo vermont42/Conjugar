@@ -9,9 +9,7 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-/// The week of verbs and questions that the app writes for the widgets, so that they change at
-/// midnight without the app being opened. Nonisolated: it touches only the engine, the verb map,
-/// and value types.
+/// Nonisolated: it touches only the engine, the verb map, and value types.
 struct WidgetWeekTests {
   private func entry(_ infinitive: String) throws -> VerbMapEntry {
     try #require(VerbMap.shared.entry(for: infinitive))
@@ -28,7 +26,6 @@ struct WidgetWeekTests {
     try JSONDecoder().decode(WidgetWeek.self, from: try JSONEncoder().encode(week))
   }
 
-  // The writer, driven for a day, gives that day and the six after, each with VerbDraw's verb.
   @Test func aWeekHoldsSevenDatedDaysOfVerbDrawsVerbs() throws {
     let myVerbs = try ["churruscar", "abolir", "arrepentir"].map(entry)
     let date = try day(325, hour: 8)
@@ -99,7 +96,7 @@ struct WidgetWeekTests {
         week = next
       }
       let current = try #require(week)
-      // The eighth day and after repeat the last day written, as decided.
+      // The eighth day and after repeat the last day written.
       guard VerbDraw.isMyVerbsDay(dayNumber), let lastDay = current.days.last, CalendarDay.string(for: date) <= lastDay.dateString else {
         continue
       }
@@ -148,7 +145,6 @@ struct WidgetWeekTests {
     #expect(oneDay.myVerbsTurns == nil)
   }
 
-  // The widget shows the day of its own date, not the first in the file.
   @Test func theTimelineShowsEachDayFromItsMidnight() throws {
     let week = try #require(WidgetSnapshotWriter.makeWeek(for: try day(10), myVerbs: []))
     let calendar = CalendarDay.calendar

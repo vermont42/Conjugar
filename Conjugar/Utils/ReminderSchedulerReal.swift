@@ -18,7 +18,6 @@ final class ReminderSchedulerReal: ReminderScheduler {
   /// between fetching, removing, and adding, and two at once could interleave, an older plan's
   /// reminders landing after a newer plan removed them.
   private var scheduling: Task<Void, Never>?
-  /// Counts the calls, so that a call superseded before its turn does nothing.
   private var generation = 0
 
   init(center: ReminderCenter = ReminderCenterReal()) {

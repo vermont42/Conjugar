@@ -14146,3 +14146,53 @@ keep changing a DRY violation, so the one copy lives in Konjugieren
 it. A sweep marks its commit with a `Comment-Sweep: since <hash>` trailer, so the next run finds
 its baseline in this repo's git history rather than in a ledger inside the shared file.
 `plans/sweep_comments.md` now points there too.
+
+## The first comment sweep under the shared plan (2026-11-30)
+
+Josh ran `~/Desktop/workspace/Konjugieren/plans/comment_sweep.md` here, Conjugar's first run under
+it, so it was a full sweep: every comment judged, not only those added since a baseline. The tree
+held about 8,400 comment lines below the file headers, more than twice Konjugieren's, in 353 Swift
+files, plus the scripts and four long-lived docs. They went out in 23 Strict batches, one
+Permissive batch for the tooling, and one Docs batch, to 25 Sonnet agents in five waves. The diff
+came to 252 files, 2,766 lines out and 853 in. The build, SwiftLint, and all 1,708 tests passed
+unchanged.
+
+The game files carried most of the clutter, as Conjuguer's had: about 300 descriptive helper docs,
+mechanic labels, and narrated steps across `GameState`, `GameModels`, `GameView`, and their tests.
+Conjuguer's blanket game ruling is scoped to Conjuguer, so the agents judged each comment on its
+merits instead. Josh then accepted the result as Conjugar's own ruling, debug launch-variable docs
+included, since `docs/game.md` lists the hooks and two of the docs had gone stale.
+
+Reading the diff rather than the reports earned its keep again. One test batch deleted the
+linguistic test intent in `ConjugatorTests`: the niegue/negué divergence, discernir as the control
+case for a diphthong without a raise, querré's doubled r, and the STR/WK splits of sentir, pedir,
+and dormir. That file was reverted and given only its narration fixes by hand, and later briefs
+told the test agents outright that a note on which sense a verb takes, or why a form surprises, is
+a keep. Even so, one of them deleted the note that aterrar's "terrify" sense is aterro and its
+"demolish" sense atierro, and it went back. An agent deleted the `// PI`, `// PS`, `// IMP` labels
+on `EngineTense`'s cases as restatements, not seeing that they are the only legend for the slot
+shorthand every engine comment uses. Josh ruled the shorthand vocabulary rather than a citation of
+the reference taxonomy, so it stays.
+
+Agents' corrections needed checking as much as their deletions. Three were wrong. One "corrected"
+`EngineTense`'s ten simple tenses to eleven by counting cases, though the -ra and -se imperfect
+subjunctives are one tense. Another struck "g-stems" for ten/pon/sal/ven, which are exactly that. A third rewrote three dated measurements in `ConjugationMapTests` from a
+different file, when a dated figure is true as a record of its day. Many corrections were right. A
+Speed Round test's odds, figured for a batch seam, were really one in three over the cycle seams.
+A widget doc said "at most" of a cut that can run one character over. `Haptic`'s header named a
+`selection` case the enum lacks. And a comment said the Test Me button's clipboard symbol was
+chosen because the Quiz tab's cap read poorly, though the tab has shown the bull for some time.
+
+The sweep turned up some work outside its remit, which Josh then chose to do. `LinkButtonStyle`
+and `GameState.nearestObstacleToPlayer()` had no callers and are gone.
+`twelveChallengesFromLinksDoNotReopenTodays` recorded twelve challenges into a store that now keeps
+400, so it could no longer fail the way it was written to; it is gone too, since the cap test
+covers the store. Four docs whose only content was a contract now live in names instead
+(`didRespawnFromChargerCollisions`, `fireCortejoIfReady`, `capeRotationDegreesPerSecond`,
+`demoSecondsPerMove`), and four docs stacked above the wrong declaration moved onto the right
+one. The plan's comment-only checker flagged `SymbolValidityTests.swift` falsely, because it
+reads a Swift regex literal's quotes as a string; the new false positive went into the plan.
+
+The run cost 23 points of the five-hour window, from 16% to 39%. The plan's commit step defers to
+this repo's rule, so the sweep sits uncommitted for Josh's `/commit-and-push`, whose message must
+end with the `Comment-Sweep: full` trailer that the next run takes as its baseline.

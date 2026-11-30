@@ -9,18 +9,11 @@
 import Testing
 @testable import Conjugar
 
-// The DisplayTense/DisplayPersonNumber → Conjugator bridge the UI conjugates through:
-// simple tenses map onto `EngineTense`; the compound (perfect) tenses, imperativo
-// negativo, and futuro de subjuntivo are composed/derived here because `EngineTense`
-// deliberately does not model them.
-//
 // UPPERCASE spans in the expectations are the irregularity-highlight encoding
 // (`IrregularityMarker`): the letters that differ from the verb's regular
 // composition, which `ConjugationText` renders red.
 @Suite("TenseBridge (DisplayTense/DisplayPersonNumber → Conjugator)")
 struct TenseBridgeTests {
-  /// Bridge-conjugate, returning the form or nil on failure (a failure surfaces
-  /// as a clear mismatch).
   static func form(_ infinitive: String, _ tense: DisplayTense, _ personNumber: DisplayPersonNumber) -> String? {
     if case .success(let conjugated) = TenseBridge.conjugate(infinitive: infinitive, tense: tense, personNumber: personNumber) {
       return conjugated

@@ -57,13 +57,11 @@ struct VerbVisitTrackerTests {
     _ = tracker.appeared(at: at(0))
     let leave = tracker.enteredBackground(at: at(20))
     #expect(ended(leave) == ["deepestSection": "header", "dwell": "15-60s"])
-    // Ending twice sends one leave.
     let secondLeave = tracker.enteredBackground(at: at(21))
     #expect(secondLeave == nil)
     let comeback = tracker.becameActive(at: at(100))
     #expect(began(comeback)?.source == .resume)
     #expect(isArrival(comeback) == false)
-    // Already visiting: a second activation begins nothing.
     let secondComeback = tracker.becameActive(at: at(101))
     #expect(secondComeback == nil)
   }
@@ -139,7 +137,6 @@ struct VerbVisitTrackerTests {
     #expect(tracker.visibleSections == [.compound, .etymology])
     let leave = tracker.coveredChanged(true, at: at(10))
     #expect(ended(leave)?["deepestSection"] == "header")
-    // A visit resumed before the learner scrolls starts from the top too.
     let comeback = tracker.coveredChanged(false, at: at(20))
     #expect(began(comeback)?.deepestSection == .header)
 

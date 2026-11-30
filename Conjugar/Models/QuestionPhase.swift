@@ -18,7 +18,6 @@ nonisolated enum QuestionPhase: Equatable, Sendable {
   /// choice of two can be a lucky guess, and the reason is the lesson.
   case chosen(Int)
 
-  /// A first attempt that earned a second, and why.
   struct FirstAttempt: Equatable, Sendable {
     /// As typed, or for Name the Form its answer's summary.
     let text: String
@@ -34,7 +33,6 @@ nonisolated enum QuestionPhase: Equatable, Sendable {
     case recognition(RecognitionGrade)
   }
 
-  /// Whether the question waits for the learner to continue.
   var isHeld: Bool {
     switch self {
     case .corrected, .chosen:

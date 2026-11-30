@@ -94,7 +94,6 @@ nonisolated struct LearnerVerbs: Codable, Equatable, Sendable {
     Array(newestFirst(by: \.lastOpened).filter { !isStarred($0) }.prefix(Self.recentLimit))
   }
 
-  /// What My Verbs holds: the starred verbs, then the recent ones not starred.
   var myVerbs: [String] {
     starred + recentUnstarred
   }

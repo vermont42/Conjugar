@@ -14,14 +14,12 @@ import Foundation
 nonisolated enum MedievalData {
   private static let cache = MedievalCache()
 
-  /// Every Medieval-Spanish example for a bare infinitive (possibly empty).
   static func examples(for infinitive: String) -> [MedievalExample] {
     cache.examples(for: infinitive)
   }
 }
 
-/// Loads `MedievalExamples.json` once. `@unchecked Sendable` + a lock mirrors
-/// `VerbMap`'s load-once cache so the lookup stays `nonisolated`.
+/// `@unchecked Sendable` behind a lock keeps the lookup `nonisolated`.
 nonisolated private final class MedievalCache: @unchecked Sendable {
   private let lock = NSLock()
   private var examples: [String: [MedievalExample]]?

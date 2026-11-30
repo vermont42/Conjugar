@@ -13,13 +13,10 @@ import CoreGraphics
 import Foundation
 
 extension GameState {
-  /// How long the current wipe takes: an iris, or a shorter crossfade under Reduce Motion.
   var endSceneWipeDuration: Double {
     endSceneCrossfade ? Self.endSceneCrossfadeDuration : Self.endSceneIrisDuration
   }
 
-  /// The wipe's eased progress (smoothstep), which the view uses for the iris diameter
-  /// and the crossfade.
   var endSceneIrisEased: CGFloat {
     Self.smoothstep(CGFloat(endSceneIrisProgress))
   }
@@ -30,9 +27,6 @@ extension GameState {
     endSceneSlide.isImage || (endSceneIncomingSlide?.isImage ?? false)
   }
 
-  /// How visible the live scene's overlays (the ¡Victoria! title, the "bull is impressed"
-  /// line, the confetti) are: fully on the live slide, gone under an image, and fading
-  /// with the wipe between the two.
   var endSceneOverlayOpacity: Double {
     let t = Double(endSceneIrisEased)
     switch (endSceneSlide.isImage, endSceneIncomingSlide?.isImage) {

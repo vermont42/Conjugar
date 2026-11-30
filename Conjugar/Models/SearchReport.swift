@@ -26,7 +26,6 @@ nonisolated struct SearchTracker: Sendable {
   /// The surface that opened the field, until a letter begins its search or the field closes.
   private var nextSource: AnalyticsSource?
 
-  /// The query of the search in progress.
   var query: String? {
     search?.query
   }

@@ -10,8 +10,7 @@ import SwiftUI
 /// Items that open on a tap: on compact width, a stack of rows, each above a divider, every other
 /// one faintly gold; on regular width, an adaptive grid of carded cells. Lazy in both, because the
 /// Verbs tab and the regular -ar model hold thousands of verbs. The caller draws each item's label,
-/// which learns from `rowLabelStyle` whether it is a row or a card. The Verbs tab's list, the
-/// Models tab's models and collections, and `VerbEntryList` use it.
+/// which learns from `rowLabelStyle` whether it is a row or a card.
 struct AdaptiveRows<Item, ID: Hashable, Label: View>: View {
   let items: [Item]
   /// Each item's identity, which is also what a `ScrollViewProxy` scrolls to.

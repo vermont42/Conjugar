@@ -8,7 +8,6 @@
 
 import Foundation
 
-/// What an answered question earned, in points.
 nonisolated enum ConjugationResult: Int {
   case totalMatch = 10
   /// Right on the second attempt, which a slip or an error the quiz can name earns

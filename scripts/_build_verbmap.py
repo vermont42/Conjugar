@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 6 (B/B2) — build the verb→model map bundle resource for Conjugar.
+"""Build the verb→model map bundle resource for Conjugar.
 
 Turns `docs/annex_b_verb_models.md` (4,818 verbs → book model number) into an
 attribute-based XML resource the app loads at launch:
@@ -17,7 +17,7 @@ intentionally leaves room for future optional attributes (`tnr` reflexive gloss,
 Reproducible: re-running reproduces the resource byte-for-byte from the markdown
 plus the checked-in gloss sources.
 
-Glosses (B2) are sourced in priority order so existing curation is reused and only
+Glosses are sourced in priority order so existing curation is reused and only
 the genuinely-missing ones are authored fresh:
   1. oracle class headers (docs/spanish_models.md, "cantar — *to sing*")
   2. the old app's verbs.xml `tn` attribute (~213 verbs)        [oracle wins ties]
@@ -40,10 +40,10 @@ DOCS = os.path.join(REPO, "docs")                                 # <repo>/docs
 
 ANNEX = os.path.join(DOCS, "annex_b_verb_models.md")
 ORACLE = os.path.join(DOCS, "spanish_models.md")
-# The legacy engine's verb list, removed in the migration. load_old_xml_glosses()
-# returns {} when it is absent, so this stays a soft dependency -- the 149 glosses
-# only it supplied were rescued into docs/glosses/legacy_verbs_xml_glosses.tsv, which
-# load_authored_glosses() picks up like any other slice.
+# The legacy engine's verb list, a soft dependency: load_old_xml_glosses() returns {}
+# when it is absent. The 149 glosses only it supplied live in
+# docs/glosses/legacy_verbs_xml_glosses.tsv, which load_authored_glosses() picks up
+# like any other slice.
 OLD_VERBS_XML = os.path.join(REPO, "Conjugar", "Models", "verbs.xml")
 GLOSS_DIR = os.path.join(DOCS, "glosses")                         # authored slice files
 VERB_COUNTS = os.path.join(REPO, "frequency", "verb_counts.json")  # see frequency/README.md
@@ -71,7 +71,7 @@ HOMONYMS = {
 # (Conjugar/Models/verbs.xml) but are ABSENT from Annex B: neologisms /
 # slang that post-date the 2010 book (to google, to go viral, …). Appended after the
 # Annex B rows so the map is a strict superset of BOTH the book's 4,818 and the
-# shipping app's verb list — no app verb regresses in the migration. Each is
+# shipping app's verb list, so no app verb is lost. Each is
 # (infinitive, book class number, terse gloss, reflexive); glosses are terse-ified
 # from the legacy `tn`. All four are simple -ar verbs (the old engine parents them to
 # hablar = regular class 1; viralizar to cazar = 1-4, z->c so viralicé).
@@ -89,8 +89,8 @@ EXTRA_VERBS = [
 # in the comments below are the retired export's, kept as the reason each was added.
 # Three are everyday verbs (circular, quejarse, egresar); three are rare — respectar
 # and adir are DEFECTIVE (see EXTRA_DEFECTIVE → def_worklist.md), hacendar is merely
-# archaic. Full defectivity is NOT enforced yet (a later phase, mirroring Conjuguer);
-# for now the engine over-generates the missing forms.
+# archaic. Full defectivity is NOT enforced yet; for now the engine over-generates the
+# missing forms.
 FREQ_GAP_VERBS = [
     ("circular",  "1",  "circulate",          False),  # rank 510, regular -ar
     ("quejar",    "1",  "complain",           True),   # rank 693, reflexive (quejarse)
@@ -104,7 +104,7 @@ FREQ_GAP_VERBS = [
 # def_worklist.md beside the Annex B defectives. Not yet enforced by the engine.
 EXTRA_DEFECTIVE = {"respectar", "adir"}
 
-# The other half of the same top-990 coverage pass (commit 1276aa5), but these three
+# The other half of the same top-990 coverage pass, but these three
 # were inserted in ALPHABETICAL position inside the Annex B block rather than appended,
 # so they carry the annex row they follow. (infinitive, class, gloss, reflexive, after).
 ANNEX_GAP_VERBS = [
@@ -113,7 +113,7 @@ ANNEX_GAP_VERBS = [
     ("salgar",   "1-2", "salt livestock", False, "saldar"),      # rank 994, g->gu
 ]
 
-# Removed from the shipped map by the G-rating pass (commit 1276aa5) so the App Store
+# Removed from the shipped map by the G-rating pass so the App Store
 # rating stays 4+: vulgar, sexual, or scatological verbs. Core verbs whose vulgarity is
 # only dialectal slang (coger, correr, tirar, chupar, ...) deliberately stay. Filtered at
 # emit time rather than deleted from annex_b_verb_models.md, which is a faithful

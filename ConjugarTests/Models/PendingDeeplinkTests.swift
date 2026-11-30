@@ -52,7 +52,7 @@ import Testing
     #expect(PendingDeeplink.drain(from: defaults, at: written.addingTimeInterval(11)) == later)
   }
 
-  // Builds before 2026-11-26 stashed the bare string, with no date to judge its age by.
+  // An older build stashed the bare string, with no date to judge its age by.
   @Test func anUndatedStashIsRemovedUnopened() throws {
     let defaults = try defaults()
     defaults.set(link.absoluteString, forKey: WidgetConstants.pendingDeeplinkKey)

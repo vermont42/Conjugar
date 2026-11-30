@@ -7,8 +7,6 @@
 
 import SwiftUI
 
-/// A page icon: an SF Symbol for the content sheets, or one of the app's custom symbol
-/// sets ("bull"/"dancer") for the welcome and game sheets.
 private enum OnboardingSymbol {
   case system(String)
   case custom(String)
@@ -30,11 +28,10 @@ struct OnboardingView: View {
   @State private var currentPage = 0
   @State private var getStartedOffset: CGFloat = 100
   @State private var getStartedOpacity: Double = 0
-  // Snapshotted once at construction rather than derived live from the service, so the
-  // tutor page can't insert (and renumber the articles/game pages, the dots, and the
-  // "Get Started" trigger) mid-tour if availability flips while the tour is open — the
-  // worst possible moment, since onboarding auto-presents on first launch, exactly when
-  // Apple Intelligence assets may still be downloading. The Info tab stays the live surface.
+  // Snapshotted once rather than derived live, so the tutor page cannot insert mid-tour and
+  // renumber the articles and game pages, the dots, and the "Get Started" trigger if availability
+  // flips while the tour is open. That can happen on first launch, when onboarding auto-presents
+  // while Apple Intelligence assets may still be downloading. The Info tab stays the live surface.
   @State private var includeTutorPage: Bool
 
   private var articlesTag: Int { includeTutorPage ? 5 : 4 }
@@ -146,11 +143,8 @@ struct OnboardingView: View {
           )
           .tag(lastPageTag)
         }
-        // The built-in page dots are hidden and re-drawn below as an explicit row so
-        // they reserve real layout space instead of compositing *over* each page. With
-        // the overlay indicator, long bodies scrolling under it collided with the dots
-        // at large Dynamic Type sizes; a dedicated row lets each page's ScrollView clip
-        // cleanly above it.
+        // The dots are drawn below as a row so that they reserve layout space instead of
+        // overlaying each page, where long bodies at large Dynamic Type sizes collided with them.
         .tabViewStyle(.page(indexDisplayMode: .never))
 
         HStack(spacing: Layout.defaultSpacing) {

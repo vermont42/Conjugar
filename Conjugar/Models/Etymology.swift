@@ -9,10 +9,7 @@
 import Foundation
 
 // Supplies an etymology for a verb, keyed by infinitive, loaded from the bundled
-// `Etymologies.json`. That file is keyed language → infinitive → text; the text uses
-// single-tilde `~bold~` markup (bold every cited form/root/cognate, nothing else) and
-// `\n\n` paragraph breaks. Entries are produced, a batch per session, by an offline
-// generation pipeline (English + Spanish for every verb). English is the
+// `Etymologies.json`. That file is keyed language → infinitive → text. English is the
 // fallback: `text(for:)` returns the `"en"` entry when the device language has no table.
 nonisolated enum Etymology {
   private static let cache = EtymologyCache()

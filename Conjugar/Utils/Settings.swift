@@ -14,7 +14,7 @@ import os
 nonisolated private let settingsLogger = Logger(subsystem: "com.racecondition.Conjugar", category: "Settings")
 
 // `@MainActor @Observable`: views that read a setting invalidate automatically when
-// it changes, so the Quiz briefing pills track the Settings tab live and
+// it changes, so the Quiz tab tracks the Settings tab live and
 // `SettingsView` binds its pickers straight to this object. Persistence is funneled
 // through the two `read`/`persist` helper families below. The helpers are `static`
 // so the `read` calls are legal during `init` (calling an instance method on a
@@ -75,7 +75,6 @@ final class Settings {
   static let quizClockKey = "quizClock"
   static let quizClockDefault: QuizClock = .hide
 
-  /// Whether a notification reminds the learner each day to finish a daily session.
   var dailyReminder: DailyReminder {
     didSet { Settings.persist(getterSetter, Settings.dailyReminderKey, dailyReminder, oldValue) }
   }
@@ -120,7 +119,6 @@ final class Settings {
   static let didShowGameCenterDialogKey = "didShowGameCenterDialog"
   static let didShowGameCenterDialogDefault = false
 
-  /// Whether the verb list hides the review card.
   var reviewCardSuppression: ReviewCardSuppression {
     didSet { Settings.persist(getterSetter, Settings.reviewCardSuppressionKey, reviewCardSuppression, oldValue) }
   }
@@ -136,10 +134,6 @@ final class Settings {
   static let hasSeenOnboardingKey = "hasSeenOnboarding"
   static let hasSeenOnboardingDefault = false
 
-  // The user-selected app icon. On change, persists the choice AND swaps the live
-  // home-screen icon via `setAlternateIconName`. `dancer` is the primary DancerIcon
-  // (nil alternate) and the fresh-install default; selecting `classic` restores the
-  // original flat-vector dancer (the `ClassicIcon` alternate).
   var appIcon: AppIcon {
     didSet {
       Settings.persist(getterSetter, Settings.appIconKey, appIcon, oldValue)
@@ -228,8 +222,6 @@ final class Settings {
     }
     return Date(timeIntervalSince1970: interval)
   }
-
-  // Persist `value` only when it actually changed.
 
   private static func persist(_ getterSetter: GetterSetter, _ key: String, _ value: some RawRepresentable<String>, _ oldValue: some RawRepresentable<String>) {
     guard value.rawValue != oldValue.rawValue else { return }

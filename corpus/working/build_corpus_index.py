@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build an inverted verb→occurrences index over the MODERN example corpus (literature +
-government + technology tiers). Port of Conjuguer's build_corpus_index.py, adapted for Conjugar.
+government + technology tiers).
 
 This is the cheap, deterministic *retrieval* half of the example-mining pipeline: it locates
 candidate sentences for the 988 usage-ranked Spanish verbs so that LLM subagents (pipeline step
@@ -9,11 +9,10 @@ reading whole novels.
 
 Inputs
   - corpus/working/forms.json : { "<surface form>": ["<infinitive>", …] } from
-    scripts/write_forms_json.sh (ConjugationMapTool, driving the app's own engine; the
-    `CorpusFormsDumpTests` harness wrote it until 2026-11-22). Exact whole-token matching
-    against this map handles irregular stems and avoids substring false positives. (52,825 forms
-    → the 1,000 most common verbs as of 2026-11-22; 52,166 → 988 when the index was built in
-    July; verbs are bare infinitives.)
+    scripts/write_forms_json.sh (ConjugationMapTool, driving the app's own engine). Exact
+    whole-token matching against this map handles irregular stems and avoids substring false
+    positives. (52,825 forms → the 1,000 most common verbs as of 2026-11-22; 52,166 → 988 when
+    the index was built in July; verbs are bare infinitives.)
   - corpus/originals/{literature,government,technology}/*.txt : the source texts (cleaned by
     clean_corpus.py — Gutenberg boilerplate already removed).
 
@@ -21,9 +20,9 @@ Output
   - corpus/working/corpus_index.json : { "<infinitive>": [ {doc, line, token, text}, … ] }
   - a coverage report to stdout (per-tier split, per-work balance, zero-coverage tail).
 
-Design points (mirrors the Conjuguer flow; see plans/example_uses_pipeline.md §B)
+Design points
   * ONE tokenizing pass over each document, not 988 passes.
-  * Candidates are gathered from each of the 8 LITERATURE works independently, then merged
+  * Candidates are gathered from each of the 7 LITERATURE works independently, then merged
     round-robin with a per-verb ROTATING LEAD WORK, so the first candidate (the one selectors
     reach for) is spread evenly across Galdós / Clarín / Pardo Bazán / … instead of always
     draining from whichever file is scanned first. Government then technology append as fallback.
@@ -56,10 +55,10 @@ SNIPPET_WIDTH = 200
 TIERS = ("literature", "government", "technology")
 
 # The 7 literature works are the balancing buckets (each is a distinct "work"; we spread the lead
-# candidate across all seven files). An eighth, marianela-galdos-1878, was dropped on 2026-11-22
-# because the fetched file was an English translation; a rerun rotates over seven, so its lead
-# candidates differ from the run that built ExampleUses.json. Discovered from the folder at
-# runtime, but pinned here as the canonical rotation order for reproducibility.
+# candidate across all seven files). An eighth, marianela-galdos-1878, was dropped because the
+# fetched file was an English translation; a rerun rotates over seven, so its lead candidates
+# differ from the run that built ExampleUses.json. Discovered from the folder at runtime, but
+# pinned here as the canonical rotation order for reproducibility.
 LIT_WORKS = [
     "fortunata-y-jacinta-galdos-1887",
     "la-barraca-blasco-ibanez-1898",

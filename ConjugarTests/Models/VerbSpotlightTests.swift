@@ -92,7 +92,6 @@ import Testing
     #expect(entities.count <= VerbEntityQuery.matchLimit)
   }
 
-  // A launch skips the index when this build has already filled it.
   @Test func aFirstRunIndexesAndRemovesNothing() {
     #expect(VerbSpotlight.plan(last: nil, stamp: "3.2 (1), 4811 verbs", infinitives: ["hablar"]) == .index(removing: []))
   }

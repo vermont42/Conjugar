@@ -50,8 +50,6 @@ private struct BodyTextView: View {
       .lineSpacing(4)
   }
 
-  /// Concatenate every segment's attributed string into one, preserving each
-  /// run's color / emphasis / link so the whole body renders as a single `Text`.
   private var combinedAttributedString: AttributedString {
     segments.reduce(into: AttributedString()) { $0.append(attributedString(for: $1)) }
   }

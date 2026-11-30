@@ -102,12 +102,12 @@ material for the release notes in `docs/release_notes.txt`.
     `challengeWidget`, and Share Result should send `tapShareChallenge` with `level`. Only the
     widget's bundle was checked on the simulator, never the widget on a Home Screen.
 11. **Leave the widgets overnight without opening the app.** The app writes a week of verbs and
-    questions, and the widgets' timelines change at each midnight (Phase 4 of
-    `plans/verb_browse_fixes.md`). With the Verb of the Day and quiz widgets on a device's Home
-    Screen and a Verb of the Day accessory on its Lock Screen, note the verb and the question, and
-    leave the app closed for two nights. Each morning both should have changed, the quiz widget
-    unanswered. Answer it, and it should flip to its result. On the simulator the timeline was
-    checked with a file whose days were shifted back, never across a real midnight on a device.
+    questions, and the widgets' timelines change at each midnight. With the Verb of the Day and
+    quiz widgets on a device's Home Screen and a Verb of the Day accessory on its Lock Screen,
+    note the verb and the question, and leave the app closed for two nights. Each morning both
+    should have changed, the quiz widget unanswered. Answer it, and it should flip to its result.
+    On the simulator the timeline was checked with a file whose days were shifted back, never
+    across a real midnight on a device.
 12. **Delete the practice record's migration.** `PracticeStore.migrated(from:calendar:)` and
     `LegacyLearnerVerbs` (`Models/PracticeStore.swift`) read the per-verb review schedules that
     `LearnerVerbs.Entry.review` kept before the practice record. Both formats exist only on
@@ -139,8 +139,8 @@ material for the release notes in `docs/release_notes.txt`.
     published policy lists them, and Conjuguer's `docs/privacy_policy_pending.md` stages a
     paragraph read from the SDK's `DefaultSignalPayload.parameters` at 2.14.1. Stage the same in
     English and Spanish in `docs/privacy_policy_pending.md`, read against the SDK version the
-    release ships with, and check App Store Connect's App Privacy answers against it. Conjuguer's
-    pedagogy fix plan found the gap; Conjugar's Closing recorded it on 2026-11-29.
+    release ships with, and check App Store Connect's App Privacy answers against it. Conjuguer
+    found the gap, and it was recorded for Conjugar on 2026-11-29.
 15. **Listen to a quiz with VoiceOver on a device.** The simulator has no VoiceOver, so none of
     this has been heard. In the English interface, start a quiz and listen for five things. First,
     after a wrong answer, does VoiceOver read the correction, or does the field's refocus about
@@ -151,10 +151,10 @@ material for the release notes in `docs/release_notes.txt`.
     correction? Fifth, are the question card's verb and tense, a results row, and the correction
     read in a Spanish voice? Conjugar tags those runs with an attributed language. Conjuguer found
     no speech-language key that SwiftUI's accessibility labels honor and split its correction
-    into elements instead, so the fifth may fail. The fixes for the first three are named in
-    `plans/pedagogy_fixes.md` § A2: under VoiceOver, delay or skip the refocus, post the two
-    announcements at high priority (`SpokenAnnouncement.post` already takes a priority), and
-    either announce or focus a choice's reason.
+    into elements instead, so the fifth may fail. The fixes for the first three: under VoiceOver,
+    delay or skip the refocus, post the two announcements at high priority
+    (`SpokenAnnouncement.post` already takes a priority), and either announce or focus a choice's
+    reason.
 16. **Scan a practice set's QR code from across a room.** A code now holds at most 30 verbs, at
     about 123 modules a side for the densest set. Project or show one on a large screen and scan
     it with the Camera app from the back of a classroom.

@@ -68,7 +68,6 @@ import Testing
     // freído and frito are both right, and freido is one accent from freído.
     let participle = QuizQuestion("freír", .participio, .none).difference(from: "freido")
     #expect(participle.expected.lowercased() == "freído")
-    // frite is nearer frito.
     let other = QuizQuestion("freír", .participio, .none).difference(from: "frite")
     #expect(other.expected.lowercased() == "frito")
   }

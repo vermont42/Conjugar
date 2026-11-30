@@ -16,7 +16,6 @@ nonisolated enum WidgetConstants {
   /// `Conjugar.entitlements` and `ConjugarWidget.entitlements`.
   static let appGroupID = "group.biz.joshadams.Conjugar"
 
-  /// The verb-of-the-day + daily-quiz payload the app writes and the widget reads.
   static let snapshotFilename = "widget-snapshot.json"
 
   // Interactive-quiz answer state (written by AnswerQuizIntent, read by QuizProvider).
@@ -24,7 +23,6 @@ nonisolated enum WidgetConstants {
   static let quizCorrectKey = "widgetQuizCorrect"
   static let quizQuestionIDKey = "widgetQuizQuestionID"
 
-  /// Control-widget deeplink, drained by the app on next activation.
   static let pendingDeeplinkKey = "widgetPendingDeeplink"
 
   static var sharedContainerURL: URL? {

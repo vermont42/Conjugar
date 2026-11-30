@@ -15,7 +15,6 @@ import WidgetKit
 struct QuizLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: QuizActivityAttributes.self) { context in
-      // Lock Screen / banner presentation.
       QuizLiveActivityLockScreenView(context: context)
         .padding()
         .activityBackgroundTint(Color.black.opacity(0.5))
@@ -59,7 +58,6 @@ struct QuizLiveActivity: Widget {
     }
   }
 
-  /// A pencil while the quiz runs, and a check once it is finished.
   static func symbol(isFinished: Bool) -> String {
     isFinished ? "checkmark.circle.fill" : "pencil.circle.fill"
   }

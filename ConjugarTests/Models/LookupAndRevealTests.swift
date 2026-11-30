@@ -13,7 +13,6 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-/// A clock a test moves from day to day.
 @MainActor
 private final class LookupClock {
   var now: Date
@@ -73,11 +72,6 @@ struct LookupAndRevealTests {
     store.recordLookup(destination.infinitive, restarts: destination.restartsPractice, at: Self.day(day))
   }
 
-  // Which routes restart a verb.
-
-  /// Every way into a verb's page that is not a search: a correction, My Verbs, a related verb, a
-  /// model, a collection, the widget, Spotlight, a link, a control, a shortcut, the recents, the
-  /// list, the review card, and a model's pill.
   nonisolated private static let routesThatKeep: [AnalyticsSource] = [
     .quizCorrection, .myVerbs, .related, .model, .list, .widget, .spotlight, .deeplink, .infoLink,
     .control, .shortcut, .quickAction, .recent, .browse, .reviewCard, .verbPage
@@ -177,8 +171,6 @@ struct LookupAndRevealTests {
     .test(level: .advanced, practice: practice, seed: seed, now: { clock.now })
   }
 
-  // The reveal.
-
   @Test func aLookupAndTwoRevealsLeaveAVerbInTheSecondBoxWithNoAchievement() throws {
     let store = makeStore()
     open("tener", from: .search, in: store, on: 0)
@@ -207,8 +199,6 @@ struct LookupAndRevealTests {
       #expect(store.record.entry(for: item)?.schedule == ReviewSchedule(box: 3, due: Self.day(38, hour: 0)))
     }
   }
-
-  // The dismissal.
 
   @Test func aCardDismissedUnrevealedLeavesItsItemsDueAndDoesNotReturnThatDay() throws {
     let store = makeStore()

@@ -15,7 +15,6 @@ import UIKit
 
 @MainActor
 struct VoiceOverLabelTests {
-  /// The text of each run tagged Spanish.
   private func spanishRuns(_ label: AttributedString) -> [String] {
     label.runs.compactMap { run in
       run.languageIdentifier == "es" ? String(label[run.range].characters) : nil
@@ -160,9 +159,9 @@ struct VoiceOverLabelTests {
   /// out a key that was never translated.
   @Test func theCatalogHoldsNoKeyMadeOnlyOfPlaceholders() throws {
     let catalog = URL(filePath: #filePath)
-      .deletingLastPathComponent()  // Views/
-      .deletingLastPathComponent()  // ConjugarTests/
-      .deletingLastPathComponent()  // repo root
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
       .appending(path: "Conjugar/Supporting/Localizable.xcstrings")
     let json = try JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any]
     let keys = try #require(json?["strings"] as? [String: Any]).keys

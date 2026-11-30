@@ -81,7 +81,7 @@ import Testing
     #expect(spy.lastState?.totalQuestions == 10)
   }
 
-  // A miss inserts a re-ask, which once made the activity's "of 10" read "of 11".
+  // A miss inserts a re-ask, which must not make the activity's "of 10" read "of 11".
   @Test func aReaskDoesNotGrowTheLiveActivitysCount() {
     let quiz = startedQuiz(scope: .myVerbs(["tener", "hablar"]))
     #expect(quiz.process(proposedAnswer: "zzzzzzzz") == .noMatch)

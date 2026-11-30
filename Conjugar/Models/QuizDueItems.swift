@@ -9,7 +9,6 @@
 /// never opens a review still relearns. They take slots of the round's mix
 /// (`round(cells:band:placing:excluding:using:)`), from Ten More on (`QuizScope.mixesDueItems`).
 nonisolated extension QuizDraw {
-  /// At most this many of a round's questions come from the record.
   static let dueItemLimit = 3
 
   /// A question for each due item that the level asks and the band holds, in the record's order,
@@ -46,8 +45,8 @@ nonisolated extension QuizDraw {
   /// cell of a regular verb of its ending drawn from `patternBand` (`regularVerbs(ending:in:)`). A
   /// verb the record names, a key conjugation's or a missed pattern's, must be in
   /// `recordedVerbBand`, nil for every verb. No cell is asked of a verb the quiz does not ask it
-  /// of (`asks(_:in:)`), so a missed command of haber, from before the rule, is reviewed in a cell
-  /// that shows its key.
+  /// of (`asks(_:in:)`), so a missed command of haber, which an older record may hold, is reviewed
+  /// in a cell that shows its key.
   static func recordQuestions(
     for items: [PracticeItem],
     recordedVerbBand: FrequencyBand?,

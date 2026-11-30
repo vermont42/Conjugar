@@ -8,11 +8,6 @@
 
 import Foundation
 
-// The audio seam, protocol-injected and performance-safe: an off-main audio-stack
-// warm-up, off-main SFX pre-decode, a background playback queue that absorbs the
-// blocking `play()`, and per-sound debounce clocks. Wired into `World` as
-// `Current.soundPlayer` — `SoundPlayerReal` on device/simulator, `SoundPlayerDummy`
-// in the test worlds so unit/UI tests never touch CoreAudio.
 @MainActor
 protocol SoundPlayer {
   func setup()
@@ -20,9 +15,8 @@ protocol SoundPlayer {
   func warmUpSounds()
   func startMusic(_ music: Music)
   func stopMusic()
-  /// Stop the looping music, ramping its volume to zero over `fadeDuration` first —
-  /// the graceful counterpart to `startMusic`'s fade-in, used when a scene (e.g. the
-  /// onboarding flow) dismisses. `stopMusic()` remains the immediate hard stop.
+  /// Stop the looping music, ramping its volume to zero over `fadeDuration` first. `stopMusic()`
+  /// remains the immediate hard stop.
   func stopMusic(fadeDuration: TimeInterval)
 }
 

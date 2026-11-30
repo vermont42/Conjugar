@@ -20,8 +20,8 @@ import UIKit
 @Suite struct PracticeSetTests {
   /// On 2026-11-29 the densest link, thirty of the infinitives longest in a link with every tense,
   /// was 1,020 bytes, a code 123 modules a side with its quiet zone, and most of it the tenses.
-  /// Thirty frequent verbs in one tense made 63 modules a side, and the old cap's hundred longest
-  /// with every tense made 171 of the 177 a code can have.
+  /// Thirty frequent verbs in one tense made 63 modules a side, and a hundred of the longest with
+  /// every tense made 171 of the 177 a code can have.
   private static let densestLinkBound = 1_100
   private static let densestCodeWidthBound = 125
 
@@ -113,8 +113,6 @@ import UIKit
     #expect(QuizVerbSet(infinitives: []) == nil)
   }
 
-  /// A list keeps its verbs in the order given, which its link carries, though its quiz shuffles
-  /// them: a round asks every verb of the list and none other.
   @Test func aListKeepsItsVerbsInOrderAndItsQuizAsksEachOfThem() {
     let verbSet = QuizVerbSet.list(["ir", "tener"])
     #expect(verbSet.infinitives(myVerbs: ["hablar"]) == ["ir", "tener"])
@@ -354,8 +352,6 @@ extension AppRouterTests {
     #expect(router.pendingPracticeSet?.source == .sharedLink)
   }
 
-  /// A set reaches the learner as a link or a QR code, whatever its link says, so that a link
-  /// edited to say `source=tab` cannot report the Quiz tab.
   @Test func aSetsLinkNamesOnlyALinkOrACode() {
     let cases: [(String, AnalyticsSource)] = [
       ("source=tab", .sharedLink),

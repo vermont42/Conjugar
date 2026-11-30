@@ -23,7 +23,6 @@ import Testing
     try #require(VerbMap.shared.entry(for: infinitive))
   }
 
-  /// The verbs each finding names, in order.
   private func infinitives(_ lookup: VerbLookup) -> [String] {
     lookup.findings.compactMap { finding in
       switch finding {

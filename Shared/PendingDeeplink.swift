@@ -16,7 +16,6 @@ import notify
 /// `lifetime` is removed unopened, so that a link the app missed cannot open, days later, a random
 /// verb or a quiz that nobody asked for.
 nonisolated enum PendingDeeplink {
-  /// How long a stashed link stays good.
   static let lifetime: TimeInterval = 60
 
   /// The Darwin notification an intent posts after stashing, which reaches every process.
@@ -52,7 +51,6 @@ nonisolated enum PendingDeeplink {
     return url
   }
 
-  /// Tells the app, in whatever process it runs, that a link is waiting.
   static func announce() {
     notify_post(announcementName)
   }

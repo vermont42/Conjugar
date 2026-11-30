@@ -33,7 +33,6 @@ struct MediumWidgetView: View {
   }
 }
 
-/// A six-form paradigm laid out as a two-column grid.
 struct ParadigmGrid: View {
   let conjugations: [WidgetConjugation]
   var formSize: CGFloat = 13

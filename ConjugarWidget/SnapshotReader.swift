@@ -23,13 +23,10 @@ nonisolated enum SnapshotReader {
     return week
   }
 
-  /// The week the app wrote, or the placeholder's week of one day when there is none.
   static var weekOrPlaceholder: WidgetWeek {
     read() ?? WidgetWeek(firstDay: placeholder)
   }
 
-  /// A representative snapshot used before the app has written a real one (widget
-  /// gallery, placeholder, previews). "tener" — the archetypal irregular.
   static var placeholder: WidgetSnapshot {
     WidgetSnapshot(
       infinitive: "tener",

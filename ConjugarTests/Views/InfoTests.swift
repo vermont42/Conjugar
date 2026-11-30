@@ -17,8 +17,8 @@ import Testing
     #expect(Info.infos.count == 30)
   }
 
-  /// The difficulty filter thresholds (each About article is `.easy`, so adding one bumps
-  /// every tier): Easy → 11, Easy+Moderate → 19, all → 30. Perífrasis Verbales, though in Tenses, is easy too.
+  /// Each About article is `.easy`, so adding one bumps every tier. Perífrasis Verbales, though in
+  /// Tenses, is easy too.
   @Test func difficultyFilterCounts() {
     func rank(_ d: InfoDifficulty) -> Int { InfoDifficulty.allCases.firstIndex(of: d) ?? 0 }
     func count(upTo d: InfoDifficulty) -> Int {

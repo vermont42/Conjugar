@@ -7,7 +7,6 @@
 
 import UserNotifications
 
-/// The system's notification center, as `ReminderCenter` calls it.
 final class ReminderCenterReal: ReminderCenter {
   private var center: UNUserNotificationCenter {
     UNUserNotificationCenter.current()

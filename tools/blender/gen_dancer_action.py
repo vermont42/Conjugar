@@ -4,7 +4,7 @@ rig and export a baked FBX for render_sprites.py.
 
     blender -b -P tools/blender/gen_dancer_action.py -- --action idle
 
-House style (see plans/game_dancer_finish_actions.md): floor-length gown, FEET
+House style: floor-length gown, FEET
 HIDDEN (shoe mesh deleted), animate the gown+torso with world-space bone rotations
 keyed from rest each frame. Skeleton is the vendor's own 63-bone Mixamo-named rig;
 the skirt (MASkirt_03) is skinned to hips+legs, so subtle leg motion sways the hem.
@@ -126,7 +126,7 @@ if ACTION == "idle":
 elif ACTION == "jump":
     driven = ['LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg',
               'Hips', 'Spine', 'LeftArm', 'RightArm']
-    # crouch (1) -> rise (2) -> apex (3). Leg-bone angles now only shape the SKIRT
+    # crouch (1) -> rise (2) -> apex (3). Leg-bone angles only shape the SKIRT
     # (leg mesh deleted): crouch gathers/compresses the hem, apex straightens to a
     # smooth cone. The lift itself is the Hips-Z translation; arms raise into apex.
     CROUCH = {'upleg': 15, 'leg': 28, 'hipz': -0.10, 'spine': 10, 'arm': 8}
@@ -201,7 +201,7 @@ elif ACTION == "climb":
         hipZ(0.03 * math.sin(2 * p))        # vertical bob = climbing
 
 elif ACTION == "ole":
-    # Boss-fight desplante (boss plan Phase 4): arms sweep UP into a wide V + back
+    # Boss-fight desplante: arms sweep UP into a wide V + back
     # ARCH + gown FLARE — a proud "¡olé!". The PEAK was dialled INTERACTIVELY through
     # blender-mcp with Josh's live per-pose sign-off (2026-07-13): the shoulders are
     # raised alongside the arms (worldX 30) so the deltoid travels with the arm and
@@ -228,7 +228,7 @@ elif ACTION == "ole":
             worldX(b, deg * f)
 
 elif ACTION == "stomp":
-    # Boss-fight zapateado (boss plan Phase 4): a percussive weight DROP + asymmetric
+    # Boss-fight zapateado: a percussive weight DROP + asymmetric
     # flamenco braceo + hem KICK. Feet are hidden, so the gown and the audio thud sell
     # the stamp; the pose sells the marcaje. Three explicit stages — anticipation (hips
     # UP, arms gathering) -> STRIKE (approved peak: hips dropped -0.09, one hand marking

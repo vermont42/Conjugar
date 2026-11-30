@@ -32,8 +32,6 @@ struct QuizSignalsTests {
     #expect(Self.oneVerbModels.contains { $0.exemplar == "ser" })
   }
 
-  /// A model's own quiz, a custom quiz over it, and a practice set over it, started, finished, and
-  /// started and quit, send neither the verb nor the model.
   @Test func aQuizOverAOneVerbModelNamesNeitherTheVerbNorTheModel() throws {
     var started = 0
     for model in Self.oneVerbModels {
@@ -78,7 +76,6 @@ struct QuizSignalsTests {
     #expect(started >= Self.oneVerbModels.count * 2)
   }
 
-  /// A fixed list is still named by its key, and a model's practice says only that it is a model's.
   @Test func aListsQuizNamesTheListAndAModelsPracticeOnlyAModel() {
     let analytics = AnalyticsSpy()
     let quiz = makeQuiz()
@@ -105,7 +102,6 @@ struct QuizSignalsTests {
     #expect(analytics.violations.isEmpty)
   }
 
-  /// A view keeps the model's key, except after a correction.
   @Test func aViewNamesTheModelExceptAfterACorrection() {
     #expect(VerbCollection.model("1").signalValue(for: .viewCollection, source: .browse) == "model-1")
     #expect(VerbCollection.model("1").signalValue(for: .viewCollection, source: .quizCorrection) == nil)
@@ -149,8 +145,6 @@ struct QuizSignalsTests {
     ]])
   }
 
-  /// The default quiz's completion: its duration, level, source, and questions asked, and no score
-  /// or streak. A daily session's adds its streak.
   @Test func aCompletionCarriesNoScoreAndAStreakOnlyForADailySession() throws {
     let quiz = makeQuiz()
     #expect(quiz.start())
@@ -168,7 +162,6 @@ struct QuizSignalsTests {
     #expect(dailyParameters[ParameterKey.streak.rawValue] == "1")
   }
 
-  /// The kinds whose rounds depend on the learner's answers send no counts.
   @Test func countsAreLeftOutWhereARoundsLengthComesFromTheAnswers() {
     #expect(!QuizScope.speedRound().sendsQuestionCounts)
     #expect(!QuizScope.recordSession(.review).sendsQuestionCounts)

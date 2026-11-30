@@ -46,12 +46,9 @@ struct VerbSortTests {
     #expect(sorted.count == VerbMap.shared.count)
     #expect(sorted.first?.infinitive == "ser")
     #expect(sorted.first?.frequencyRank == 1)
-    // Every verb is ranked now, so the sort runs the whole map end to end.
     #expect(sorted.last?.frequencyRank == VerbMap.shared.rankCount)
   }
 
-  /// The lists a page keeps so that changing the order sorts nothing: one per order, each the same
-  /// verbs as that order's own sort.
   @Test func sortedListsHoldEveryOrderOnce() {
     let entries = [entry("obrar", rank: 3), entry("ñoñear", rank: 1), entry("nadar", rank: 2)]
     let lists = VerbSort.sortedLists(of: entries)
@@ -61,8 +58,6 @@ struct VerbSortTests {
     }
   }
 
-  /// A long list is filtered out of the map's presorted lists and a short one is sorted, and either
-  /// way the lists are those that sorting gives.
   @Test func filteredListsMatchSortedOnes() {
     let all = VerbMap.shared.entriesByFrequency
     let lists = [

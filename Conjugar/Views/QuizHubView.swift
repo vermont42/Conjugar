@@ -21,7 +21,6 @@ struct QuizHubView: View {
   /// Whether a quiz, the results, a note, or a link's quiz is about to cover the hub, when its
   /// tip would point at nothing.
   let isCovered: Bool
-  /// The challenge row's frame, which the popover of a taken challenge's share anchors to.
   @Binding var challengeRowFrame: CGRect
   let start: (QuizScope) -> Void
 
@@ -46,7 +45,6 @@ struct QuizHubView: View {
     Current.learnerVerbs.myVerbs
   }
 
-  /// The scope the picker's choice starts.
   private var chosenScope: QuizScope {
     switch tabScope {
     case .allVerbs:
@@ -78,7 +76,6 @@ struct QuizHubView: View {
     }
   }
 
-  /// An iPad's hub has room for a bigger composition.
   private var isLarge: Bool {
     sizeClass == .regular
   }
@@ -294,7 +291,6 @@ struct QuizHubView: View {
     } label: {
       Label(L.GameCenter.viewAchievements, systemImage: "rosette")
         .font(isLarge ? .body : .subheadline)
-        // A regular bezel is 33 points tall, so the label's padding makes the 44-point target.
         .padding(.vertical, 6)
     }
     .buttonStyle(.bordered)

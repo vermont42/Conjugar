@@ -74,7 +74,6 @@ struct SpeedRoundTests {
     Quiz.personNumbers(in: cell.tense, secondSingular: .secondSingularTú, region: .latinAmerica).contains(cell.personNumber)
   }
 
-  /// The cells a level asks with tú in Latin America.
   private static func asks(at level: QuizLevel) -> (ConjugationCell) -> Bool {
     { cell in
       guard let entry = level.entry(for: cell.tense) else {
@@ -92,7 +91,6 @@ struct SpeedRoundTests {
     #expect(SpeedRound.masteredItems(in: record, asks: Self.allows) == [Self.key("tener", .yoPresente)])
   }
 
-  /// A mastered vosotros pattern waits for Spain, and a verb this version does not know is dropped.
   @Test func anItemTheSettingsCannotAskIsLeftOut() {
     let vosotros = Self.pattern(.presenteDeIndicativo, .secondPlural, .ar)
     let unknown = Self.key("blorfar", .yoPresente)
@@ -106,7 +104,8 @@ struct SpeedRoundTests {
   }
 
   /// Over a hundred seeds, since a batch asks each item once in turn and a repeat could come only
-  /// where one batch meets the next, which one seed in five would pass by chance.
+  /// where one cycle of the five items meets the next, so a draw without its guard would pass
+  /// about one seed in three.
   @Test func everyQuestionAsksAMasteredItemEachInTurnAndNeverTwiceRunning() {
     for seed in UInt64(1)...100 {
       var generator = SplitMix64(seed: seed)
@@ -164,8 +163,6 @@ struct SpeedRoundTests {
     #expect(none.isEmpty)
   }
 
-  /// A pattern asks its cell of a verb of its ending regular there, drawn from the band, and a
-  /// fresh one as it comes back.
   @Test func aPatternAsksRegularVerbsOfTheBand() {
     var generator = SplitMix64(seed: 11)
     let item = Self.pattern(.imperfectoDeIndicativo, .thirdSingular, .er)
@@ -236,8 +233,6 @@ struct SpeedRoundTests {
     #expect(5.timeString == "0:05")
   }
 
-  /// A round with none right sets no best; the best survives a launch and is forgotten by Reset
-  /// Practice.
   @Test func theBestIsKeptUntilAReset() {
     let getterSetter = GetterSetterFake()
     let practice = PracticeStore(getterSetter: getterSetter, calendar: Self.calendar)
@@ -268,7 +263,6 @@ struct SpeedRoundTests {
     #expect(five.quizState == .inProgress)
   }
 
-  /// The hub opens no round below the minimum, and neither does a start from anywhere else.
   @Test func fourMasteredItemsStartNothing() {
     let four = makeQuiz(practice: Self.practice(mastering: Array(Self.fiveItems.prefix(4))))
     #expect(four.speedRoundItems().count == SpeedRound.minimumMasteredCount - 1)
@@ -278,8 +272,6 @@ struct SpeedRoundTests {
     #expect(four.questions.isEmpty)
   }
 
-  /// A right answer counts and advances; a miss advances at once, with no hold, its question kept
-  /// for the line under the next; a slip is a miss.
   @Test func aMissMovesOnAtOnce() throws {
     let quiz = makeQuiz(practice: Self.practice(mastering: Self.fiveItems))
     quiz.start(scope: .speedRound())
@@ -322,7 +314,8 @@ struct SpeedRoundTests {
   }
 
   /// Twenty-five answers in a row, past two batches, each a mastered item's and never the same
-  /// item twice running. Over a hundred seeds, since a repeat could come only where batches meet.
+  /// item twice running. Over a hundred seeds, since a repeat could come only where one cycle of the
+  /// six items meets the next, so a draw without its guard would pass about one seed in two.
   @Test func theRoundDrawsMoreAsItGoes() {
     let items = Self.fiveItems + [Self.key("tener", .yoPretérito)]
     for seed in UInt64(1)...100 {
@@ -348,8 +341,6 @@ struct SpeedRoundTests {
     }
   }
 
-  /// The minute ends the round: the question on screen, unanswered, is dropped, and the right
-  /// answers set the best, which a worse round does not beat. Nothing is posted to Game Center.
   @Test func theMinuteEndsTheRoundAndKeepsTheBest() throws {
     let practice = Self.practice(mastering: Self.fiveItems)
     let spy = GameCenterSpy()
@@ -414,8 +405,6 @@ struct SpeedRoundTests {
     #expect(quiz.elapsedTime == elapsed)
   }
 
-  /// The clock is the time, not the timer's ticks: a thousand refreshes in thirty seconds leave
-  /// half the minute, and none at all after the minute still end the round at its first.
   @Test func theRoundEndsAtItsDeadlineWhateverTheTicks() {
     let clock = TestClock()
     let quiz = makeQuiz(practice: Self.practice(mastering: Self.fiveItems), clock: clock)
@@ -434,9 +423,6 @@ struct SpeedRoundTests {
     #expect(quiz.isSpeedRoundTimeUp)
   }
 
-  /// The minute runs while the app is away. A round whose deadline passed there ends at the first
-  /// refresh after it returns, with the question on screen dropped as at any time-up, and its time
-  /// is the minute, not the time away.
   @Test func aRoundWhoseMinuteRanOutAwayEndsOnReturn() {
     let clock = TestClock()
     let quiz = makeQuiz(practice: Self.practice(mastering: Self.fiveItems), clock: clock)

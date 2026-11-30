@@ -51,8 +51,6 @@ nonisolated enum QuizDraw {
   static let frequentBand = FrequencyBand.top1000
   static let beyondFrequentShare = 0.2
 
-  /// How many of `questionCount` questions a draw over every verb asks of verbs beyond
-  /// `frequentBand`: two of ten, one of five.
   static func beyondFrequentCount(of questionCount: Int) -> Int {
     Int((Double(questionCount) * beyondFrequentShare).rounded())
   }
@@ -148,7 +146,6 @@ nonisolated enum QuizDraw {
     case free
   }
 
-  /// Whether a slot of a draw over every verb takes a verb within `frequentBand` or beyond it.
   private enum Reach {
     case frequent
     case beyond
@@ -300,8 +297,6 @@ nonisolated enum QuizDraw {
     var reach: Reach?
     var isIrregular: Bool?
     var ending: RegularRoot?
-    /// A question placed in the slot (`round(cells:band:placing:excluding:using:)`), which the slot
-    /// asks in place of a drawn one.
     var placed: QuizQuestion?
   }
 
@@ -474,10 +469,6 @@ nonisolated enum QuizDraw {
         irregularNeeded -= 1
       }
 
-      // The turn starts at an ending of the round's own, and each slot takes, of the endings its
-      // cell has regular verbs of, the one used least so far, the turn breaking ties. A turn that
-      // always began at -ar gave -ir one of a round's five regular questions, and a cell with no
-      // -ir verb to ask gave it none.
       let start = generator.seededIndex(below: QuizDraw.endingTurn.count)
       let endings = Array(QuizDraw.endingTurn[start...] + QuizDraw.endingTurn[..<start])
       var endingCounts: [RegularRoot: Int] = [:]
@@ -534,7 +525,6 @@ nonisolated enum QuizDraw {
       }
     }
 
-    /// The role a question's verb would fill in this band.
     private func role(of question: QuizQuestion) -> Role {
       guard let entry = VerbMap.shared.entry(for: question.verb) else {
         return .free
@@ -614,7 +604,6 @@ nonisolated enum QuizDraw {
       return found
     }
 
-    /// The tenses among the slots whose irregular verbs in the band come from few roots.
     private mutating func fewIrregularTenses(among slots: [Slot]) -> Set<DisplayTense> {
       var cellByTense: [DisplayTense: ConjugationCell] = [:]
       for slot in slots where cellByTense[slot.cell.tense] == nil {

@@ -13,9 +13,8 @@
 import SwiftUI
 
 enum BrowseLayout {
-  /// Adaptive columns for the verb / model browse grids (regular width). Conjugar's
-  /// rows carry a serif infinitive plus a gloss line, so the minimum is a touch
-  /// wider than a bare list's 250.
+  /// Rows carry a serif infinitive plus a gloss line, so the minimum is a touch wider than a bare
+  /// list's 250.
   static let listColumns = [
     GridItem(.adaptive(minimum: 260), spacing: Layout.doubleDefaultSpacing)
   ]
@@ -39,7 +38,6 @@ enum BrowseLayout {
     GridItem(.adaptive(minimum: 320), spacing: Layout.doubleDefaultSpacing)
   ]
 
-  /// Fixed two-up for the verb / model detail conjugation-card masonry.
   /// Aligned to the top, so that a short card (an imperative has no yo row) starts level with the
   /// card beside it rather than floating in the middle of the row.
   static let detailColumns = [GridItem(.flexible(), alignment: .top), GridItem(.flexible(), alignment: .top)]

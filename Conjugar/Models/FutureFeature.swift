@@ -59,7 +59,7 @@ nonisolated struct FutureEndings: ConjugationFeature {
     .firstPlural: "ríamos", .secondPlural: "ríais", .thirdPlural: "rían"
   ]
 
-  static let fDrope = FutureEndings(connector: "")  // haber→habr-, saber→sabr-, querer→querr-
-  static let fDr = FutureEndings(connector: "d")    // tener→tendr-, poner→pondr-, salir→saldr-
-  static let fContract = FutureEndings(connector: "") // hacer→har-, decir→dir- (+ contractedFuture stem)
+  static let fDrope = FutureEndings(connector: "")
+  static let fDr = FutureEndings(connector: "d")
+  static let fContract = FutureEndings(connector: "")
 }

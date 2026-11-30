@@ -355,7 +355,7 @@ def setup_light_3point(args, meshes):
       - fill : camera side, low, offset right — cool, dim (lifts the shadow side).
       - rim  : BEHIND the subject, high — bright, cool-white; rims the silhouette
                and separates the figure from the ground (the outline's job in cel).
-    Energies are a tuned starting point; iterate on one frame per the spike plan."""
+    Energies are a tuned starting point; iterate on one frame."""
     scene = bpy.context.scene
     fstart, fend = effective_range(args)
     lo, hi, center = bounds_over_range(meshes, fstart, fend)
@@ -445,8 +445,8 @@ def setup_realistic_engine(scene, engine_id, args):
 
 def setup_bloom(scene, strength):
     """Compositor Glare (Bloom) node for the warm HDR glow. EEVEE-Next removed the
-    old `eevee.use_bloom`, so bloom is now strictly a compositor pass — which is
-    also what the spike plan calls for. `strength` maps to the Glare mix (subtle)."""
+    old `eevee.use_bloom`, so bloom is strictly a compositor pass. `strength` maps to the
+    Glare mix (subtle)."""
     if strength <= 0.0:
         return
     scene.use_nodes = True
@@ -614,7 +614,7 @@ def apply_matador_materials(meshes, bands=2):
     return counts
 
 
-# ---- bull cel accents (Phase 0 Part A of the paid-asset spike) --------------
+# ---- bull cel accents --------------------------------------------------------
 #
 # The flat single-material cel above renders the bull as one flat red mass — it
 # reads as a bull-shaped *blob*. This partitions the bull mesh into a few cel
@@ -636,11 +636,11 @@ def apply_matador_materials(meshes, bands=2):
 #
 # The region boxes are in the bull mesh's REST-pose LOCAL coordinates, which are
 # stable across animation frames (armature deforms at eval time; `vertices[i].co`
-# is the undeformed basis). Coordinates were measured from bull_idle.fbx (see the
-# spike's Phase-0 probes): the bull runs along Y (head/muzzle at −Y ≈ −1.68, rear
-# at +Y ≈ +1.5), Z is up (hooves at z ≈ 0, back ridge at z ≈ 1.6), X is left/right
-# (±0.5). Render `--view side` shows the +X flank. If the bull mesh is ever
-# replaced, re-measure these with the probe scripts before trusting them.
+# is the undeformed basis). Coordinates were measured from bull_idle.fbx: the bull runs
+# along Y (head/muzzle at −Y ≈ −1.68, rear at +Y ≈ +1.5), Z is up (hooves at z ≈ 0, back
+# ridge at z ≈ 1.6), X is left/right (±0.5). Render `--view side` shows the +X flank. If
+# the bull mesh is ever replaced, re-measure these with the probe scripts before trusting
+# them.
 
 BULL_EYE_TARGETS = ((0.30, -1.32, 1.15), (-0.30, -1.32, 1.15))  # +X and −X flank
 BULL_EYE_RADIUS = 0.085   # a small neat dot; a bigger radius reads as a black hole
@@ -733,7 +733,7 @@ def setup_outline(width_px=2.0):
 
     IMPORTANT: the line extends ~half its width past the mesh silhouette, so it
     inflates every union-crop box — the GameView dancer/bull size constants keyed
-    to those crops must be re-derived after enabling this (see the plan's Phase 4).
+    to those crops must be re-derived after enabling this.
     """
     scene = bpy.context.scene
     scene.render.use_freestyle = True

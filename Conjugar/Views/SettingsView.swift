@@ -66,8 +66,6 @@ struct SettingsView: View {
         areRemindersDenied = !(await Current.reminderScheduler.isAuthorized())
       }
       .task {
-        // Surface the failure: show an unavailable message rather than
-        // leaving the row silently empty when the iTunes lookup fails.
         rateReviewDescription = await RatingsFetcher.ratingsDescription() ?? L.Settings.ratingsUnavailable
       }
     }
@@ -296,7 +294,6 @@ struct SettingsView: View {
     .selectionFeedback(trigger: settings.quizLevel)
   }
 
-  /// A level's gauge with its name under it, or beside it when `isWide`.
   private func levelButton(_ quizLevel: QuizLevel, isWide: Bool) -> some View {
     let isSelected = settings.quizLevel == quizLevel
     let gauge = Image(systemName: quizLevel.systemImage)
@@ -586,8 +583,6 @@ struct SettingsView: View {
           .font(.title3.weight(.bold))
           .foregroundStyle(Color.customYellow)
       } icon: {
-        // `isSystemSymbol == false` renders a custom symbol set (e.g. the "dancer"
-        // line-art icon) rather than an SF Symbol.
         (isSystemSymbol ? Image(systemName: icon) : Image(icon))
           .font(.title3)
           .foregroundStyle(tint)

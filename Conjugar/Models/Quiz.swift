@@ -13,7 +13,6 @@ import TipKit
 
 nonisolated private let quizLogger = Logger(subsystem: "com.racecondition.Conjugar", category: "Quiz")
 
-/// Lets `Quiz` hold whichever generator it was given.
 private struct AnyRandomNumberGenerator: RandomNumberGenerator {
   private var base: any RandomNumberGenerator
 
@@ -56,7 +55,6 @@ class Quiz {
   private(set) var speedRoundMiss: Question?
   /// The best a finished Speed Round had to beat. Nil when there was none.
   private(set) var speedRoundPreviousBest: Int?
-  /// Whether the finished Speed Round set a new personal best.
   private(set) var isNewSpeedRoundBest = false
   /// The streak a finished daily session left, which its results show. Nil for any other quiz.
   private(set) var dailyStreakStatus: DailyStreak.Status?
@@ -66,7 +64,6 @@ class Quiz {
   /// The best at its level that a ranked session's first round had to beat, read as the round
   /// finished. Nil when there was none, or the round was not ranked.
   private(set) var levelPreviousBest: Int?
-  /// Whether a ranked session's first round set a new best at its level.
   private(set) var isNewLevelBest = false
   private(set) var questions: [Question] = []
   /// What the quiz under way, or last finished, asks about. See `QuizScope`.
@@ -101,7 +98,6 @@ class Quiz {
   /// Whether this quiz started the Live Activity, which is one for the whole app. A quiz that did
   /// not, such as Test Me's in a sheet, must not update or end the tab's.
   @ObservationIgnored private var hasLiveActivity = false
-  /// When the session began, for the duration that `quitQuiz` and `completeQuiz` send.
   @ObservationIgnored private var startDate = Date.distantPast
   /// Whether the session asks a fixture's questions in place of a draw (`Quiz.Fixture`).
   @ObservationIgnored private var asksFixture = false
@@ -111,7 +107,6 @@ class Quiz {
 
   typealias Question = QuizQuestion
 
-  /// Each answered question's grade.
   var results: [ConjugationResult] {
     answers.map(\.result)
   }
@@ -169,7 +164,6 @@ class Quiz {
     answers.indices.reduce(0) { $0 + points(at: $1) }
   }
 
-  /// The seconds a Speed Round has left.
   var speedRoundSecondsLeft: Int {
     max(SpeedRound.duration - elapsedTime, 0)
   }
@@ -211,7 +205,6 @@ class Quiz {
     answers.indices.filter { !questions[$0].isReask && answers[$0].result == .totalMatch }.count
   }
 
-  /// The re-asks the session has asked.
   var reaskCount: Int {
     questions.filter(\.isReask).count
   }
@@ -386,7 +379,6 @@ class Quiz {
     isNewLevelBest = false
   }
 
-  /// Where each answer is recorded and the due items come from.
   private var practice: PracticeStore {
     practiceStore ?? Current.practice
   }
@@ -554,7 +546,6 @@ class Quiz {
       .filter { sessionAllows(ConjugationCell(tense: $0.tense, personNumber: $0.personNumber)) }
   }
 
-  /// The second person singular the settings ask.
   var secondSingular: DisplayPersonNumber {
     settings.secondSingularQuiz == .tu ? .secondSingularTú : .secondSingularVos
   }
@@ -827,9 +818,8 @@ class Quiz {
     clockStart != nil
   }
 
-  /// Reset the per-run counters and start the clock. Split out of `start()` so the
-  /// screenshot fixture can build its own question list and then enter the quiz
-  /// through exactly the same door.
+  /// Split out of `start()` so that the screenshot fixture can build its own question list and
+  /// then enter the quiz through exactly the same door.
   private func beginQuiz() {
     currentQuestionIndex = 0
     stopClock()
@@ -864,8 +854,6 @@ class Quiz {
     return true
   }
 
-  /// Starts the clock, the Live Activity, and the record of progress for the round from
-  /// `currentQuestionIndex`.
   private func beginRound() {
     phase = .answering
     lastCurrentSpelling = nil
@@ -1178,7 +1166,6 @@ class Quiz {
     return true
   }
 
-  /// `startQuiz`, for the quiz `start(scope:)` has just begun.
   func reportStart(to analytics: Analytics) {
     analytics.signal(name: .startQuiz, parameters: startParameters)
   }
@@ -1229,7 +1216,6 @@ class Quiz {
     return parameters
   }
 
-  /// `quitQuiz`'s parameters for the quiz just quit.
   var quitParameters: [String: String] {
     var parameters = [
       ParameterKey.level.rawValue: lastLevel.rawValue,

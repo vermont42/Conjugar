@@ -22,10 +22,9 @@ nonisolated private let soundLogger = Logger(subsystem: "com.racecondition.Conju
 class SoundPlayerReal: SoundPlayer {
   private var sounds: [String: AVAudioPlayer] = [:]
   private let soundExtension = "mp3"
-  // Last-play instant keyed per sound so each sound's debounce window is independent.
-  // A single shared clock was bumped by every (even non-debounced) play, so during
-  // active play the frequent non-debounced SFX kept it fresh and any debounced sound
-  // was almost always dropped.
+  // Keyed per sound so each sound's debounce window is independent. A single shared clock would be
+  // kept fresh by the frequent non-debounced SFX, and any debounced sound would almost always be
+  // dropped.
   private var instantOfLastPlayBySound: [Sound: TimeInterval] = [:]
   private var musicPlayer: AVAudioPlayer?
   private var savedMusicTime: TimeInterval?
@@ -34,9 +33,6 @@ class SoundPlayerReal: SoundPlayer {
   // same-track restart inside the fade window is killed seconds in, because the guard the
   // task uses only catches a switch to a *different* track (which rebuilds `musicPlayer`).
   private var fadeStopTask: Task<Void, Never>?
-  // The track currently loaded into `musicPlayer`, so `startMusic(_:)` knows whether a
-  // request is a resume of the same track (reuse the player, honor the saved playhead)
-  // or a switch to a different one (rebuild, drop the stale playhead).
   private var currentMusic: Music?
   // Tracked rather than read back from musicPlayer.isPlaying, because a player orphaned by a
   // media-services reset reports unreliable state and the rebuild needs to know whether the
@@ -163,7 +159,6 @@ class SoundPlayerReal: SoundPlayer {
   }
 
   func startMusic(_ music: Music) {
-    // Cancel any pending fade-out hard-stop so a restart during a fade isn't killed.
     fadeStopTask?.cancel()
     fadeStopTask = nil
     // (Re)build the player on first start or when switching to a different track. A

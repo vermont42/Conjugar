@@ -8,8 +8,6 @@
 import Testing
 @testable import Conjugar
 
-/// The Models tab's search: what a query finds, what a space alone does, and when the sad trombone
-/// plays.
 @MainActor
 struct ModelSearchTests {
   private func info(_ classNumber: String, _ exemplar: String) -> ModelInfo {
@@ -48,7 +46,6 @@ struct ModelSearchTests {
     #expect(exemplars(matching: "xyzzyq").isEmpty)
   }
 
-  /// A space alone is not a search, so the collections stay and the list is whole.
   @Test func aSpaceAloneIsNotASearch() {
     var search = ModelSearch(sort: .irregularity)
     let playsTrombone = search.update(text: " ", sort: .irregularity)
@@ -68,7 +65,6 @@ struct ModelSearchTests {
     #expect(search.models.isEmpty)
   }
 
-  /// A new order shows the same failed query again, and that is no new failure.
   @Test func theTromboneDoesNotPlayAgainOnASortChange() {
     var search = ModelSearch(sort: .irregularity)
     let onTheFailure = search.update(text: "xyzzyq", sort: .irregularity)

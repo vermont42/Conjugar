@@ -12,7 +12,6 @@
 import SwiftUI
 
 extension Text {
-  /// Build a `Text` from an etymology body, bolding each `~…~` span.
   init(widgetEtymology etymologyString: String) {
     var attributedString = AttributedString()
     let segments = etymologyString.components(separatedBy: "~")

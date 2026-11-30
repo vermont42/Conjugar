@@ -38,7 +38,6 @@ nonisolated enum VerbCollection: Hashable, Identifiable, Sendable {
   /// presente, the pretérito, the futuro, then the participle of the compound tenses.
   static let featured: [VerbCollection] = [.top100, .goVerbs, .strongPreterite, .irregularFuture, .irregularParticiple]
 
-  /// The band a pattern list draws from.
   static let patternBand = FrequencyBand.top1000
 
   private static let modelKeyPrefix = "model-"
@@ -107,12 +106,10 @@ nonisolated enum VerbCollection: Hashable, Identifiable, Sendable {
     }
   }
 
-  /// The bare infinitives a quiz on the collection draws from.
   var infinitives: [String] {
     verbs.map(\.infinitive)
   }
 
-  /// How many forms `examples` shows.
   static let exampleCount = 3
 
   /// A glimpse of the list for its row in the Models tab: the pattern's form of its three most
@@ -171,8 +168,6 @@ nonisolated enum VerbCollection: Hashable, Identifiable, Sendable {
     })
   }()
 
-  /// A verb a pattern list may hold: in the band, and not a prefixed compound of another verb
-  /// (`VerbMapEntry.isCompound`).
   static func isPatternCandidate(_ entry: VerbMapEntry) -> Bool {
     entry.isIn(patternBand) && !entry.isCompound
   }
@@ -224,7 +219,6 @@ nonisolated enum VerbCollection: Hashable, Identifiable, Sendable {
     return form.split(separator: " ").last.map { $0.lowercased() }
   }
 
-  /// The infinitive less its -ar, -er, or -ir (or -ír).
   private static func stem(of infinitive: String) -> String {
     String(infinitive.dropLast(2))
   }

@@ -28,8 +28,6 @@ struct VerbEssentialsTests {
     quiz.continueAfterCorrection()
   }
 
-  // The step
-
   @Test func aVerbsStepAsksItsKeyConjugationsInThePagesOrder() {
     #expect(VerbEssentials.questions(for: "tener") == [
       QuizQuestion("tener", .presenteDeIndicativo, .firstSingular),
@@ -82,10 +80,6 @@ struct VerbEssentialsTests {
     #expect(more.map(\.step) == [2, 2, 2, 2])
   }
 
-  // Each blank's answers, for each kind of irregular verb
-
-  /// A -go presente and an irregular futuro (salir), a strong pretérito (poder), an irregular
-  /// participio (escribir), and a prefixed compound (detener), each blank typed as a learner would.
   @Test(arguments: [
     ("salir", ["salgo", "salí", "saldré", "salido"]),
     ("poder", ["puedo", "pude", "podré", "podido"]),
@@ -116,8 +110,6 @@ struct VerbEssentialsTests {
     let participle = try #require(VerbEssentials.questions(for: "escribir").last)
     #expect(participle.diagnosis(of: "escribido") != nil)
   }
-
-  // The draw
 
   /// Over a hundred seeds, since five verbs drawn freely from a pool this size are distinct about
   /// five times in six.
@@ -179,8 +171,6 @@ struct VerbEssentialsTests {
     #expect(["tener", "poner", "hacer"].contains(verbs[4]))
   }
 
-  // The scope
-
   @Test func theScopeIsUnrankedUnshuffledAndContinues() {
     let scope = QuizScope.verbEssentials()
     #expect(scope.isVerbEssentials)
@@ -195,9 +185,6 @@ struct VerbEssentialsTests {
     #expect(scope.startsLiveActivity)
   }
 
-  // A round
-
-  /// Over a hundred seeds, as the draw's own test is.
   @Test func aRoundAsksFiveVerbsOfTheLevelsBandEachAsOneStep() {
     for seed in UInt64(1)...100 {
       let quiz = makeQuiz(seed: seed)
@@ -248,8 +235,6 @@ struct VerbEssentialsTests {
     #expect(quiz.essentialsRows?.map(\.key) == KeyConjugation.allCases)
   }
 
-  /// The pretérito's blank of an -ir stem changer is él pidió, its row names él, and its right
-  /// answer moves the verb's yo pretérito past the first box, not the -ir pretérito's pattern.
   @Test(arguments: ["pedir", "dormir", "construir"])
   func anIrStemChangersPreteritoIsAskedAndRecordedAsTheVerbs(verb: String) throws {
     let practice = PracticeStore.test()
@@ -269,7 +254,6 @@ struct VerbEssentialsTests {
     #expect(practice.record.entry(for: .pattern(tenseKey: "preterito", person: "fs", ending: "ir")) == nil)
   }
 
-  /// A re-ask gives the other rows as they were asked, so pedir's pretérito is given as él pidió.
   @Test func aReaskGivesARegularKeysRowAsItWasAsked() throws {
     let quiz = makeQuiz()
     #expect(quiz.start(scope: .verbEssentials(["pedir"])))
@@ -301,7 +285,6 @@ struct VerbEssentialsTests {
     answerWrong(quiz)
     #expect(quiz.questions.count == 13)
 
-    // The re-ask sits after the second verb's step, as a step of its own.
     let secondStepEnd = firstStepLength + 4 + 1
     let reask = quiz.questions[secondStepEnd - 1]
     #expect(reask.isReask)

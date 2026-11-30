@@ -42,8 +42,7 @@ struct ReviewCardView: View {
     }
   }
 
-  /// The ✕'s 44-point frame reaches into the card's padding, two points from the card's corner, as
-  /// it did when it sat on the content and was offset 14 points into the 16-point padding.
+  /// The ✕'s 44-point frame reaches into the card's padding, two points from the card's corner.
   private static let dismissInset: CGFloat = 2
 
   var body: some View {

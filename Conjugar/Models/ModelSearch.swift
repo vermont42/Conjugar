@@ -10,7 +10,6 @@ import Foundation
 /// The Models tab's search: the models its text finds, in the chosen order, and when a failed
 /// search earns the sad trombone. Unlike the Verbs tab, it does not rank.
 struct ModelSearch {
-  /// Every model in each order, sorted once.
   static let modelsBySort = ModelSort.sortedLists(of: ModelInfo.all)
 
   private(set) var text = ""

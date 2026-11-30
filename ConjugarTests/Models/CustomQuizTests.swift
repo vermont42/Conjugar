@@ -38,7 +38,6 @@ import Testing
     #expect(!quiz.hasQuestion(in: PracticeSet(custom: custom, level: nil).scope(source: .sharedLink)))
     #expect(!L.CustomQuiz.nothingToAsk.isEmpty)
 
-    // Its presente de indicativo asks abolimos, and another model's subjunctive asks its verbs.
     let presente = QuizScope.custom(CustomQuiz(tenses: [.presenteDeIndicativo], verbSet: custom.verbSet), myVerbs: [])
     #expect(quiz.hasQuestion(in: presente))
     #expect(quiz.start(scope: presente))
@@ -178,14 +177,12 @@ import Testing
     #expect(quiz.start(scope: .custom(custom, myVerbs: [])))
     let verbs = Set(VerbCollection.model("31").infinitives)
     #expect(quiz.questions.allSatisfy { verbs.contains($0.verb) && custom.tenses.contains($0.tense) })
-    // Ten More keeps the choice.
     finishRight(quiz)
     #expect(quiz.continueSession())
     #expect(quiz.questionCount == 2 * QuizScope.roundLength)
     #expect(quiz.questions.allSatisfy { verbs.contains($0.verb) && custom.tenses.contains($0.tense) })
   }
 
-  /// A band is mixed as the default quiz is: half its questions irregular, and the core verbs.
   @Test func aChosenBandIsMixedAsTheDefaultQuizIs() {
     let quiz = makeQuiz(level: .beginner)
     #expect(quiz.start(scope: .custom(CustomQuiz(verbSet: .band(.top1000)), myVerbs: [])))

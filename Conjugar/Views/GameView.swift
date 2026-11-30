@@ -14,18 +14,15 @@ import SwiftUI
 import UIKit
 
 struct GameView: View {
-  /// Passed in explicitly (cover content does not inherit a custom `.environment`
-  /// router, the OnboardingView lesson) so the `conjugar://game/boss` deeplink's
-  /// `pendingBossEntry` can be consumed after configure. `MainTabView`'s cover is the game's
-  /// only presenter.
+  /// Passed in explicitly because cover content does not inherit a custom `.environment` router,
+  /// so the `conjugar://game/boss` deeplink's `pendingBossEntry` can be consumed after configure.
+  /// `MainTabView`'s cover is the game's only presenter.
   let router: AppRouter
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var gameState = GameState()
   @State private var jumpHeld = false
-  /// Touch-down re-arm for the boss dance buttons (the jump idiom, per-move so a
-  /// held paso can't fire twice).
   @State private var heldDanceMoves: Set<DanceMove> = []
   /// The two end-scene images, decoded off the main thread as the end scene opens so
   /// the first wipe doesn't stall on a 3504×2336 JPEG decode. Until they arrive the
@@ -44,36 +41,26 @@ struct GameView: View {
   }
 
   private static let dirButtonSize: CGFloat = 40
-  private static let jumpButtonSize: CGFloat = 51   // 64 shrunk by 20%
-  /// The boss dance pad is one horizontal row of equal circular buttons sitting just
-  /// below the tablao floor.
+  private static let jumpButtonSize: CGFloat = 51
   private static let bossMoveButtonSize: CGFloat = 52
   private static let bossRowFloorGap: CGFloat = 52
   /// Top of the phrase-success confetti band (field coordinates) — below the Duende
   /// meter and close button.
   private static let bossSuccessConfettiTop: CGFloat = 72
 
-  // Real rendered dancer sprites (tools/blender → Assets.xcassets/Game). Every
-  // player action is a rendered flipbook now (idle/walk/climb/jump/cape); the
-  // visual overhangs the collision box, feet aligned to its bottom edge via
-  // dancerFeetOffset. All actions are held to one visual HEIGHT and given their
-  // own rendered aspect ratio (widths differ with limb spread), so the character
-  // stays one size with feet aligned as the action changes.
-  // Bumped 56 → 57.3 with the cel outline: the Freestyle edge added ~4px to every
-  // crop's HEIGHT (169→173) without changing the body's rendered px (the outline is
-  // a post-process line outside the mesh bounds), so scaling the taller crop by that
-  // same ratio (56 × 173/169) holds the character BODY at its prior on-screen size —
-  // consistent with the bull, whose unchanged bullScale likewise keeps its body one
-  // size while the outline just adds a thin margin around it.
+  // Rendered dancer sprites (tools/blender → Assets.xcassets/Game). The visual overhangs the
+  // collision box, feet aligned to its bottom edge via dancerFeetOffset. All actions are held to
+  // one visual HEIGHT and given their own rendered aspect ratio (widths differ with limb spread),
+  // so the character stays one size with feet aligned as the action changes.
+  // 57.3 is 56 × 173/169: the cel outline's Freestyle edge adds ~4px to every crop's HEIGHT
+  // (169→173) without changing the body's rendered px (the outline is a post-process line outside
+  // the mesh bounds), so the same ratio holds the character BODY at 56 pt.
   private static let dancerVisualHeight: CGFloat = 57.3
   private static let dancerFeetOffset: CGFloat = -(dancerVisualHeight - GameState.playerHeight) / 2
 
-  /// Player actions backed by real rendered sprites (`dancer_<action>_<frame>`).
-  /// All are rendered; the numbered-box fallback stays only as a safety net. The
-  /// boss dance actions ole/stomp are hand-keyed (`gen_dancer_action.py`).
+  /// The boss dance actions ole and stomp are hand-keyed (`gen_dancer_action.py`).
   private static let spriteActions: Set<PlayerAction> = [.idle, .walk, .climb, .jump, .cape, .capeWalk, .ole, .stomp]
 
-  /// The asset-name stem for each action: `dancer_<name>_<frame>`.
   private static func actionName(_ action: PlayerAction) -> String {
     switch action {
     case .idle: return "idle"
@@ -82,16 +69,14 @@ struct GameView: View {
     case .jump: return "jump"
     case .cape: return "cape"
     case .capeWalk: return "capeWalk"
-    case .ole: return "ole"        // boss desplante (arms-up V + back arch)
-    case .stomp: return "stomp"    // boss zapateado (weight drop + braceo)
+    case .ole: return "ole"
+    case .stomp: return "stomp"
     }
   }
 
-  /// Displayed width for an action, from its rendered union-crop aspect ratio
-  /// (cel + outline pixel dims, all ~226 tall — the full flamenco gown) at the
-  /// constant `dancerVisualHeight`. Climb is wider (172) for the arms-raised reach.
-  /// Keeping height fixed and width per-action means `.scaledToFit()` never
-  /// letterboxes and the feet stay glued to the frame's bottom edge across actions.
+  /// The aspect ratios are the rendered union crops' pixel dims (cel + outline), all ~226 tall.
+  /// Keeping height fixed and width per-action means `.scaledToFit()` never letterboxes and the
+  /// feet stay glued to the frame's bottom edge across actions.
   private static func dancerWidth(_ action: PlayerAction) -> CGFloat {
     let aspect: CGFloat
     switch action {
@@ -115,28 +100,23 @@ struct GameView: View {
     return facing >= 0 ? -1 : 1
   }
 
-  /// A subtle per-frame vertical "gait bob" for the walk cycles. With no vertical
-  /// motion the gliding dancer reads as a ghost. A biped's body really traces a
-  /// shallow arc while walking, but the platform gap is too short for a true
-  /// parabola (and the feet are glued to the platform), so instead selected frames
-  /// of the 6-frame walk are nudged up by `dancerWalkBobHeight`. The lift profile is
-  /// indexed by 1-based frame; the current profile is "0 0 0 1 1 1" — frames 1–3 flat,
-  /// frames 4–6 raised one unit. (An alternate to try: [0, 1, 0, 1, 0, 1].) Returns a
-  /// y offset in points, negative = up. Applies to both the plain and caped walks,
-  /// which share the 6-frame leg cadence.
+  /// A subtle per-frame vertical "gait bob" for the walk cycles. With no vertical motion the
+  /// gliding dancer reads as a ghost. The platform gap is too short for a true parabola (and the
+  /// feet are glued to the platform), so frames 4–6 of the 6-frame walk are nudged up by
+  /// `dancerWalkBobHeight`. The profile is indexed by 1-based frame. Returns a y offset in
+  /// points, negative = up. Applies to both the plain and caped walks, which share the 6-frame
+  /// leg cadence.
   private static let dancerWalkBobHeight: CGFloat = 1
   private static let dancerWalkBobProfile: [CGFloat] = [0, 0, 0, 1, 1, 1]
   private static func dancerWalkBob(_ action: PlayerAction, frame: Int) -> CGFloat {
     guard action == .walk || action == .capeWalk else { return 0 }
     guard (1...dancerWalkBobProfile.count).contains(frame) else { return 0 }
-    return -dancerWalkBobProfile[frame - 1] * dancerWalkBobHeight   // negative = up
+    return -dancerWalkBobProfile[frame - 1] * dancerWalkBobHeight
   }
 
-  // The bull sprites (`bull_<action>_<frame>`) are drawn at one constant scale rather
-  // than a fixed height. Every action's crop spans the same body length, so a constant
-  // scale keeps the body one size while a throw's reared head extends upward. Width,
-  // height, and feet offset derive per action from `bullCrop`. Visual only; collision is
-  // `GameState.bullSize`.
+  // The bull sprites are drawn at one constant scale rather than a fixed height. Every action's
+  // crop spans the same body length, so a constant scale keeps the body one size while a throw's
+  // reared head extends upward. Visual only; collision is `GameState.bullSize`.
   private static let bullScale: CGFloat = 0.314   // screen points per render-crop pixel
 
   /// Union-crop pixel dims (W, H) per action, from `pack_or_rename.sh` (512-render,
@@ -146,18 +126,15 @@ struct GameView: View {
     case .idle:  return (436, 230)
     case .walk:  return (452, 248)
     case .throw: return (452, 306)
-    case .stomp: return (452, 306)  // hand-keyed: up → head-slam → settle
-    case .rear:  return (452, 294)  // hand-keyed: gather → pawing rear → hold
-    case .bow:   return (452, 232)  // hand-keyed: dip → kneeling bow → held
+    case .stomp: return (452, 306)
+    case .rear:  return (452, 294)
+    case .bow:   return (452, 232)
     }
   }
 
-  /// Bull actions backed by real rendered sprites. The numbered-box fallback in
-  /// `bullSprite` stays only as a defensive safety net (every action is covered).
-  /// All six are hand-keyed/rendered; stomp/rear/bow come from `gen_bull_action.py`.
+  /// Stomp, rear, and bow are hand-keyed (`gen_bull_action.py`).
   private static let bullSpriteActions: Set<BullAction> = [.idle, .walk, .throw, .stomp, .rear, .bow]
 
-  /// The asset-name stem for each bull action: `bull_<name>_<frame>`.
   private static func bullActionName(_ action: BullAction) -> String {
     switch action {
     case .idle: return "idle"
@@ -172,48 +149,34 @@ struct GameView: View {
   private static func bullWidth(_ action: BullAction) -> CGFloat { bullCrop(action).w * bullScale }
   private static func bullHeight(_ action: BullAction) -> CGFloat { bullCrop(action).h * bullScale }
 
-  /// Shift the visual so its bottom edge (the bull's feet — the union crop's lowest
-  /// foot sits at the crop bottom) aligns with the collision box bottom, i.e. the
-  /// platform. The reared-head throw is taller than the box, so its offset is
-  /// negative (nudged up); the shorter walk/idle sit slightly down.
+  /// Aligns the visual's bottom edge (the union crop's lowest foot) with the collision box
+  /// bottom, which is the platform.
   private static func bullFeetOffset(_ action: BullAction) -> CGFloat {
     -(bullHeight(action) - GameState.bullSize) / 2
   }
 
-  /// Horizontal scale for the bull's facing. Like the player's non-climb actions,
-  /// the renders face LEFT, so mirror (−1) when the bull faces right.
+  /// The renders face LEFT, so mirror (−1) when the bull faces right.
   private static func bullMirror(_ facing: CGFloat) -> CGFloat {
     facing >= 0 ? -1 : 1
   }
 
-  // The matador — the kidnapped bullfighter, a STATIC one-frame goal figure standing
-  // beside the bull on the top platform (`Image("matador")`). Same visual/collision
-  // split as the dancer and bull: the rendered sprite is taller than the 40pt
-  // `bullfighterSize` collision box, so it overhangs upward with its feet (the crop's
-  // lowest pixel) aligned to the box bottom — which `GameState` sits on the platform
-  // surface. Rendered front-on (`--view back` = the face), hands on hips, so — unlike
-  // the dancer/bull side renders — he is NEVER mirrored.
+  // The matador is a static one-frame goal figure. The rendered sprite is taller than the 40pt
+  // `bullfighterSize` collision box, so it overhangs upward with its feet (the crop's lowest
+  // pixel) aligned to the box bottom. Rendered front-on (`--view back` = the face), hands on
+  // hips, so unlike the dancer and bull side renders he is NEVER mirrored.
   //
   // Union-crop pixel dims (W, H) from `pack_or_rename.sh` (512-render, --matador cel +
-  // outline-width 2). Displayed at a constant visual height, width from the aspect —
-  // the same crop-px→pt discipline as the bull; don't guess, re-capture if re-rendered.
+  // outline-width 2); re-capture them if he is re-rendered.
   private static let matadorCrop: (w: CGFloat, h: CGFloat) = (188, 452)
   /// A standing man reads a touch taller than the bull's back (bull idle ≈ 72pt tall on
   /// screen), planted beside it. Tuned by eye against the bull in `conjugar://game`.
   private static let matadorVisualHeight: CGFloat = 74
   private static var matadorWidth: CGFloat { matadorVisualHeight * (matadorCrop.w / matadorCrop.h) }
-  /// Align the tall sprite's bottom (his shoes) with the collision box bottom (the
-  /// platform surface), mirroring `bullFeetOffset` / `dancerFeetOffset`.
   private static let matadorFeetOffset: CGFloat = -(matadorVisualHeight - GameState.bullfighterSize) / 2
 
-  /// On-screen height of the cape the dancer carries while the power-up runs (drawn from
-  /// the `cape_pickup` muleta, like the platform pickup) — sized to read as a held cloth
-  /// beside the ~57 pt dancer without crowding her.
+  /// Sized to read as a held cloth beside the ~57 pt dancer without crowding her.
   private static let carriedCapeHeight: CGFloat = 22
 
-  /// The small horizontal shiver a `cortejo`-possessed obstacle makes before it starts
-  /// chasing — a deterministic sine of its own `vibrateRemaining` (phase-varied by id), 0
-  /// once the chase begins.
   private static func vibrateJitter(_ obstacle: Obstacle) -> CGFloat {
     guard obstacle.vibrateRemaining > 0 else { return 0 }
     return CGFloat(sin(obstacle.vibrateRemaining * 40 + Double(obstacle.id))) * 2
@@ -228,18 +191,11 @@ struct GameView: View {
             gameState.update(currentTime: now)
           }
       }
-      // Portrait-lock the play field to a phone-shaped column, centered in the
-      // available space (iPhone is already portrait and narrower than the cap, so
-      // it is untouched; iPad — any orientation — and Split View / Stage Manager
-      // get dark side margins instead of stretched, wrong-aspect geometry).
       .frame(width: field.width, height: field.height)
       .clipped()
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .onAppear {
         gameState.configure(screenSize: field)
-        // The conjugar://game/boss deeplink: consume the one-shot flag after
-        // configure and jump straight to the boss intro. `conjugar://game/end`
-        // jumps all the way to the end scene.
         if router.pendingBossEntry {
           router.pendingBossEntry = false
           gameState.enterBossIntro()
@@ -248,7 +204,6 @@ struct GameView: View {
           gameState.debugJumpToEndScene()
         }
       }
-      // Rotation / resize: re-deal the level geometry for the new column size.
       .onChange(of: geo.size) { _, newSize in
         gameState.reconfigure(screenSize: Self.fieldSize(in: newSize))
       }
@@ -281,10 +236,9 @@ struct GameView: View {
               .fill(Color.customRed)
               .frame(width: platform.rect.width, height: platform.rect.height)
               .position(x: platform.rect.midX, y: platform.rect.midY)
-            // A thin dotted yellow "mortar" line along the platform's TOP edge, so the
-            // red girder reads as a course of brick. An explicitly-framed shape + a
-            // .position places it reliably (an .overlay(alignment:) on the flexible
-            // rectangle ignored .top, and a bare Path in the ZStack didn't render).
+            // An explicitly-framed shape + a .position places the mortar line reliably (an
+            // .overlay(alignment:) on the flexible rectangle ignored .top, and a bare Path in
+            // the ZStack didn't render).
             HLine()
               .stroke(Color.customYellow,
                       style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 4]))
@@ -295,9 +249,6 @@ struct GameView: View {
           .opacity(platform.level == 0 ? 1 : 1 - gameState.bossTransition)
         }
 
-        // El Terremoto: holes punched in the girders. Each is drawn as a background-colored
-        // notch whose opacity ramps up as the gap fades in (fadeRemaining 1→0 → opacity 0→1),
-        // so the beam appears to open into a true hole.
         ForEach(gameState.platformGaps) { gap in
           let level = min(max(gap.level, 0), gameState.platforms.count - 1)
           let rect = gameState.platforms.isEmpty ? .zero : gameState.platforms[level].rect
@@ -321,12 +272,7 @@ struct GameView: View {
         }
 
         ForEach(gameState.obstacles) { obstacle in
-          // Per-set rendering: `.spin` sets tumble like barrels; `.face` sets stay
-          // upright and mirror to face their travel (glyphs render facing LEFT, so a
-          // rightward mover flips to −1 — the dancer/bull convention); `.upright`
-          // sets neither spin nor mirror.
-          // A `camada` baby renders at half size (`scale`); a caught/sympathetic obstacle
-          // fades by `fadeRemaining`; a `cortejo` obstacle shivering before its chase jitters.
+          // Glyphs render facing LEFT, so a `.face` obstacle moving right flips to −1.
           Text(obstacle.emoji)
             .font(.system(size: 28 * obstacle.scale))
             .rotationEffect(obstacle.style == .spin ? .degrees(obstacle.rotation) : .zero)
@@ -336,8 +282,7 @@ struct GameView: View {
             .opacity((obstacle.fadeRemaining > 0 ? obstacle.fadeRemaining : 1) * (1 - gameState.bossTransition))
         }
 
-        // El Encierro: 🐂 chargers running across the girders. The glyph faces LEFT, so
-        // mirror it (−1) when it charges right — the obstacle/dancer/bull convention.
+        // The glyph faces LEFT, so mirror it (−1) when it charges right.
         ForEach(gameState.chargers) { charger in
           Text(verbatim: "🐂")
             .font(.system(size: 28))
@@ -364,24 +309,22 @@ struct GameView: View {
         flechazoBadge
         cortejoBadge
 
-        // El Apagón: the lights-out overlay. Placed after the sprites (so they darken)
-        // but before the cue chips + jaleo pops (so an announcement floats above the
-        // darkness); the HUD/controls live outside this shaken group and stay lit.
+        // Placed after the sprites (so they darken) but before the cue chips + jaleo pops (so an
+        // announcement floats above the darkness); the HUD/controls live outside this shaken
+        // group and stay lit.
         apagonOverlay
 
         cueChips
         jaleoPopViews
       }
       .offset(shakeOffset)
-      // El Terremoto's vertical jiggle rides on top of the boss shake (climb-only; 0 otherwise).
       .offset(y: gameState.earthquakeShakeOffsetY)
 
       if gameState.phase == .victory || gameState.phase == .endScene {
         confetti(count: 40, colors: [.customRed, .customYellow, .customBlue])
           .opacity(gameState.phase == .endScene ? gameState.endSceneOverlayOpacity : 1)
       } else if gameState.isPhraseSuccess {
-        // A blue (the matador's color) half-density burst when a phrase lands, filling
-        // the mid-field between the bull and the top HUD.
+        // Blue is the matador's color.
         confetti(count: 20, colors: [.customBlue], yRange: successConfettiRange)
       }
 
@@ -396,8 +339,7 @@ struct GameView: View {
         // Hearts stay up through the escape beat so the pips don't blink out mid-flee.
         healthPips
       } else if !gameState.hasWon {
-        // The Duende meter shows through the intro + duel, then is retired the moment
-        // the player wins (victory + end scene) for a cleaner curtain call.
+        // The Duende meter is retired the moment the player wins, for a cleaner curtain call.
         bossHUD
       }
       bossCards
@@ -410,7 +352,6 @@ struct GameView: View {
   private var playerSprite: some View {
     ZStack {
       if Self.spriteActions.contains(gameState.playerAction) {
-        // Real rendered flipbook for this action (dancer_<action>_<frame>).
         let action = gameState.playerAction
         Image("dancer_\(Self.actionName(action))_\(gameState.playerFrame)")
           .resizable()
@@ -418,9 +359,9 @@ struct GameView: View {
           .frame(width: Self.dancerWidth(action), height: Self.dancerVisualHeight)
           .scaleEffect(x: Self.dancerMirror(action, facing: gameState.playerFacing), y: 1)
           .offset(y: Self.dancerFeetOffset + Self.dancerWalkBob(action, frame: gameState.playerFrame))
-          // The muleta is part of the caped sprite now, so the about-to-expire
-          // warning is a flash of the whole caped pose (was a separate 🧣 emoji):
-          // during the expiry blink `isCaped` stays true but `isCapeVisible` toggles.
+          // The muleta is part of the caped sprite, so the about-to-expire warning is a flash of
+          // the whole caped pose: during the expiry blink `isCaped` stays true but
+          // `isCapeVisible` toggles.
           .opacity(gameState.isCaped && !gameState.isCapeVisible ? 0.4 : 1)
       } else {
         // Numbered-box fallback (safety net; unused for the player today).
@@ -439,13 +380,11 @@ struct GameView: View {
   private var bullSprite: some View {
     ZStack {
       if Self.bullSpriteActions.contains(gameState.bullAction) {
-        // Real rendered flipbook for this action (bull_<action>_<frame>).
         let action = gameState.bullAction
         Image("bull_\(Self.bullActionName(action))_\(gameState.bullFrame)")
           .resizable()
-          // Smooth interpolation (like the dancer): the bull is displayed large, so
-          // its 512-render sprite must SCALE to the ~410 px @3x display. `.none`
-          // (nearest-neighbor) frayed the outline into spikes on that downscale;
+          // The bull is displayed large, so its 512-render sprite must SCALE to the ~410 px @3x
+          // display. `.none` (nearest-neighbor) frays the outline into spikes on that downscale;
           // smooth resampling keeps the cel edges + ivory horn clean.
           .interpolation(.high)
           .scaledToFit()
@@ -453,7 +392,7 @@ struct GameView: View {
           .scaleEffect(x: Self.bullMirror(gameState.bullFacing), y: 1)
           .offset(y: Self.bullFeetOffset(action))
       } else {
-        // Numbered-box fallback (safety net; all three bull actions are covered).
+        // Numbered-box fallback (safety net; every bull action is covered).
         RoundedRectangle(cornerRadius: 10)
           .fill(Color.customYellow)
         Text(verbatim: "\(gameState.bullFrame)")
@@ -466,13 +405,9 @@ struct GameView: View {
     .position(x: gameState.bullX, y: gameState.bullY)
   }
 
-  /// The captive matador — a single static frame beside the bull on the top platform.
-  /// During an escape beat (summits 1–4) he rides upward with the bull off the top of
-  /// the screen (`GameState.updateEscape`); the boss end scene later frees him.
-  /// Displayed at a constant height with width from the render aspect (like the dancer),
-  /// feet planted on the girder; front-facing, so no mirroring. `.interpolation(.high)`
-  /// smooths the 512→display downscale (nearest-neighbor frays the cel outline — the
-  /// bull lesson).
+  /// During an escape beat he rides upward with the bull off the top of the screen
+  /// (`GameState.updateEscape`); the boss end scene later frees him. `.interpolation(.high)`
+  /// smooths the 512→display downscale, as for the bull.
   private var matadorSprite: some View {
     Image("matador")
       .resizable()
@@ -483,9 +418,7 @@ struct GameView: View {
       .position(x: gameState.bullfighterX, y: gameState.bullfighterY)
   }
 
-  /// A stage's power-up pickup, rendered by kind: the cape keeps its rendered muleta
-  /// sprite (was a 🧣 emoji), while speed ⚡ and La Serenata 🎸 are `Text` glyphs at
-  /// capeSize scale. The collision box stays the full `capeSize` centered on `y`.
+  /// The collision box stays the full `capeSize` centered on `y`.
   @ViewBuilder
   private func powerUpView(_ powerUp: PowerUp) -> some View {
     switch powerUp.kind {
@@ -517,28 +450,23 @@ struct GameView: View {
     }
   }
 
-  /// A ⚡ badge floating just above the dancer while the speed power-up is active,
-  /// sharing the cape's last-2 s expiry blink (`isSpeedBadgeVisible`).
   private var speedBadge: some View {
     Group {
       if gameState.speedRemaining > 0 {
         Text(verbatim: "⚡")
           .font(.system(size: 20))
           .opacity(gameState.isSpeedBadgeVisible ? 1 : 0.25)
-          // Hovers on her LEADING side (the way she faces), like the muleta — off her
-          // front edge at the dancer sprite's VERTICAL center (playerY is the short
-          // collision box's center, ~13.6 pt below the sprite's).
+          // Hovers on her LEADING side (the way she faces), at the dancer sprite's VERTICAL
+          // center (playerY is the short collision box's center, ~13.6 pt below the sprite's).
           .position(x: gameState.playerX + gameState.playerFacing * (GameState.playerWidth / 2), y: gameState.playerY + Self.dancerFeetOffset)
       }
     }
   }
 
-  /// The cape carried beside the dancer whenever her sprite isn't already holding the
-  /// muleta — mid-jump and on a ladder, where the `.jump`/`.climb` renders are capeless
-  /// (`isCarriedCapeVisible`). It hangs in its standard orientation on the ladder and
-  /// swings a quarter-turn through the flight of a jump: clockwise facing right,
-  /// counter-clockwise facing left (SwiftUI's positive `rotationEffect` is clockwise, so
-  /// `capeRotation`'s sign maps straight through). Shares the cape's expiry blink.
+  /// The cape carried beside the dancer whenever her sprite isn't already holding the muleta:
+  /// mid-jump and on a ladder, where the `.jump`/`.climb` renders are capeless
+  /// (`isCarriedCapeVisible`). SwiftUI's positive `rotationEffect` is clockwise, so
+  /// `capeRotation`'s sign maps straight through.
   private var carriedCape: some View {
     Group {
       if gameState.isCarriedCapeVisible {
@@ -548,17 +476,14 @@ struct GameView: View {
           .frame(width: Self.carriedCapeHeight * (188.0 / 229.0), height: Self.carriedCapeHeight)
           .rotationEffect(.degrees(gameState.capeRotation))
           .opacity(gameState.isCapeVisible ? 1 : 0.25)
-          // Her leading side at the sprite's vertical center — the badges' placement.
           .position(x: gameState.playerX + gameState.playerFacing * (GameState.playerWidth / 2), y: gameState.playerY + Self.dancerFeetOffset)
       }
     }
   }
 
-  /// A 🎸 badge on the dancer's leading side while La Serenata plays, sharing the cape's
-  /// expiry blink like the other badges. Apple draws the guitar diagonally with its neck
-  /// toward the upper RIGHT (confirmed on device), so facing right needs no transform and
-  /// facing left mirrors the glyph — the neck always points up and AWAY from her, out over
-  /// the side she faces.
+  /// Apple draws the guitar diagonally with its neck toward the upper RIGHT (confirmed on
+  /// device), so facing right needs no transform and facing left mirrors the glyph, which keeps
+  /// the neck pointing up and AWAY from her, out over the side she faces.
   private var serenataBadge: some View {
     Group {
       if gameState.serenataRemaining > 0 {
@@ -571,25 +496,19 @@ struct GameView: View {
     }
   }
 
-  /// A ❤️ badge above the dancer while El Flechazo is armed, sharing the cape's expiry
-  /// blink (`isFlechazoBadgeVisible`) exactly like the speed badge.
   private var flechazoBadge: some View {
     Group {
       if gameState.flechazoRemaining > 0 {
         Text(verbatim: "❤️")
           .font(.system(size: 18))
           .opacity(gameState.isFlechazoBadgeVisible ? 1 : 0.25)
-          // Hovers on her LEADING side (the way she faces), like the muleta — off her
-          // front edge at the dancer sprite's VERTICAL center (playerY is the short
-          // collision box's center, ~13.6 pt below the sprite's).
           .position(x: gameState.playerX + gameState.playerFacing * (GameState.playerWidth / 2), y: gameState.playerY + Self.dancerFeetOffset)
       }
     }
   }
 
-  /// A small 🍄 badge on her leading side while El Cortejo has banked charges — same
-  /// leading-side / body-center placement as the speed and flechazo badges. No expiry blink:
-  /// cortejo is a charge COUNT, not a timed envelope, so it shows solid until spent.
+  /// No expiry blink: cortejo is a charge COUNT, not a timed envelope, so it shows solid until
+  /// spent.
   private var cortejoBadge: some View {
     Group {
       if gameState.cortejoCharges > 0 {
@@ -600,10 +519,8 @@ struct GameView: View {
     }
   }
 
-  /// The particle burst thrown off when an obstacle is destroyed
-  /// (`GameState.spawnHitParticles`) — small dots scattering under gravity and fading.
-  /// The love/serenade bursts (`spawnFanfareParticles`) reuse the same dots in
-  /// alternating yellow and blue, carried per particle by `tint`.
+  /// The love/serenade bursts (`spawnFanfareParticles`) reuse the same dots in alternating
+  /// yellow and blue, carried per particle by `tint`.
   private var hitParticleViews: some View {
     ForEach(gameState.hitParticles) { particle in
       Circle()
@@ -614,8 +531,6 @@ struct GameView: View {
     }
   }
 
-  /// The in-flight ❤️ heart missiles fired by qualifying jumps — half-size glyphs homing
-  /// on a random obstacle (`GameState.updateHeartMissiles`).
   private var heartMissileViews: some View {
     ForEach(gameState.heartMissiles) { missile in
       Text(verbatim: "❤️")
@@ -625,9 +540,8 @@ struct GameView: View {
     }
   }
 
-  /// The ❤️s piled beside the captive matador — one per fired missile, growing in over
-  /// `matadorHeartGrow` and bursting when its missile strikes. Position comes from
-  /// `GameState.matadorHeartPosition(slot:)` (his live position, so the pile rides him).
+  /// Position comes from `GameState.matadorHeartPosition(slot:)` (his live position, so the
+  /// pile rides him).
   private var matadorHeartViews: some View {
     ForEach(Array(gameState.matadorHearts.enumerated()), id: \.element.id) { slot, heart in
       let point = gameState.matadorHeartPosition(slot: slot)
@@ -638,8 +552,6 @@ struct GameView: View {
     }
   }
 
-  /// The cosmetic 🍄s flying from the dancer to an obstacle El Cortejo just possessed
-  /// (`GameState.updateCortejoMushrooms`) — the heart missiles' idiom, no collision.
   private var cortejoMushroomViews: some View {
     ForEach(gameState.cortejoMushrooms) { mushroom in
       Text(verbatim: "🍄")
@@ -649,10 +561,8 @@ struct GameView: View {
     }
   }
 
-  /// The 🎵s a jump sends to the serenaded bull. Each is re-seated on him every frame (half
-  /// a glyph above his center — the lift is in `GameState`, so the burst blooms where the
-  /// note was), so it tracks his dance, then bursts into yellow-and-blue particles after a
-  /// second (`GameState.updateSerenataNotes`).
+  /// Each note is re-seated on the bull every frame, half a glyph above his center (the lift is
+  /// in `GameState`, so the burst blooms where the note was), so it tracks his dance.
   private var serenataNoteViews: some View {
     ForEach(gameState.serenataNotes) { note in
       Text(verbatim: "🎵")
@@ -662,12 +572,9 @@ struct GameView: View {
     }
   }
 
-  /// El Apagón's lights-out overlay: a near-black wash with a soft radial spotlight
-  /// punched around the dancer, its darkness scaled by `apagonDim` so it fades in and
-  /// out with the mechanic's envelope. The `compositingGroup` + `.destinationOut`
-  /// blend is required — a plain overlay can't cut a *soft* hole (the mask idiom). Sits
-  /// inside the shaken playfield so it moves with the field; `allowsHitTesting(false)`
-  /// keeps the controls beneath it responsive.
+  /// The `compositingGroup` + `.destinationOut` blend is required: a plain overlay can't cut a
+  /// *soft* hole (the mask idiom). It sits inside the shaken playfield so it moves with the
+  /// field, and `allowsHitTesting(false)` keeps the controls beneath it responsive.
   @ViewBuilder
   private var apagonOverlay: some View {
     if gameState.apagonDim > 0 {
@@ -693,8 +600,7 @@ struct GameView: View {
     }
   }
 
-  /// A small facing indicator at the top edge — we don't mirror the number (a
-  /// mirrored digit looks wrong), so facing is shown with a chevron.
+  /// A mirrored digit looks wrong, so the numbered box shows facing with a chevron.
   private func facingChevron(_ facing: CGFloat, tint: Color) -> some View {
     Image(systemName: facing >= 0 ? "arrowtriangle.right.fill" : "arrowtriangle.left.fill")
       .font(.system(size: 10, weight: .bold))
@@ -725,10 +631,6 @@ struct GameView: View {
     .position(x: ladder.x, y: midY)
   }
 
-  // Boss fight — La Llamada. User-facing strings are in `L.Game` /
-  // Localizable.xcstrings: the jaleo shouts + title cards stay Spanish in both
-  // localizations; the narrative line + a11y labels localize en/es.
-
   /// A brief deterministic sin-decay judder on llamadas, driven by the game clock so
   /// the view has no per-frame randomness.
   private var shakeOffset: CGSize {
@@ -742,10 +644,8 @@ struct GameView: View {
     )
   }
 
-  /// The tablao set: the matador's pedestal. Fades in with `bossTransition` as the
-  /// climb scenery fades out. There is no emoji crowd row: its glyph style would clash
-  /// with the rendered bull/dancer/matador sprites, so the jaleo pops carry the crowd's
-  /// voice instead.
+  /// There is no emoji crowd row: its glyph style would clash with the rendered
+  /// bull/dancer/matador sprites, so the jaleo pops carry the crowd's voice instead.
   private var stageDressing: some View {
     RoundedRectangle(cornerRadius: 3)
       .fill(Color.customRed)
@@ -759,15 +659,13 @@ struct GameView: View {
       .opacity(gameState.bossTransition)
   }
 
-  /// The bull-demo step, when the duel is in its call half (drives the cue chips).
   private var demoStep: Int? {
     guard gameState.phase == .duel, case .bullDemo(let step) = gameState.duelState else { return nil }
     return step
   }
 
-  /// SC5-style cue chips accumulating left→right above the bull as he demos the
-  /// phrase. The full sequence lingers a recall beat (`demoRecallHold`) after the
-  /// last move, then vanishes at ¡Tu turno! — echoing is from memory.
+  /// The full sequence lingers a recall beat (`demoRecallHold`) after the last move, then
+  /// vanishes at ¡Tu turno!, because echoing is from memory.
   private var cueChips: some View {
     Group {
       if let step = demoStep, !gameState.phraseSequence.isEmpty {
@@ -790,10 +688,8 @@ struct GameView: View {
       .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.customYellow.opacity(0.5), lineWidth: 1))
   }
 
-  /// A move's glyph for a cue chip or pad button, identity-routed through
-  /// `DanceMove.glyph`: symbols arrive unstyled so the site's font applies; the
-  /// cape sprite is framed to `spriteSide`; the freeze flame keeps its own fixed
-  /// size (it has no pad button).
+  /// Symbols arrive unstyled so the call site's font applies; a sprite is framed to
+  /// `spriteSide`; an emoji (the freeze flame, which has no pad button) keeps its own fixed size.
   @ViewBuilder
   private func moveIcon(_ move: DanceMove, spriteSide: CGFloat) -> some View {
     switch move.glyph {
@@ -812,18 +708,15 @@ struct GameView: View {
     }
   }
 
-  /// Floating, fading jaleo shouts (¡Olé! ¡Uy! ¡Eso!…), a score pop in words.
-  /// Also carries the mechanic bull-speech announcements, which can be long (the
-  /// two-line "Your obstacles are now zombies!"). Those are `.position`-centered at the
-  /// bull, so a wide line would overflow whichever edge the bull is nearer. Bounding
-  /// each pop's wrap width to twice the distance from its center to the NEARER edge (less
-  /// a margin) keeps the center-aligned box fully on-screen wherever the bull speaks from;
-  /// short shouts sit well inside that bound, so their single-line layout is unchanged.
+  /// The mechanic bull-speech announcements can be long (the two-line "Your obstacles are now
+  /// zombies!"). They are `.position`-centered at the bull, so a wide line would overflow
+  /// whichever edge the bull is nearer. Bounding each pop's wrap width to twice the distance from
+  /// its center to the NEARER edge (less a margin) keeps the center-aligned box fully on-screen
+  /// wherever the bull speaks from; short shouts sit well inside that bound, so their
+  /// single-line layout is unchanged.
   private var jaleoPopViews: some View {
     ForEach(gameState.jaleoPops) { pop in
       let age = pop.initialTTL - pop.ttl
-      // During the `hold` window the pop stays fully opaque and stationary; afterward it
-      // fades + rises over the remaining span, so a held announcement is readable first.
       let fadeAge = max(0, age - pop.hold)
       let fadeSpan = max(0.0001, pop.initialTTL - pop.hold)
       let opacity = min(1, max(0, (pop.initialTTL - age) / fadeSpan))
@@ -841,8 +734,6 @@ struct GameView: View {
     }
   }
 
-  /// Duende meter (the tug-of-war progress bar) + the compás bar while echoing.
-  /// Replaces the hearts whenever `phase != .climb`.
   private var bossHUD: some View {
     VStack(spacing: 6) {
       HStack(spacing: 5) {
@@ -875,8 +766,7 @@ struct GameView: View {
     .opacity(gameState.bossTransition)
   }
 
-  /// The intro / victory / end-scene title cards. Hit-testing off — the full-screen
-  /// tap layer underneath handles skip/advance.
+  /// Hit-testing is off because the full-screen tap layer underneath handles skip and advance.
   private var bossCards: some View {
     Group {
       switch gameState.phase {
@@ -905,7 +795,6 @@ struct GameView: View {
     .allowsHitTesting(false)
   }
 
-  /// The intro card ("¡El duelo!"): a bold rounded plate in the game's playful voice.
   private func bossTitle(_ text: String) -> some View {
     Text(verbatim: text)
       .font(.system(size: 44, weight: .black, design: .rounded))
@@ -916,9 +805,6 @@ struct GameView: View {
       .shadow(radius: 4)
   }
 
-  /// The win payoff title ("¡Victoria!"): a grander, condensed gold display treatment
-  /// distinct from the intro plate — a taller, tighter cut that reads as a curtain
-  /// call. Gold on the red plate, with a soft glow.
   private var victoryTitle: some View {
     Text(verbatim: L.Game.victoria)
       .font(.system(size: 54, weight: .black, design: .rounded))
@@ -931,12 +817,9 @@ struct GameView: View {
       .shadow(radius: 5)
   }
 
-  /// Confetti — a golden-angle ellipse Canvas (the seed spreads the dots into diagonal
-  /// rows), in Conjugar's palette. `colors` cycles by index down those rows: the end
-  /// scene alternates red/yellow/blue; the per-phrase success burst is blue-only at
-  /// half the count. `yRange` (in the field's coordinate space) bounds the dots to a
-  /// vertical band — the success burst fills only the mid-field between the bull and
-  /// the top HUD; nil means the full-screen celebration.
+  /// The seed (a multiple of the golden angle, 137.508) spreads the dots into diagonal rows, and
+  /// `colors` cycles by index down those rows. `yRange` (in the field's coordinate space) bounds
+  /// the dots to a vertical band; nil means the full-screen celebration.
   private func confetti(count: Int, colors: [Color], yRange: ClosedRange<CGFloat>? = nil) -> some View {
     let field = TimelineView(.animation) { timeline in
       let time = timeline.date.timeIntervalSince1970
@@ -967,19 +850,14 @@ struct GameView: View {
     }
   }
 
-  /// The vertical band the phrase-success burst fills: from just below the top HUD
-  /// (Duende meter + close button) down to just above the bull's head — the empty
-  /// mid-field, rather than the whole screen.
   private var successConfettiRange: ClosedRange<CGFloat> {
     let top = Self.bossSuccessConfettiTop
     let bottom = max(top + 1, gameState.stageFloorY - Self.bullHeight(.idle) - 8)
     return top...bottom
   }
 
-  /// Full-screen tap catcher for the boss's skippable beats: intro → duel,
-  /// victory → end scene. Sits under the quit button and controls so those stay
-  /// tappable. The end scene has none: a tap there does nothing, and only the X button
-  /// leaves.
+  /// Sits under the quit button and controls so those stay tappable. The end scene has none: a
+  /// tap there does nothing, and only the X button leaves.
   private var bossTapLayer: some View {
     Group {
       if gameState.phase == .bossIntro || gameState.phase == .victory {
@@ -1155,10 +1033,6 @@ struct GameView: View {
     return Font(UIFont(descriptor: rounded, size: captionFontSize))
   }
 
-  /// The boss dance pad: all five moves in one horizontal row of equal circular
-  /// buttons, positioned just below the tablao floor. The pasos sit at the ends
-  /// (spatially left/right); olé, stomp, and cape fill the middle. Placed by the stage
-  /// floor so it tucks right under the platform the dancers stand on.
   private var bossControlRow: some View {
     Group {
       if gameState.phase == .duel {
@@ -1257,12 +1131,9 @@ struct GameView: View {
   }
 
   private var controls: some View {
-    // D-pad at bottom-leading, jump at the inverse (bottom-trailing) position, with
-    // the jump button's center vertically aligned to the D-pad's center. Pushed low
-    // (small bottom padding) so the cross clears the field of play. The duel's dance
-    // pad is `bossControlRow`, placed by the stage floor rather than pinned to the
-    // bottom edge; the boss's other phases (intro, victory, end scene) have no controls
-    // at all (intro and victory taps go to the tap layer; end-scene taps do nothing).
+    // The duel's dance pad is `bossControlRow`; the boss's other phases (intro, victory, end
+    // scene) have no controls at all (intro and victory taps go to the tap layer; end-scene
+    // taps do nothing).
     HStack(alignment: .center) {
       switch gameState.phase {
       case .climb:
@@ -1280,9 +1151,6 @@ struct GameView: View {
   }
 
   private var dPad: some View {
-    // Up shows only when the player can start climbing up a ladder; down only when
-    // standing directly above one. Absent buttons collapse to an empty slot so the
-    // cross layout stays put.
     VStack(spacing: Layout.defaultSpacing / 2) {
       if gameState.canClimbUp {
         directionButton("arrowtriangle.up.fill", label: L.Game.moveUp) { gameState.movingUp = $0 }
@@ -1308,9 +1176,6 @@ struct GameView: View {
     Color.clear.frame(width: Self.dirButtonSize, height: Self.dirButtonSize)
   }
 
-  /// Press-and-hold directional button: a `DragGesture` with `minimumDistance: 0`
-  /// sets the intent boolean on touch-down and clears it on lift; the game loop reads
-  /// the boolean each frame.
   private func directionButton(
     _ symbol: String,
     label: String,
@@ -1374,9 +1239,6 @@ private struct IrisMask: Shape {
   }
 }
 
-/// A horizontal line across its frame's width (used as the dotted "mortar" line on
-/// each brick platform). A plain `Shape` draws reliably inside its own frame, unlike a
-/// `Path` with absolute coordinates dropped into a `ZStack`.
 private struct HLine: Shape {
   func path(in rect: CGRect) -> Path {
     var path = Path()

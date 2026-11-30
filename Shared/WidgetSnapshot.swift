@@ -16,18 +16,15 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
   /// The verb of the day as the app shows it, e.g. "tener", or "arrepentirse" for a
   /// reflexive-only verb. The app's `conjugar://verb/` route accepts that form.
   let infinitive: String
-  /// Terse English gloss from the verb map, e.g. "to have".
   let gloss: String
   /// The verb's 1-based frequency rank (1 = most common) among all 4,811 verbs. Optional
   /// only so snapshots written before every verb had a rank still decode; the writer always
   /// supplies one. It is inside the 1,000 most frequent verbs except on a My Verbs day
   /// (`VerbDraw`), when the learner's own verb may be rarer.
   let frequencyRank: Int?
-  /// One entry per displayed tense. `[0]` is always presente de indicativo. The
-  /// small/medium sizes show only `[0]`; the large size now shows just the presente
-  /// too (freeing room for the example + etymology below), so in practice this holds
-  /// a single paradigm — it stays an array so a future size can carry more. Forms
-  /// carry the engine's UPPERCASE irregularity marking so `Text(mixedCase:)` can
+  /// One entry per displayed tense. `[0]` is always presente de indicativo. Every size shows only
+  /// `[0]`, so in practice this holds a single paradigm; it stays an array so a future size can
+  /// carry more. Forms carry the engine's UPPERCASE irregularity marking so `Text(mixedCase:)` can
   /// color them.
   let paradigms: [WidgetParadigm]
   /// The gerundio (present participle), UPPERCASE-marked.
@@ -37,7 +34,6 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
   /// A modern example sentence for the verb (Spanish), or nil if none is on file.
   /// Shown by the large widget. Optional so pre-example snapshots still decode.
   let exampleSpanish: String?
-  /// The example's English translation.
   let exampleEnglish: String?
   /// A human-readable attribution for the example — "— Author, Title (year)" for
   /// literature, "Fuente:/Source: …" for statistics, the Claude credit otherwise
@@ -68,14 +64,12 @@ nonisolated struct WidgetWeek: Codable, Equatable, Sendable {
     let verb: String
   }
 
-  /// A moment of a widget's timeline and the day it shows from then.
   struct Moment: Equatable, Sendable {
     let date: Date
     let day: WidgetSnapshot
   }
 
   let firstDay: WidgetSnapshot
-  /// The days after the first, in order.
   let laterDays: [WidgetSnapshot]
   /// For the app: My Verbs as the week was planned from them, sorted, so that a change shows.
   var myVerbs: [String]?

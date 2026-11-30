@@ -32,7 +32,6 @@ struct VerbFamiliesTests {
     Int(classNumber.prefix { $0.isNumber })
   }
 
-  /// Every quiz list, labeled for diagnostics.
   static let allLists: [(name: String, verbs: [String])] = [
     ("regularArVerbs", VerbFamilies.regularArVerbs),
     ("regularErVerbs", VerbFamilies.regularErVerbs),
@@ -48,8 +47,6 @@ struct VerbFamiliesTests {
     ("irregularGerundioVerbs", VerbFamilies.irregularGerundioVerbs)
   ]
 
-  // An unmapped verb conjugates on the regular fallback model, so a quiz can demand
-  // a form of a verb that does not exist ("manecer" → "maneza").
   @Test("every quiz-list verb resolves in VerbMap")
   func everyVerbResolves() {
     var unmapped: [String] = []
@@ -67,10 +64,6 @@ struct VerbFamiliesTests {
     ("regularIrVerbs", VerbFamilies.regularIrVerbs, 3)
   ]
 
-  // A verb here is quizzed as a *regular* drill (including via allRegularVerbs, which
-  // feeds pretérito/imperfecto/… questions), so an irregular verb misfiled here asks a
-  // learner for an irregular form they were promised would be regular ("helar" → hiela,
-  // "andar" → anduve).
   @Test("regular lists contain only their own regular conjugation class")
   func regularListsAreRegular() {
     var misfiled: [String] = []
@@ -85,7 +78,6 @@ struct VerbFamiliesTests {
     #expect(misfiled.isEmpty, "misfiled regular verbs: \(misfiled)")
   }
 
-  // A duplicate ("esconder" twice) over-weights that verb in the round-robin cycle.
   @Test("no quiz list repeats an entry")
   func noDuplicates() {
     var duplicated: [String] = []
@@ -99,7 +91,6 @@ struct VerbFamiliesTests {
     #expect(duplicated.isEmpty, "lists with duplicate entries: \(duplicated)")
   }
 
-  /// Each irregular list, with the cells its tense asks.
   static let irregularLists: [(name: String, verbs: [String], cells: [ConjugationCell])] = {
     let persons: [DisplayPersonNumber] = [.firstSingular, .secondSingularTú, .secondSingularVos, .thirdSingular, .firstPlural, .secondPlural, .thirdPlural]
     func cells(_ tense: DisplayTense) -> [ConjugationCell] {

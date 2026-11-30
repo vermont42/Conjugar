@@ -57,13 +57,10 @@ nonisolated struct ConjugationIndex: Sendable {
     return literal + folded
   }
 
-  /// The forms that fold to `folded`.
   func forms(folding folded: String) -> [String] {
     formsByFoldedForm[folded] ?? []
   }
 
-  /// The folded forms that begin with `firstLetter` and whose length is within `distance` of
-  /// `length`.
   func foldedForms(startingWith firstLetter: Character, nearLength length: Int, distance: Int) -> [String] {
     ((length - distance)...(length + distance)).flatMap { foldedFormsByStart[Start(firstLetter: firstLetter, length: $0)] ?? [] }
   }

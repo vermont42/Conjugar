@@ -34,7 +34,6 @@ enum TestDate {
   }
 }
 
-/// A clock a test sets and moves.
 @MainActor
 final class TestClock {
   var now: Date

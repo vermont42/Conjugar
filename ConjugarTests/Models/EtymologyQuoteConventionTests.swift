@@ -20,9 +20,9 @@ import Testing
 struct EtymologyQuoteConventionTests {
   private static func load() throws -> [String: [String: String]] {
     let url = URL(filePath: #filePath)
-      .deletingLastPathComponent()  // Models/
-      .deletingLastPathComponent()  // ConjugarTests/
-      .deletingLastPathComponent()  // repo root
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
       .appending(path: "Conjugar/Models/Etymologies.json")
     let data = try Data(contentsOf: url)
     return try JSONDecoder().decode([String: [String: String]].self, from: data)

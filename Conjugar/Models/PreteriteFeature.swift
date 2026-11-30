@@ -12,14 +12,12 @@
 // `IS{all}` endings too. The *stem* a strong preterite runs on is per-verb
 // residue (`StemFeature.strongPreterite`); this feature owns only the **endings**.
 //
-// Crux of base-independence (the andar/estar proof): a strong preterite forces
-// the `-ie-` family of IS endings **regardless of base** — `-ar` verbs included.
+// A strong preterite forces its own IS endings (the `-ie-` family, or the j-preterite's `-e-`)
+// **regardless of base**, `-ar` verbs included.
 // So `andar` (cantar base) → anduve…anduvieron / **anduviera** (not `*anduvara`).
 // On an `-er`/`-ir` base the IS override is a no-op (`-iera` is already regular).
 nonisolated struct PreteriteEndings: ConjugationFeature {
-  /// Endings keyed by person for the preterite and the two imperfect
-  /// subjunctives. `vos` falls back to the `tú` (secondSingular) form, as in the
-  /// regular paradigm.
+  /// Endings keyed by person for the preterite and the two imperfect subjunctives.
   let pr: [EnginePersonNumber: String]
   let isRa: [EnginePersonNumber: String]
   let isSe: [EnginePersonNumber: String]
@@ -28,6 +26,7 @@ nonisolated struct PreteriteEndings: ConjugationFeature {
     Slot.isPreteriteSystem(tense)
   }
 
+  /// `vos` falls back to the `tú` (secondSingular) form, as in the regular paradigm.
   func apply(stem: String, ending: String, tense: EngineTense, regularStem: String) -> (stem: String, ending: String) {
     guard let person = tense.personNumber else { return (stem, ending) }
     let key: EnginePersonNumber = (person == .secondSingularVos) ? .secondSingular : person
@@ -46,7 +45,6 @@ nonisolated struct PreteriteEndings: ConjugationFeature {
     return (stem, replacement)
   }
 
-  // The regular -er/-ir imperfect-subjunctive endings, forced regardless of base.
   private static let regularIsRa: [EnginePersonNumber: String] = [
     .firstSingular: "iera", .secondSingular: "ieras", .thirdSingular: "iera",
     .firstPlural: "iéramos", .secondPlural: "ierais", .thirdPlural: "ieran"
@@ -65,10 +63,8 @@ nonisolated struct PreteriteEndings: ConjugationFeature {
     .firstPlural: "ésemos", .secondPlural: "eseis", .thirdPlural: "esen"
   ]
 
-  /// `sp-end` — the "grave" strong preterite (unstressed 1s/3s): e, iste, o,
-  /// imos, isteis, **ieron**; IS = regular `-iera…/-iese…`.
-  /// tener (tuve…/tuviera), andar (anduve…, 35), estar (estuve…, 20), haber,
-  /// poner, poder, saber, querer, caber.
+  /// The "grave" strong preterite (unstressed 1s/3s), whose IS endings are the regular
+  /// `-iera…/-iese…`.
   static let spEnd = PreteriteEndings(
     pr: [
       .firstSingular: "e", .secondSingular: "iste", .thirdSingular: "o",
@@ -78,8 +74,7 @@ nonisolated struct PreteriteEndings: ConjugationFeature {
     isSe: regularIsSe
   )
 
-  /// `sp-jend` — the j-preterite: 3p is **eron** (no -i- after j), IS likewise
-  /// drops the -i- (dijera, condujese). decir (28), conducir (34), traer (33).
+  /// The j-preterite: 3p is **eron**, with no -i- after the j.
   static let spJend = PreteriteEndings(
     pr: [
       .firstSingular: "e", .secondSingular: "iste", .thirdSingular: "o",
@@ -89,9 +84,8 @@ nonisolated struct PreteriteEndings: ConjugationFeature {
     isSe: jIsSe
   )
 
-  /// `wp-i` — the weak monosyllabic -i preterite: i, iste, **io**, imos, isteis,
-  /// ieron (unaccented monosyllables di/dio, vi/vio); IS forced to regular
-  /// `-iera…` (so dar → diera, not `*dara`). dar (25), ver (14).
+  /// The weak monosyllabic -i preterite, whose monosyllables are unaccented (di/dio, vi/vio). IS
+  /// is forced to the regular `-iera…`, so dar → diera, not `*dara`.
   static let wpI = PreteriteEndings(
     pr: [
       .firstSingular: "i", .secondSingular: "iste", .thirdSingular: "io",
@@ -102,10 +96,8 @@ nonisolated struct PreteriteEndings: ConjugationFeature {
   )
 }
 
-// `pret-fue` — the suppletive **fu-** preterite shared by ser and ir (19/24).
-// Both the stem (always `fu-`) and the endings are suppletive: fui, fuiste, fue,
-// fuimos, fuisteis, fueron; IS fuera…/fuese…. A single feature, since it owns
-// stem and endings together (the stem is not derived from any base).
+// The suppletive **fu-** preterite shared by ser and ir. A single feature, since it owns stem and
+// endings together (the stem is not derived from any base).
 nonisolated struct SuppletivePreterite: ConjugationFeature {
   func applies(to tense: EngineTense) -> Bool {
     Slot.isPreteriteSystem(tense)

@@ -18,7 +18,6 @@ import Testing
     VerbSearch.matches(for: query, in: entries).map(\.entry.infinitive)
   }
 
-  /// The judged queries, and the verbs each must list first, in order.
   @Test(arguments: [
     ("go", ["ir"]),
     ("be", ["ser", "estar"]),

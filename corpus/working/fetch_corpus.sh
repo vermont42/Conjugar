@@ -21,7 +21,7 @@ pdf medieval "https://www.bibliotecagonzalodeberceo.com/tesis/milagros.pdf" mila
 echo "== literature (Project Gutenberg, PD Spanish-original) =="
 pg 17013 literature fortunata-y-jacinta-galdos-1887
 # PG 48818, once fetched here as marianela-galdos-1878, is Clara Bell's 1883 English translation, not
-# Galdós's Spanish. No example ever came from it, and it was dropped on 2026-11-22.
+# Galdós's Spanish. No example ever came from it, and it was dropped.
 pg 17073 literature la-regenta-clarin-1885
 pg 18005 literature pazos-de-ulloa-pardo-bazan-1886
 pg 17223 literature pepita-jimenez-valera-1874

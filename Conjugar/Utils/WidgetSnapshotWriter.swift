@@ -17,18 +17,13 @@ import Foundation
 import WidgetKit
 
 nonisolated enum WidgetSnapshotWriter {
-  /// Reference epoch for the date-based rotation. Any fixed past date works.
   private static let referenceDateString = "2026-01-01"
 
-  /// The six persons shown in a paradigm (Spain vocabulary: tú / vosotros).
   private static let paradigmPersons: [DisplayPersonNumber] = [
     .firstSingular, .secondSingularTú, .thirdSingular, .firstPlural, .secondPlural, .thirdPlural
   ]
 
-  /// The tenses shown as paradigms in the Verb of the Day widget. Only presente de
-  /// indicativo now: every size (small/medium show it in a grid, large shows it plus
-  /// the example sentence + etymology below). The array shape is retained so a future
-  /// size can carry more paradigms without a model change.
+  /// The array shape lets a future size carry more paradigms without a model change.
   private static let paradigmTenses: [DisplayTense] = [
     .presenteDeIndicativo
   ]
@@ -202,10 +197,7 @@ nonisolated enum WidgetSnapshotWriter {
     let quizQuestion = challengeQuizQuestion(on: date, challenge: challenge)
       ?? makeQuizQuestion(infinitive: infinitive, dayOffset: dayOffset, dateString: dateString)
 
-    // Richer large-widget content: a modern example sentence (with a real, human-readable
-    // attribution — a book title, statistics body, or the Claude credit, never a raw
-    // corpus filename) and a truncated etymology snippet. Both are `nil` when the verb
-    // has no data on file, in which case the large widget simply omits that block.
+    // Both are nil when the verb has no data on file, and the large widget then omits that block.
     let example = ExampleData.example(for: infinitive)
     let etymology = Etymology.text(for: infinitive).map { truncateToSentenceBoundary($0, maxLength: 500) }
 
@@ -225,10 +217,8 @@ nonisolated enum WidgetSnapshotWriter {
     )
   }
 
-  /// Trim an etymology body to at most `maxLength` characters, preferring to cut at the
-  /// last sentence boundary; otherwise hard-cut and append an ellipsis. Always rebalances
-  /// the `~bold~` markers so a cut can't leave a dangling opener that would render the
-  /// whole tail bold in the widget's parser.
+  /// Trim an etymology body to `maxLength` characters, at the last sentence boundary if it has
+  /// one; a hard cut adds an ellipsis after them.
   static func truncateToSentenceBoundary(_ text: String, maxLength: Int) -> String {
     guard text.count > maxLength else {
       return rebalanceTildes(text)

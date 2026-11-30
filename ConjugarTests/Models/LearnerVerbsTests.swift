@@ -117,8 +117,8 @@ struct LearnerVerbsTests {
     #expect(record.myVerbs == ["poder", "ser", "ir"])
   }
 
-  /// Clear empties Recent and keeps the stars. It used to forget every open, and with them every
-  /// collection's progress; now a verb once opened still counts.
+  /// Clear empties Recent and keeps the stars. A verb once opened still counts toward a
+  /// collection's progress.
   @Test func clearRecentsEmptiesRecentAndKeepsStarsAndFirstOpens() {
     var record = LearnerVerbs()
     record.recordOpen("ir", at: date(1))

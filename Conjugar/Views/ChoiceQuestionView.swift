@@ -123,7 +123,6 @@ struct ChoiceQuestionView: View {
     return [isChosen ? L.Choice.yourChoice : nil, isRight ? L.Choice.rightChoice : nil].compactMap { $0 }.joined(separator: ", ")
   }
 
-  /// The sentence with its form in bold yellow.
   static func sentenceText(_ option: ChoicePrompt.Option) -> AttributedString {
     var before = AttributedString(option.before)
     before.foregroundColor = .customForeground

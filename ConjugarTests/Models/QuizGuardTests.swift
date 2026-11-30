@@ -22,7 +22,6 @@ import Testing
     .test(level: level, seed: seed)
   }
 
-  /// What an answer could change.
   private struct Snapshot: Equatable {
     let state: QuizState
     let index: Int
@@ -83,8 +82,7 @@ import Testing
     quiz.quit()
   }
 
-  // Typing into a choice once graded the typed form, and a wrong one inserted a re-ask that the
-  // app never makes, since a choice of two is asked once.
+  // A choice of two is asked once, so a wrong typed answer must not insert a re-ask.
   @Test func aTypedAnswerToAChoiceChangesNothing() throws {
     // Beginner asks no choice, and Elementary's round holds one.
     let quiz = makeQuiz(level: .elementary)
@@ -166,7 +164,6 @@ import Testing
     #expect(quiz.canContinue)
   }
 
-  // A sheet that goes away mid-question, as one a link once tore down did.
   @Test func aQuizDroppedMidQuestionQuitsAndIsNotReportedAsAbandoned() {
     let analytics = AnalyticsSpy()
     let quiz = makeQuiz()
@@ -183,7 +180,6 @@ import Testing
     #expect(analytics.signalParameters.first?[ParameterKey.questionNumber.rawValue] == "2")
     #expect(analytics.signalParameters.first?[ParameterKey.source.rawValue] == QuizScope.verbPage("tener").source.rawValue)
 
-    // The sheet's closing after Quit sends nothing more.
     #expect(!quiz.quit(reportingTo: analytics))
     #expect(analytics.signalNames == [.quitQuiz])
   }

@@ -38,7 +38,6 @@ struct GapSentenceTests {
     return GapSentences.decode(data).first ?? GapSentence.unreadable
   }
 
-  /// What is wrong with a sentence, or nothing. The machine check.
   private func problems(_ sentence: GapSentence) -> [String] {
     var problems: [String] = []
     guard VerbMap.shared.entry(for: sentence.verb) != nil else {
@@ -72,8 +71,6 @@ struct GapSentenceTests {
     return problems
   }
 
-  // The machine check
-
   @Test func everySentencePassesTheMachineCheck() {
     #expect(GapSentences.all.count >= 100)
     let problems = GapSentences.all.flatMap(problems)
@@ -89,7 +86,7 @@ struct GapSentenceTests {
 
   @Test func theMachineCheckCatchesABrokenSentence() {
     // A misspelled blank, a missing "no", tú named in a second-person sentence, vosotros, a
-    // tú form in the words around the blank, and the -se form.
+    // tú form in the words around the blank, the -se form, and a second blank.
     #expect(!problems(made(verb: "tener", tense: "presenteDeIndicativo", person: "ss", es: "¿Cuántos años {tenes}?")).isEmpty)
     #expect(!problems(made(verb: "ir", tense: "imperativoNegativo", person: "ss", es: "¡{Vayas} solo!")).isEmpty)
     #expect(!problems(made(verb: "tener", tense: "presenteDeIndicativo", person: "ss", es: "¿Y tú {tienes} hambre?")).isEmpty)
@@ -143,8 +140,6 @@ struct GapSentenceTests {
     #expect(!beyond.isAskable(at: .beginner))
     #expect(beyond.isAskable(at: .advanced))
   }
-
-  // Frames, tokens, and grading
 
   @Test func aNegativeCommandsNoIsSuppliedAndTheAddresseeNamed() throws {
     let vayas = try sentence("ir.imperativoNegativo.1")
@@ -237,8 +232,6 @@ struct GapSentenceTests {
     #expect(GapSentences.askable(at: .beginner, from: [draft, reviewed], includesDrafts: true).count == 2)
   }
 
-  // The draw
-
   /// Over a hundred seeds, since ten sentences drawn freely from hundreds would come from ten verbs,
   /// and miss the ten before, most of the time.
   @Test func aRoundTakesOneSentenceAVerbAndTheUnaskedFirst() {
@@ -267,8 +260,6 @@ struct GapSentenceTests {
     #expect(scope.startsLiveActivity)
     #expect(LastQuizResult.Kind(scope: scope) == .sentences)
   }
-
-  // A round
 
   /// Over a hundred seeds, as the draw's own test is.
   @Test func aBeginnerRoundAsksTenSentencesOfItsTensesFromTenVerbs() {

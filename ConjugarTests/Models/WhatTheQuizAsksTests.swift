@@ -17,7 +17,6 @@ import Testing
 @Suite struct WhatTheQuizAsksTests {
   private static let roundsPerLevel = 1_000
 
-  /// Each level's rounds, drawn once for the suite through `Quiz.start`, as the Quiz tab draws them.
   private static let rounds: [QuizLevel: [[QuizQuestion]]] = Dictionary(uniqueKeysWithValues: QuizLevel.allCases.map { level in
     (level, draw(level, rounds: roundsPerLevel, seed: 11))
   })
@@ -78,7 +77,7 @@ import Testing
   }
 
   /// A command weighs 1 at every level. Over a thousand rounds a share is within a point or two of
-  /// its weight's; the old weights gave Beginner 40% commands and Intermediate 17%.
+  /// its weight's.
   @Test(arguments: [
     (QuizLevel.beginner, 1.0 / 4.0),
     (.elementary, 1.0 / 14.0),
@@ -115,8 +114,8 @@ import Testing
   }
 
   /// Advanced asks every verb, but two of a round's ten questions, a fifth, ask a verb beyond the
-  /// 1,000 most frequent, against nearly half when it drew uniformly. A round with a choice
-  /// question draws nine and asks two of them beyond, since the choice's verb is a frequent one.
+  /// 1,000 most frequent. A round with a choice question draws nine and asks two of them beyond,
+  /// since the choice's verb is a frequent one.
   @Test func advancedAsksAFifthOfItsVerbsBeyondTheThousandMostFrequent() throws {
     let rounds = try #require(Self.rounds[.advanced])
     var beyond = 0
@@ -139,7 +138,6 @@ import Testing
     #expect(QuizDraw.beyondFrequentCount(of: 5) == 1)
   }
 
-  /// The bands below Advanced reach no verb beyond the 1,000, so their draws have no reach to give.
   @Test func intermediateStaysWithinItsBand() throws {
     let rounds = try #require(Self.rounds[.intermediate])
     for question in rounds.joined() {
@@ -229,7 +227,6 @@ import Testing
     }
   }
 
-  /// No authored sentence or choice asks a command of a verb on the list.
   @Test func noAuthoredQuestionAsksACommandNobodyGives() {
     for sentence in GapSentences.all {
       guard let tense = sentence.displayTense else {

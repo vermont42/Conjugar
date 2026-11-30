@@ -43,7 +43,6 @@ final class PracticeStore {
   /// suspended moves the days at once.
   @ObservationIgnored let calendar: Calendar
 
-  /// The verb the review card offers, and what to say about it.
   struct CardOffer: Equatable {
     let entry: VerbMapEntry
     /// The verb's key conjugations that are due, in the card's order, which a reveal moves up.

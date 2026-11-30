@@ -24,7 +24,6 @@ nonisolated struct CustomQuiz: Equatable, Sendable {
   /// Every tense a quiz asks, in the order the levels add them.
   static let choosableTenses: [DisplayTense] = QuizLevel.advanced.pool.map(\.tense)
 
-  /// The chosen tenses in `choosableTenses`' order.
   var orderedTenses: [DisplayTense] {
     Self.choosableTenses.filter(tenses.contains)
   }
@@ -38,7 +37,6 @@ nonisolated struct CustomQuiz: Equatable, Sendable {
     return QuizLevel.advanced.pool.filter { tenses.contains($0.tense) }
   }
 
-  /// The band a mixed draw takes its verbs from: the chosen band, or the level's.
   func band(level: QuizLevel) -> FrequencyBand? {
     switch verbSet {
     case nil:
@@ -113,7 +111,6 @@ nonisolated extension CustomQuiz: RawRepresentable {
   }
 }
 
-/// The verbs a custom quiz may ask about.
 nonisolated enum QuizVerbSet: Hashable, Sendable {
   case all
   case band(FrequencyBand)
@@ -135,7 +132,6 @@ nonisolated enum QuizVerbSet: Hashable, Sendable {
     }
   }
 
-  /// The collection chosen, for `startQuiz` to name as a collection's quiz does.
   var collection: VerbCollection? {
     if case .collection(let collection) = self {
       return collection

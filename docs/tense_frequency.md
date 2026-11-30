@@ -2,7 +2,7 @@
 
 The verb page orders its cards by these counts: the simple tenses first, then the compound ones,
 each block by frequency, with the two imperatives kept together at the end of the simple block
-(browse plan, Phase 6; Josh's choices of 2026-11-22). `Models/ConjugationTable.swift` holds the
+(Josh's choices of 2026-11-22). `Models/ConjugationTable.swift` holds the
 order. [`scripts/count_tenses.py`](../scripts/count_tenses.py) reproduces every number here:
 
 ```bash
@@ -37,7 +37,7 @@ so it must not change.
 
 The `.txt` files in `corpus/originals/government` (five Spanish and Colombian government reports
 and a law, 531,000 words), `literature` (seven novels, 1,315,000 words), and `technology` (five
-national digital strategies, 75,000 words). The plan named these three folders. The medieval
+national digital strategies, 75,000 words). The medieval
 folder was left out, and so were the PDFs that the text files came from.
 
 **One file was not Spanish.** `literature/marianela-galdos-1878.txt` was Clara Bell's 1883 English
@@ -168,7 +168,7 @@ simple block, so that the pair stays a pair, as it was before. The command count
 a tú command spelled like the él presente counts only after "¡", and a usted command counts only
 when it opens a sentence.
 
-## The two problems the plan named
+## The two problems
 
 **Forms of two tenses.** Most collisions in Spanish are within a tense (fue of ser and ir, siento of
 sentir and sentar), and they do not matter here. Across tenses, the large ones are commands, which
@@ -179,7 +179,7 @@ its neighbor.
 **The literature is old.** Six of the seven novels are from 1874 to 1898, and the seventh is the
 1605 *Quijote*, a third of the folder's words. Nineteenth-century narrative leans on the imperfecto
 and the -se subjunctive more than today's Spanish does, and the *Quijote* supplies nearly all of the
-futuro de subjuntivo (quisiere, fuere, hubiere). Both were kept: the plan names the folder, and
+futuro de subjuntivo (quisiere, fuere, hubiere). Both were kept: the folder was chosen, and
 weighing literature against official prose already limits it to half. Without the *Quijote*, by
 register, the top eight rows keep their order; the imperativo positivo passes the imperfecto de
 subjuntivo 2; and the futuro de subjuntivo drops to last of the simple block (0.04%). In the

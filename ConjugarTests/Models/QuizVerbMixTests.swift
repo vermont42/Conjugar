@@ -19,7 +19,6 @@ import Testing
   /// Three rounds, so that the proportions show at a length one round cannot.
   private static let roundCount = 3
 
-  // Each level's sessions are drawn once for the suite.
   private static let sessions: [QuizLevel: [UInt64: [[QuizQuestion]]]] = Dictionary(uniqueKeysWithValues: QuizLevel.allCases.map { level in
     (level, Dictionary(uniqueKeysWithValues: seeds.map { ($0, session(level, seed: $0)) }))
   })
@@ -187,7 +186,6 @@ import Testing
     }
   }
 
-  /// The ranked round alone, the one Game Center scores, keeps the rules.
   @Test func theRankedRoundMixesToo() {
     for level in QuizLevel.allCases {
       for seed in Self.seeds.prefix(20) {
@@ -216,7 +214,6 @@ import Testing
     #expect(VerbMap.shared.entries(in: .top1000).allSatisfy { !$0.hitsAreProvisional })
   }
 
-  /// A scope's verbs are its own: the band and the mix are the default quiz's.
   @Test func aScopedQuizAsksOnlyItsVerbs() {
     let verbs = ["hablar", "comer", "vivir"]
     let quiz = Quiz.test(level: .advanced, seed: 3)

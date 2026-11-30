@@ -151,8 +151,6 @@ struct AchievementTests {
     #expect(Self.progress(record).values.allSatisfy { $0.mastered == 0 })
   }
 
-  /// tener asks tengo, tuve, and tendré at Advanced, so two of them earn nothing, whatever level
-  /// is chosen.
   @Test func aVerbNeedsEveryKeyConjugationAdvancedAsks() {
     let keys = Self.keys(of: "tener")
     #expect(keys == [PracticeItem.Key.yoPresente, .yoPretérito, .yoFuturo].map { .keyConjugation(infinitive: "tener", key: $0) })

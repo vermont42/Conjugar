@@ -32,7 +32,6 @@ struct VerbBrowseReviewCardTests {
     Self.calendar.date(byAdding: .day, value: -days, to: Self.now) ?? .distantPast
   }
 
-  /// tener is longest overdue, then ir.
   private func makeCard() -> VerbBrowseReviewCard {
     practice.recordLookup("tener", restarts: true, at: daysAgo(10))
     practice.recordLookup("ir", restarts: true, at: daysAgo(5))

@@ -168,8 +168,6 @@ struct QuizRecordSessionTests {
     #expect(QuizScope.allVerbs.sendsQuestionCounts)
   }
 
-  /// Twelve verbs due: ten in the first round, the most overdue first, two in Ten More, and no
-  /// more after.
   @Test func twelveDueItemsAreAskedAsTenThenTwo() {
     let verbs = ["tener", "ser", "ir", "hacer", "poner", "decir", "venir", "salir", "poder", "querer", "saber", "traer"]
     let practice = PracticeStore.test()
@@ -228,7 +226,6 @@ struct QuizRecordSessionTests {
     #expect(quiz.askableCount(for: .mistakes) == 0)
   }
 
-  /// A mistake missed again stays a mistake, but Ten More asks the ones the session has not.
   @Test func aMistakeMissedAgainDoesNotReturnInTenMore() {
     let verbs = ["tener", "ser", "ir", "hacer", "poner", "decir", "venir", "salir", "poder", "querer", "saber"]
     let practice = PracticeStore.test()

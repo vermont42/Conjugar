@@ -74,7 +74,6 @@ extension VerbCollection {
     }
   }
 
-  /// `conjugar://list/goVerbs?source=sharedLink`.
   var deeplink: URL? {
     URL.listDeeplink(key: key, source: .sharedLink)
   }

@@ -61,7 +61,6 @@ nonisolated struct ConjugationTable: Hashable, Identifiable, Sendable {
     tense.isCompound
   }
 
-  /// The `Info.stableKey` of the article about this tense.
   var articleKey: String {
     switch tense {
     case .presenteDeIndicativo:
@@ -109,7 +108,6 @@ nonisolated struct ConjugationTable: Hashable, Identifiable, Sendable {
     }
   }
 
-  /// A name the tense goes by, which its article lists under the heading.
   struct TenseName: Equatable, Sendable {
     let text: String
 
@@ -183,7 +181,6 @@ nonisolated struct ConjugationTable: Hashable, Identifiable, Sendable {
     }
   }
 
-  /// The RAE's name where it differs from the heading, then Bello's where there is one.
   private var spanishNames: [String] {
     switch tense {
     case .presenteDeIndicativo, .presenteDeSubjuntivo:
@@ -231,7 +228,6 @@ nonisolated struct ConjugationTable: Hashable, Identifiable, Sendable {
 }
 
 extension ConjugationTable {
-  /// The Info article about this tense, which the ⓘ button beside its heading opens.
   var article: Info? {
     Info.infos.first { $0.stableKey == articleKey }
   }

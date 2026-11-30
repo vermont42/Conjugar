@@ -75,8 +75,6 @@ struct DailySessionTests {
     return practice
   }
 
-  // The streak.
-
   @Test func noSessionsMakeNoStreak() {
     #expect(DailyStreak().status(at: Self.november(24), calendar: Self.madrid) == .none)
   }
@@ -167,8 +165,6 @@ struct DailySessionTests {
     #expect(PracticeStore(getterSetter: getterSetter, calendar: Self.madrid).streakStatus(at: Self.november(24)) == .none)
   }
 
-  // The session.
-
   @Test func theScopeIsNeitherRankedNorContinuedAndCountsAsADailySession() {
     let scope = QuizScope.daily()
 
@@ -184,8 +180,6 @@ struct DailySessionTests {
     #expect(LastQuizResult.Kind(scope: scope) == .daily)
   }
 
-  /// tener's yo presente is asked at Beginner, and its yo pretérito and yo futuro wait for a
-  /// Review, since Beginner asks neither tense.
   @Test func dueItemsTheLevelAsksComeFirstAndTheRestWait() throws {
     let clock = TestClock()
     let practice = Self.practice(lookingUp: ["tener"], before: clock.now)
@@ -214,8 +208,6 @@ struct DailySessionTests {
     #expect(quiz.questions.count == QuizScope.roundLength)
     #expect(quiz.questions.allSatisfy { PracticeItem.exercised(by: $0).map { due.contains($0.key) } ?? false })
   }
-
-  // A quiz on chosen days.
 
   @Test func finishingExtendsTheStreakAndPostsNoScore() {
     let clock = TestClock(Self.local(24))
@@ -324,8 +316,6 @@ struct DailySessionTests {
     #expect(streak.status(at: Self.november(24), calendar: japanese) == .active(length: 2, isDoneToday: false))
   }
 
-  // The reminder.
-
   /// The due items a Beginner's daily session would ask at `date`, counted by starting one.
   private func dueItemsASessionAsks(practice: PracticeStore, settings: Settings, at date: Date) -> Int {
     let quiz = makeQuiz(practice: practice, settings: settings, clock: TestClock(date))
@@ -404,7 +394,6 @@ struct DailySessionTests {
     #expect(reminders.dropFirst().first?.body == L.DailySession.repairTwo(1))
   }
 
-  /// The count is of what will be due on each reminder's day that the settings can ask.
   @Test func theReminderSaysWhatWillBeDue() {
     let practice = Self.practice(lookingUp: ["tener"], before: Self.november(24, hour: 10))
     let reminders = DailyReminderPlan.reminders(
@@ -446,7 +435,6 @@ struct DailySessionTests {
     #expect(scheduler.scheduled.isEmpty)
   }
 
-  /// Finishing today's session drops today's reminder.
   @Test func finishingASessionDropsTodaysReminder() {
     let clock = TestClock(Self.local(24))
     let scheduler = ReminderSchedulerSpy()

@@ -7,7 +7,7 @@ sides to a shared canonical key with oldspanish.canon() and match canonical↔ca
 the **reflex-only attachment policy**: a verse line attaches to a modern verb only when the line
 genuinely contains that verb's own ancestor word-form (its etymological reflex) — never a synonym.
 We use forms_all.json (all 4,811 verbs), because medieval reflexes routinely fall outside the
-usage-ranked 988 (these are the "medieval-only special verbs", Conjuguer's Chanson-only analogue).
+usage-ranked 988 (these are the "medieval-only special verbs").
 
 Inputs
   - corpus/grokked/medieval_verses.json : [ {work, ref, text, cantar?} ] from grok_medieval.py.

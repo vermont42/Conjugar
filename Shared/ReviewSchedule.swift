@@ -42,7 +42,6 @@ nonisolated struct ReviewSchedule: Codable, Equatable, Sendable {
     due <= date
   }
 
-  /// The learner recalled the item, so it waits longer next time.
   func reviewed(at date: Date, calendar: Calendar) -> ReviewSchedule {
     let next = min(max(box + 1, 0), Self.intervals.count - 1)
     return ReviewSchedule(box: next, due: Self.dueDate(days: Self.intervals[next], after: date, calendar: calendar))

@@ -2,9 +2,9 @@
 # Copyright © 2026 Josh Adams. All rights reserved.
 """Count how often each tense occurs in a sample of the text corpus.
 
-The verb page orders its simple tenses, and then its compound ones, by these counts (Phase 6 of
-plans/browse_and_verb_implementation.md). docs/tense_frequency.md gives the method and the
-results, and should be updated if this script changes.
+The verb page orders its simple tenses, and then its compound ones, by these counts.
+docs/tense_frequency.md gives the method and the results, and should be updated if this script
+changes.
 
 Consumes
   * The Spanish texts in corpus/originals/government, literature, and technology (the .txt files;

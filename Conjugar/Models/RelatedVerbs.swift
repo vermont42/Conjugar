@@ -45,8 +45,7 @@ nonisolated struct RelatedVerbs: Equatable, Sendable {
   }
 
   /// Whether the model's row leaves out some of the model's other verbs, which "All N" then lists
-  /// on the model's page. The row shows one verb per root, so a model of twelve verbs over four
-  /// roots shows four and has eight more.
+  /// on the model's page.
   var modelHasMore: Bool {
     modelVerbCount - 1 > min(modelRelatives.count, Self.shortListLength)
   }
@@ -96,7 +95,6 @@ nonisolated enum VerbRelations {
     "sospechar", "subastar", "suspirar", "transpirar"
   ]
 
-  /// The verb map's relations, built once.
   static let shared = Index(map: .shared)
 
   static func related(to infinitive: String) -> RelatedVerbs? {
@@ -104,8 +102,7 @@ nonisolated enum VerbRelations {
   }
 
   /// Whether the verb is a prefixed compound of another verb of the map, by this relation: detener
-  /// on tener, reconocer on conocer. The daily draw, the quiz, and the pattern lists all count
-  /// compounds this way.
+  /// on tener, reconocer on conocer.
   static func isCompound(_ infinitive: String) -> Bool {
     shared.baseByVerb[infinitive] != nil
   }
@@ -117,7 +114,6 @@ nonisolated enum VerbRelations {
   }
 
   nonisolated struct Index: Sendable {
-    /// Each verb that has a base, to that base.
     let baseByVerb: [String: String]
     /// Each verb's root, for every verb of the map.
     let rootByVerb: [String: String]
@@ -156,7 +152,6 @@ nonisolated enum VerbRelations {
       self.verbsByRoot = verbsByRoot
     }
 
-    /// The Models tab's row for a class number: an alias class (31-1) shows under its parent (31).
     static func modelClassNumber(_ classNumber: String) -> String {
       ModelInfo.parentByAlias[classNumber] ?? classNumber
     }
@@ -189,7 +184,6 @@ nonisolated enum VerbRelations {
       }
       let root = rootByVerb[infinitive] ?? infinitive
       let family = (verbsByRoot[root] ?? []).filter { $0 != infinitive }
-      // The root first: on detener's page, tener leads its compounds.
       let builtOnRoot = family.contains(root) ? [root] + family.filter { $0 != root } : family
 
       let modelClassNumber = Self.modelClassNumber(entry.classNumber)
@@ -229,8 +223,6 @@ nonisolated enum VerbRelations {
 }
 
 nonisolated extension VerbMapEntry {
-  /// Whether the verb is a prefixed compound of another verb of the map
-  /// (`VerbRelations.isCompound(_:)`).
   var isCompound: Bool {
     VerbRelations.isCompound(infinitive)
   }

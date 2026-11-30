@@ -9,8 +9,7 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-/// The relations behind the verb page's Related Verbs card. MainActor only because one test reads
-/// `ModelInfo`.
+/// MainActor only because one test reads `ModelInfo`.
 @MainActor
 struct RelatedVerbsTests {
   private func related(_ infinitive: String) throws -> RelatedVerbs {

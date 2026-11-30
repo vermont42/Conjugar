@@ -42,12 +42,10 @@ nonisolated enum ConjugationMatch {
     return cells
   }()
 
-  /// `cells` in `allCells` order, the page's.
   static func inPageOrder(_ cells: some Sequence<ConjugationCell>) -> [ConjugationCell] {
     cells.sorted { pageIndex(of: $0) < pageIndex(of: $1) }
   }
 
-  /// Where `cell` falls in `allCells`.
   static func pageIndex(of cell: ConjugationCell) -> Int {
     pageIndexes[cell] ?? Int.max
   }
@@ -72,8 +70,6 @@ nonisolated enum ConjugationMatch {
     }
   }
 
-  /// The forms a cell may be written as: the bare form, and for a reflexive-only verb also the
-  /// form with its pronoun.
   private static func forms(of infinitive: String, at cell: ConjugationCell, pronouns: [ReflexivePronoun]) -> [String] {
     if cell.tense == .infinitivo {
       return [infinitive, ReflexivePronoun.citationForm(of: infinitive)]

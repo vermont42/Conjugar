@@ -29,7 +29,6 @@ struct ModelPracticeTests {
     quiz.continueAfterCorrection()
   }
 
-  /// A store holding `record`, counting days in the fixed calendar.
   private func practice(holding record: PracticeRecord) -> PracticeStore {
     let getterSetter = GetterSetterFake()
     if let json = record.json {
@@ -54,8 +53,6 @@ struct ModelPracticeTests {
     quiz.questions.map(\.verb).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
   }
 
-  // Which models, with which verbs
-
   @Test func aModelIsItsTenMostFrequentVerbsWithAnIrregularKeyConjugation() throws {
     let pensar = try #require(ModelPracticeGroup.group("4A"))
     #expect(pensar.exemplar == "pensar")
@@ -66,9 +63,8 @@ struct ModelPracticeTests {
     #expect(pensar.verbs.allSatisfy(VerbEssentials.hasIrregularKeyConjugation))
   }
 
-  /// A tripwire on salir's model having two verbs that ask an irregular key conjugation, as it has
-  /// since the verb list of 2026. A verb import that changes it fails here, which is the point:
-  /// update the number with the import.
+  /// A tripwire on salir's model holding two verbs that ask an irregular key conjugation. A verb
+  /// import that changes it fails here, which is the point: update the number with the import.
   @Test func aSmallModelIsWhole() throws {
     let salir = try #require(ModelPracticeGroup.group("11"))
     #expect(salir.verbs.count == 2)
@@ -131,8 +127,6 @@ struct ModelPracticeTests {
     #expect(pedir.items == pedir.verbs.flatMap { [.keyConjugation(infinitive: $0, key: .yoPresente), .keyConjugation(infinitive: $0, key: .yoPretérito)] })
   }
 
-  // Known
-
   @Test func aModelIsKnownOnceHalfItsItemsHaveClimbed() throws {
     let pensar = try #require(ModelPracticeGroup.group("4A"))
     #expect(!pensar.isKnown(in: PracticeRecord()))
@@ -193,8 +187,6 @@ struct ModelPracticeTests {
     #expect(pedir.isKnown(in: record))
   }
 
-  /// A round of five of pedir's verbs answered right makes the model known, as it does any model
-  /// of ten.
   @Test func aRoundOfFiveAnsweredRightMakesAnIrStemChangersModelKnown() throws {
     let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
@@ -212,8 +204,6 @@ struct ModelPracticeTests {
     #expect(volver.mixPartners(in: record).count == 3)
     #expect(volver.mixPartners(in: PracticeRecord()).isEmpty)
   }
-
-  // The draws
 
   private let group = ModelPracticeGroup(classNumber: "g", exemplar: "g", verbs: ["g1", "g2", "g3", "g4", "g5", "g6"])
   private let large = ModelPracticeGroup(classNumber: "l", exemplar: "l", verbs: (1...10).map { "l\($0)" })
@@ -272,8 +262,6 @@ struct ModelPracticeTests {
     #expect(Set(more).isDisjoint(with: verbs))
   }
 
-  // The scopes
-
   @Test func theScopesAreVerbEssentialsUnrankedAndInASheet() throws {
     let alone = QuizScope.modelPractice(ModelPracticeSession(classNumber: "4A", mode: .alone))
     #expect(alone.isVerbEssentials)
@@ -292,11 +280,8 @@ struct ModelPracticeTests {
     #expect(mixed.source == .modelMixed)
     #expect(mixed.title == L.ModelPractice.mixedTitle(exemplar: "pensar"))
     #expect(!mixed.isRanked)
-    // Which models are known comes from the learner's answers.
     #expect(!mixed.sendsQuestionCounts)
   }
-
-  // Sessions
 
   @Test func aRoundAloneMakesTheModelKnownAndJoinsAnotherModelsMix() throws {
     let practice = PracticeStore.test()
@@ -358,7 +343,6 @@ struct ModelPracticeTests {
     }
   }
 
-  /// salir's model, of two verbs, as `aSmallModelIsWhole` pins it.
   @Test func aRoundOfASmallModelIsAsLongAsTheModel() {
     let quiz = makeQuiz(practice: PracticeStore.test())
     #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "11", mode: .alone))))
@@ -379,8 +363,6 @@ struct ModelPracticeTests {
     }
   }
 
-  /// Each round of a mixed practice reads the record again: a model known since the last round
-  /// joins the mix, and one no longer known leaves it.
   @Test func aMixedRoundsPartnersFollowTheRecordBetweenRounds() throws {
     let practice = practice(holding: record(knowing: ["4A"]))
     let volver = try #require(ModelPracticeGroup.group("5B-4"))

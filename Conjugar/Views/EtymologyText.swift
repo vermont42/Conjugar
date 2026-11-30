@@ -30,10 +30,9 @@ struct EtymologyText: View {
       .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  /// Split on the bold marker `~`, toggling emphasis on each boundary. Bold runs get
-  /// `.stronglyEmphasized` (composes with the ambient font weight) rather than a fixed
-  /// font, so the text still honors Dynamic Type. Everything outside `~…~` — including
-  /// the reconstruction `*` — passes through verbatim.
+  /// Bold runs get `.stronglyEmphasized` (composes with the ambient font weight) rather than a
+  /// fixed font, so the text still honors Dynamic Type. Everything outside `~…~`, including the
+  /// reconstruction `*`, passes through verbatim.
   static func attributedString(for text: String) -> AttributedString {
     var result = AttributedString()
     var isBold = false
@@ -48,7 +47,7 @@ struct EtymologyText: View {
     return result
   }
 
-  /// The plain text with `~` markup stripped — for accessibility labels and tests.
+  /// The plain text with `~` markup stripped, for accessibility labels and tests.
   static func plain(_ text: String) -> String {
     text.replacingOccurrences(of: String(String.boldMarker), with: "")
   }

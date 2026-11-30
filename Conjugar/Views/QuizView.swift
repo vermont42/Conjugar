@@ -77,7 +77,6 @@ struct QuizView: View {
           }
 
           if quiz.scope.isSpeedRound {
-            // A Speed Round's questions are drawn as it goes, so its bar is the minute.
             ProgressView(value: Double(min(quiz.elapsedTime, SpeedRound.duration)), total: Double(SpeedRound.duration))
               .tint(isSpeedRoundWarning ? .customRed : .customYellow)
               .accessibilityHidden(true)
@@ -198,7 +197,6 @@ struct QuizView: View {
       .onChange(of: draft.recognitionTense) {
         revealCheckButton(proxy)
       }
-      // The field returns after a choice, and takes the keyboard once it is on screen.
       .onChange(of: quiz.currentQuestion?.choice != nil) { _, isChoice in
         guard !isChoice, quiz.quizState == .inProgress else {
           return
@@ -279,7 +277,6 @@ struct QuizView: View {
   /// sentences in its place.
   @ViewBuilder
   private func answerSection(essentialsRows: [VerbEssentialsRow]?, currentRowIndex: Int?) -> some View {
-    // A choice has no field, and so no keyboard, until its Continue.
     if let choice = quiz.currentQuestion?.choice {
       ChoiceQuestionView(
         choice: choice,
@@ -377,7 +374,6 @@ struct QuizView: View {
               .fixedSize(horizontal: false, vertical: true)
           }
         }
-        // One element, the verb and the tense read in Spanish.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(Self.spokenPrompt(citationForm: ReflexivePronoun.citationForm(of: quiz.verb), gloss: gloss, tenseName: tenseName)))
         .accessibilityIdentifier("quiz_prompt")
@@ -395,8 +391,6 @@ struct QuizView: View {
     .card()
   }
 
-  /// Whether a Magic Tap continues past a held correction: only while the quiz, not a page pushed
-  /// over it, is on screen.
   static func magicTapContinues(isHeld: Bool, isOnQuiz: Bool) -> Bool {
     isHeld && isOnQuiz
   }

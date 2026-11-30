@@ -28,7 +28,6 @@ final class ReminderSchedulerSpy: ReminderScheduler {
     schedules.append(reminders)
   }
 
-  /// Every identifier taken out of Notification Center, in order.
   private(set) var removedDelivered: [String] = []
 
   func removeDelivered(_ identifiers: [String]) {

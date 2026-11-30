@@ -188,7 +188,6 @@ nonisolated struct QuizScope: Equatable, Sendable {
   /// and the results offer another (`continues`).
   static let roundLength = 10
 
-  /// Test Me's length on a verb's page.
   static let verbPageQuestionCount = 3
 
   /// Only the default quiz over every verb, a round long, ranks: a score over a learner's own
@@ -391,12 +390,10 @@ nonisolated struct QuizScope: Equatable, Sendable {
     }
   }
 
-  /// The tenses the quiz asks at a level: the learner's choice, or the level's.
   func pool(level: QuizLevel) -> [QuizPoolEntry] {
     custom?.pool(level: level) ?? level.pool
   }
 
-  /// The band a quiz with nil `verbs` draws from: a custom quiz's chosen band, or the level's.
   func band(level: QuizLevel) -> FrequencyBand? {
     guard let custom else {
       return level.band

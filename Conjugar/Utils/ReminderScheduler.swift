@@ -5,8 +5,6 @@
 //  Copyright © 2026 Josh Adams. All rights reserved.
 //
 
-/// Schedules the daily reminders with the system. `ReminderSchedulerReal` uses the notification
-/// center, and `ReminderSchedulerSpy` records under unit tests.
 protocol ReminderScheduler {
   /// Asks for permission to notify, which the system asks the learner only once. False when it was
   /// refused, now or before.

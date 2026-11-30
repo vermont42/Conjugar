@@ -6,8 +6,8 @@ apparatus — Menéndez Pidal's interspersed footnotes and section headings in t
 Cláusicos-Castellanos prose + `[Nota …]` notes in the Libro de buen amor, page-running headers
 in Berceo. That apparatus is modern Castilian; if it fed the medieval index it would inject
 modern verb forms into "medieval example" lookups (the single biggest correctness risk of the
-tier — see plans/example_uses_pipeline.md §A / Foot-guns). This script isolates the verse and
-emits, per surviving verse line, a citation ref the app can show:
+tier). This script isolates the verse and emits, per surviving verse line, a citation ref the
+app can show:
 
   * Cid    → "Cantar {I,II,III}, v. N"   (running verse counter, snapped to the OCR's own
                                           marginal verse numbers; cantar by Menéndez Pidal range)

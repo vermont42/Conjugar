@@ -188,8 +188,6 @@ private struct MasteryPatternTableView: View {
   }
 }
 
-/// An irregular verb: its infinitive, its gloss, and a mark beside each key conjugation the level
-/// asks, the irregular letters red as on the verb page.
 private struct MasteryVerbRowView: View {
   let row: Mastery.VerbRow
   let isLarge: Bool
@@ -230,8 +228,7 @@ private struct MasteryVerbRowView: View {
   }
 }
 
-/// ● mastered, ◐ learning, ○ not yet practiced. Each state has its own shape, not only its own
-/// color, and VoiceOver reads its name.
+/// Each state has its own shape, not only its own color, and VoiceOver reads its name.
 private struct MasteryMark: View {
   let state: MasteryState
 

@@ -97,7 +97,6 @@ struct LastQuizResult: Codable, Equatable {
     (try? JSONEncoder().encode(self)).flatMap { String(data: $0, encoding: .utf8) }
   }
 
-  /// The quiz's name on the tab: "All Verbs", "-go Verbs", "tener".
   var title: String {
     kind.title(subject: subject)
   }

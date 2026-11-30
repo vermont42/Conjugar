@@ -9,8 +9,7 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-/// The draw behind the widget's verb of the day and every random verb: the 1,000 most frequent
-/// verbs, weighted toward irregular and unprefixed verbs, with My Verbs given one draw in three. Nonisolated: it touches only the engine and the verb map.
+/// Nonisolated: it touches only the engine and the verb map.
 struct VerbDrawTests {
   private func entry(_ infinitive: String) throws -> VerbMapEntry {
     try #require(VerbMap.shared.entry(for: infinitive))
@@ -69,7 +68,6 @@ struct VerbDrawTests {
     return result
   }
 
-  /// No verb has a turn while another of the list has waited longer, or has never had one.
   private func noVerbRepeatsWhileAnotherWaits(_ turns: [(verb: String, list: [VerbMapEntry], lastShown: [String: Int])]) {
     for (index, turn) in turns.enumerated() {
       let chosen = turn.lastShown[turn.verb] ?? Int.min
@@ -80,7 +78,6 @@ struct VerbDrawTests {
     }
   }
 
-  // Every third day goes to My Verbs, taking them in turn, and the other days to the band.
   @Test func myVerbsGetEveryThirdDayInTurn() throws {
     let myVerbs = try ["churruscar", "abolir", "arrepentir"].map(entry)
     let frequent = VerbDraw.frequentVerbs
@@ -92,12 +89,9 @@ struct VerbDrawTests {
       #expect(verb.map { myVerbs.contains($0) } == false)
       #expect(verb?.isIn(.top1000) == true)
     }
-    // Days before the reference date take turns too.
     #expect(VerbDraw.verbOfTheDay(dayNumber: -3, myVerbs: myVerbs, lastShown: ["abolir": -6], frequentVerbs: frequent)?.infinitive == "arrepentir")
   }
 
-  // The review found the same verb on 56 of 60 My Verbs days when one verb was opened between
-  // them, because a new verb went to the front of the list and the turn moved down it by one.
   @Test func aVerbOpenedBetweenMyVerbsDaysDoesNotBringOneBack() {
     let frequent = VerbDraw.frequentVerbs
     let result = turns(60) { turn in
@@ -111,7 +105,6 @@ struct VerbDrawTests {
     }
   }
 
-  // A verb that joins the list goes before any that has had a turn, wherever it sorts.
   @Test func aVerbThatJoinsTheListTakesTheNextTurn() throws {
     let start = try ["beber", "comer", "hablar", "vivir"].map(entry)
     let joined = try entry("abrir")
@@ -131,7 +124,6 @@ struct VerbDrawTests {
     #expect(Array(result.map(\.verb).suffix(8)) == Array(result.map(\.verb).prefix(8)))
   }
 
-  // A verb missing from one day's list keeps its place for the next.
   @Test func aVerbMissingForADayKeepsItsPlace() throws {
     let myVerbs = try ["beber", "comer", "hablar"].map(entry)
     let result = turns(5) { turn in turn == 1 ? myVerbs.filter { $0.infinitive != "comer" } : myVerbs }
@@ -178,7 +170,6 @@ struct VerbDrawTests {
     #expect(generator.next() == 0x6E78_9E6A_A1B9_65F4)
   }
 
-  // The widget's verb is a function of the day, so any time of the day names it.
   @Test func theWidgetsVerbHoldsThroughTheDay() throws {
     let calendar = CalendarDay.calendar
     let morning = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 22, hour: 0, minute: 1)))

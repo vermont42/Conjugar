@@ -7,23 +7,13 @@
 #   scripts/verify_store_media.sh ~/Desktop/ASC-upload
 #   scripts/verify_store_media.sh docs/screenshots/version_2
 #
-# Shared verbatim with Conjuguer and Konjugieren — Apple's media requirements are
-# app-independent, and this file is deliberately identical in all three repos so a fix
-# found in one can be copied without a merge. Keep it that way: if you need something
-# Conjugar-specific, put it in the playbook, not here.
-#
 # Every check corresponds to a real rejection or near-miss in the sibling apps on
 # 2026-07-25 (Conjuguer's 2.0 previews were rejected twice — first for wrong dimensions,
 # then for non-square pixels); see docs/screenshot_playbook.md and prompts/screenshot.md
 # for how it applies here.
 #
 # Conjugar has no app previews yet, so the video half is inert today. It is retained
-# rather than stripped: the three repos stay diffable, and a preview will eventually be
-# shot for this app too.
-#
-# Ported 2026-07-26. Conjugar's own docs/screenshots/version_1 bundle fails this script
-# 36/36 on the alpha check — that bundle predates the flattening step in
-# take_screenshots.sh and must not be uploaded as-is.
+# because a preview will eventually be shot for this app too.
 #
 # Requires: ffprobe, sips (macOS built-in). Screenshot dimension/alpha checks use sips
 # so the script works with no third-party image tooling installed.

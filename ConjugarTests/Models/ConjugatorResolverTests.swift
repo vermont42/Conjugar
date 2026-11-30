@@ -9,17 +9,13 @@
 import Testing
 @testable import Conjugar
 
-// The **resolver**. `VerbMapTests` drives the data path with an
-// *explicit* catalog model; these tests drive the no-`model:` entry points
-// (`conjugate(infinitive:tense:)` / `conjugateAll(...)`), which now resolve the
-// model from the map themselves. The per-class sample and the prefix compounds
-// must conjugate **through the verb name alone** — so here we replay
-// `VerbMapTests`'s samples through the convenience entry points, plus the homonym
-// default, the fallback policy, and the all-forms wiring.
+// The resolver. `VerbMapTests` drives the data path with an explicit catalog model; these tests
+// drive the no-`model:` entry points (`conjugate(infinitive:tense:)` and `conjugateAll(...)`),
+// which resolve the model from the map themselves. They replay `VerbMapTests`'s samples through
+// those entry points, plus the homonym default, the fallback policy, and the all-forms wiring.
 @Suite("Conjugator resolver (conjugate by name)")
 struct ConjugatorResolverTests {
-  /// Conjugate by **verb name alone** — the no-`model:` path under test. Returns
-  /// the form, or nil on failure (so a failure surfaces as a clear mismatch).
+  /// Nil on failure, so that a failure surfaces as a clear mismatch.
   static func form(_ infinitive: String, _ tense: EngineTense) -> String? {
     if case .success(let conjugated) = Conjugator.conjugate(infinitive: infinitive, tense: tense) {
       return conjugated
@@ -27,24 +23,19 @@ struct ConjugatorResolverTests {
     return nil
   }
 
-  // The same representative-per-class sample `VerbMapTests` checks through an
-  // explicit model — here through the resolver, proving the no-`model:` path looks
-  // up verb → class → catalog model → conjugate for every class.
   @Test("per-class sample conjugates correctly by name", arguments: VerbMapTests.perClassSample)
   func perClassByName(infinitive: String, tense: EngineTense, expected: String) {
     #expect(Self.form(infinitive, tense) == expected, "\(infinitive) \(tense)")
   }
 
-  // Each compound maps to its base verb's class; the resolver hands the catalog
-  // model to the conjugator, which conjugates the compound's OWN stem and the
-  // end-anchored features ride along — incl. the reír/oír families.
+  // A compound maps to its base verb's class, and the conjugator conjugates the compound's own
+  // stem, with the end-anchored features riding along, the reír and oír families included.
   @Test("prefix payoff: compounds conjugate on their own stem by name", arguments: VerbMapTests.prefixSample)
   func prefixPayoffByName(infinitive: String, tense: EngineTense, expected: String) {
     #expect(Self.form(infinitive, tense) == expected, "\(infinitive) \(tense)")
   }
 
-  // The resolver conjugates the **default** (first/everyday) sense; the other
-  // sense stays retrievable via the map (VerbMapTests covers the alternate).
+  // The resolver conjugates the default (first, everyday) sense; `VerbMapTests` covers the other.
   @Test("homonyms conjugate their default sense by name", arguments: [
     ("apostar", "apuesto"),  // default 4B (bet) — mostrar diphthong, not regular 1 (station)
     ("asolar", "asuelo"),   // default 4B (raze)
@@ -55,9 +46,8 @@ struct ConjugatorResolverTests {
     #expect(Self.form(infinitive, .presenteDeIndicativo(.firstSingular)) == expected)
   }
 
-  // A verb NOT in the 4,818-verb map falls back to a regular base inferred from the
-  // ending (documented policy in `Conjugator.resolvedModel`). It must (a) really be
-  // off-list and (b) conjugate as a plain regular verb of its conjugation.
+  // A verb not in the 4,811-verb map falls back to a regular base inferred from the ending
+  // (the policy documented in `Conjugator.resolvedModel`).
   @Test("off-list verbs fall back to regular-by-ending", arguments: [
     ("plopar", EngineTense.presenteDeIndicativo(.firstSingular), "plopo"),
     ("plopar", .pretérito(.thirdSingular), "plopó"),
@@ -79,9 +69,8 @@ struct ConjugatorResolverTests {
     }
   }
 
-  // For a spread of mapped verbs, conjugating by name === conjugating with the
-  // model the map points at. This pins the no-`model:` path to the (independently
-  // tested) explicit path so the two can never silently diverge.
+  // This pins the no-`model:` path to the independently tested explicit path, so that the two
+  // cannot silently diverge.
   @Test("by-name == explicit model for mapped verbs", arguments: [
     "tener", "oír", "reír", "conducir", "hacer", "construir", "ir", "haber", "abrir", "cantar"
   ])
@@ -102,8 +91,6 @@ struct ConjugatorResolverTests {
     }
   }
 
-  // The no-`model:` all-forms path resolves the same model, so an alternate-paradigm
-  // verb surfaces its alternates by name (erguir yergo/irgo; roer's three 1s forms).
   @Test("conjugateAll by name surfaces alternates")
   func conjugateAllByName() {
     if case .success(let forms) = Conjugator.conjugateAll(infinitive: "erguir", tense: .presenteDeIndicativo(.firstSingular)) {
@@ -116,7 +103,6 @@ struct ConjugatorResolverTests {
     } else {
       Issue.record("roer conjugateAll by name failed")
     }
-    // A regular verb degenerates to exactly [onlyForm].
     if case .success(let forms) = Conjugator.conjugateAll(infinitive: "hablar", tense: .presenteDeIndicativo(.firstSingular)) {
       #expect(forms == ["hablo"])
     } else {

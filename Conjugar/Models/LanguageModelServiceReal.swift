@@ -31,8 +31,6 @@ class LanguageModelServiceReal: LanguageModelService {
   private let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
 
   private var tutorSession: LanguageModelSession?
-  // One tool instance, reused across sessions, so its per-instance call counter is
-  // reset per message rather than shared through a global static.
   private let conjugationTool = ConjugationTool()
 
   private(set) var isAvailable: Bool
@@ -44,11 +42,8 @@ class LanguageModelServiceReal: LanguageModelService {
     self.unavailabilityReason = snapshot.reason
   }
 
-  // Availability can flip after launch (user enables Apple Intelligence, the model
-  // finishes downloading). Poll so the Info-tab entry point reacts live — but only
-  // while that screen is on view, and stop once the model is available. Owned by the
-  // caller's `.task`, so cancellation (disappear) ends the loop; `@Observable` drives
-  // the SwiftUI update.
+  // Availability can flip after launch (the user enables Apple Intelligence, or the model
+  // finishes downloading), so the Info tab polls while it is on view.
   func monitorAvailability() async {
     while !isAvailable {
       do {
@@ -211,7 +206,6 @@ class LanguageModelServiceReal: LanguageModelService {
       || lowercased.contains("cannot do that")
       || lowercased.contains("can't continue")
       || lowercased.contains("cannot continue")
-      // Spanish redirects
       || lowercased.contains("no puedo ayudarte")
       || lowercased.contains("no puedo ayudarle")
       || lowercased.contains("no puedo responder")
@@ -270,8 +264,7 @@ struct ConjugationTool: Tool {
       return "Limit reached. Respond with the conjugations you already have."
     }
     lmsLogger.info("Tool call: infinitivo=\(arguments.infinitivo) tense=\(arguments.tense)")
-    // Conjugar's engine (`TenseBridge`/`Conjugator`/`VerbMap`) is `nonisolated`, so
-    // it can be called directly here — no MainActor hop needed.
+    // The engine is `nonisolated`, so it can be called here without a MainActor hop.
     let result = Self.performLookup(infinitive: arguments.infinitivo, tenseName: arguments.tense)
     lmsLogger.info("Tool result: \(result)")
     return result
@@ -347,8 +340,6 @@ struct ConjugationTool: Tool {
     }
   }
 
-  // Strips a leading reflexive "se " and, on a miss, a trailing "-se" (lavarse →
-  // lavar), then lowercases for the bare-infinitive VerbMap key.
   private static func normalizeInfinitive(_ raw: String) -> String {
     var infinitive = raw.trimmingCharacters(in: .whitespaces).lowercased()
     if infinitive.hasPrefix("se ") {
@@ -364,8 +355,6 @@ struct ConjugationTool: Tool {
     return infinitive
   }
 
-  // Folds accents and hyphens so "Pretérito", "Raíz Futura", "Plus-que-..." match
-  // plain ASCII keywords.
   private static func folded(_ name: String) -> String {
     name
       .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en"))
@@ -373,14 +362,11 @@ struct ConjugationTool: Tool {
       .replacingOccurrences(of: "-", with: " ")
   }
 
-  // Maps a tense name (Spanish or English, however the model phrases it) to a
-  // `DisplayTense`. Most-specific compound/subjunctive phrases are matched before
-  // their shorter substrings, so e.g. "presente de subjuntivo" is not swallowed by
-  // the bare "presente" test.
+  // Most-specific phrases are matched before their shorter substrings, so "presente de
+  // subjuntivo" is not swallowed by the bare "presente" test.
   private static func displayTense(forName name: String) -> DisplayTense? {
     let f = folded(name)
 
-    // Non-finite forms / future stem
     if f.contains("gerundio") || f.contains("gerund") || f.contains("present participle") {
       return .gerundio
     }
@@ -391,7 +377,6 @@ struct ConjugationTool: Tool {
       return .raízFutura
     }
 
-    // Compound (perfect) subjunctive
     if f.contains("futuro perfecto de subjuntivo") || f.contains("future perfect subjunctive") {
       return .futuroPerfectoDeSubjuntivo
     }
@@ -405,7 +390,6 @@ struct ConjugationTool: Tool {
       return .perfectoDeSubjuntivo
     }
 
-    // Compound (perfect) indicative / conditional
     if f.contains("condicional compuesto") || f.contains("conditional perfect") || f.contains("perfect conditional") {
       return .condicionalCompuesto
     }
@@ -422,7 +406,6 @@ struct ConjugationTool: Tool {
       return .perfectoDeIndicativo
     }
 
-    // Simple subjunctive
     if f.contains("futuro de subjuntivo") || f.contains("future subjunctive") {
       return .futuroDeSubjuntivo
     }
@@ -436,7 +419,6 @@ struct ConjugationTool: Tool {
       return .presenteDeSubjuntivo
     }
 
-    // Imperative
     if f.contains("imperativo negativo") || f.contains("negative imperative") || f.contains("negative command") {
       return .imperativoNegativo
     }
@@ -444,27 +426,22 @@ struct ConjugationTool: Tool {
       return .imperativoPositivo
     }
 
-    // Conditional
     if f.contains("condicional") || f.contains("conditional") {
       return .condicional
     }
 
-    // Future
     if f.contains("futuro") || f.contains("future") {
       return .futuroDeIndicativo
     }
 
-    // Imperfect
     if f.contains("imperfecto") || f.contains("imperfect") {
       return .imperfectoDeIndicativo
     }
 
-    // Preterite / simple past
     if f.contains("preterito") || f.contains("preterite") || f.contains("simple past") || f.contains("past") {
       return .pretérito
     }
 
-    // Present (fallback)
     if f.contains("presente") || f.contains("present") || f.contains("indicativo") || f.contains("indicative") {
       return .presenteDeIndicativo
     }

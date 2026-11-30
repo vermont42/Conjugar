@@ -317,18 +317,16 @@ extension Quiz {
 
   /// A fixed, curated question plan for App Store screenshots.
   ///
-  /// Deliberately *not* derived from `start(scope:)`'s level-driven draw: that draws at
-  /// random, so the verbs — and therefore the per-question
-  /// review rows on the results screen — would differ every run and between the
-  /// `en` and `es` passes of the same sweep. A hand-picked list keeps the listing
-  /// screenshots identical across all four device × language cells, and lets the
-  /// rows show off a spread of tenses with verbs a browsing shopper recognizes.
-  /// It holds one round, so that the results show what a learner's first ten do.
+  /// Deliberately *not* derived from `start(scope:)`'s level-driven draw: that draws at random,
+  /// so the verbs, and therefore the per-question review rows on the results screen, would differ
+  /// every run and between the `en` and `es` passes of the same sweep. A hand-picked list keeps
+  /// the listing screenshots identical across all four device × language cells. It holds one
+  /// round, so that the results show what a learner's first ten do.
   ///
   /// Two constraints on anything added here:
   /// - **No second-person slots.** `tú` vs. `vos` is a user setting
   ///   (`Settings.secondSingularQuiz`), and `vosotros` is suppressed in the Latin
-  ///   America region — a second-person question would render differently depending
+  ///   America region, so a second-person question would render differently depending
   ///   on settings the driver does not control.
   /// - **Every slot must conjugate.** `exportFixtureAnswers(for:)` fails loudly rather
   ///   than exporting a blank answer, because a blank would be typed as an empty
@@ -351,11 +349,8 @@ extension Quiz {
   /// `simctl get_app_container … data` and types back one question at a time.
   ///
   /// Answers are lowercased to strip the engine's UPPERCASE irregularity encoding
-  /// (`TenseBridge` returns `soY`, `habRá` — uppercase flags the irregular part).
-  /// `QuizQuestion.grade(_:)` lowercases both sides before comparing, so this is
-  /// not required for the answer to score as a `totalMatch`; it is here so the
-  /// exported JSON is legible when a human debugs a bad cell, and so the typed text
-  /// matches what a real learner would enter.
+  /// (`TenseBridge` returns `soY`, `habRá`), so that the typed text matches what a real
+  /// learner would enter.
   static func exportFixtureAnswers(for questions: [Question]) {
     guard let url = Quiz.fixtureAnswersURL else {
       fixtureLogger.error("Screenshot fixture: no Documents directory")

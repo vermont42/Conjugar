@@ -42,13 +42,11 @@ struct AppRouterTests {
     #expect(router.pendingEndScene)
   }
 
-  /// The regression guard: a boss deeplink arriving while the game is already up must not
-  /// leave a flag armed for the next plain launch.
   @Test func bossDeeplinkIgnoredWhileGameAlreadyPresented() {
     let router = AppRouter()
-    router.showGame = true                       // game already on screen
+    router.showGame = true
     router.handle(url: url("conjugar://game/boss"))
-    #expect(!router.pendingBossEntry)            // flag NOT armed
+    #expect(!router.pendingBossEntry)
     #expect(router.showGame)
   }
 
@@ -60,13 +58,13 @@ struct AppRouterTests {
     #expect(router.showGame)
   }
 
-  // The onboarding game-preview CTA defers the launch to the cover's onDismiss, unified
-  // here so both presenters (MainTabView, SettingsView) share one flag + helper.
+  // The onboarding game-preview CTA defers the launch to the cover's onDismiss, and both
+  // presenters (MainTabView, SettingsView) share one flag and helper.
   @Test func requestGameAfterOnboardingArmsTheFlagWithoutLaunching() {
     let router = AppRouter()
     router.requestGameAfterOnboarding()
     #expect(router.pendingGameAfterOnboarding)
-    #expect(!router.showGame)                    // launch waits for onDismiss
+    #expect(!router.showGame)
   }
 
   @Test func launchAfterOnboardingPresentsAndClearsWhenArmed() {
@@ -74,7 +72,7 @@ struct AppRouterTests {
     router.requestGameAfterOnboarding()
     router.launchGameAfterOnboardingIfRequested()
     #expect(router.showGame)
-    #expect(!router.pendingGameAfterOnboarding)  // one-shot: cleared
+    #expect(!router.pendingGameAfterOnboarding)
   }
 
   @Test func launchAfterOnboardingIsNoOpWhenNotArmed() {
@@ -261,7 +259,6 @@ struct AppRouterTests {
     #expect(router.pendingQuizStart == .deeplink)
   }
 
-  /// A quiz link carries its `source` to the quiz signals.
   @Test func quizDeeplinkCarriesItsSource() {
     let router = AppRouter()
     router.handle(url: url("conjugar://quiz/start?source=widget"))
@@ -396,7 +393,6 @@ struct AppRouterTests {
     #expect(Self.whatIsPending(in: router) == Self.whatIsPending(in: unheld))
   }
 
-  /// What a link left for the screens to open, comparable between two routers.
   private static func whatIsPending(in router: AppRouter) -> [String] {
     [
       "\(router.selectedTab)",
@@ -483,7 +479,6 @@ struct AppRouterTests {
     #expect(router.pendingChallenge?.day == nil)
   }
 
-  // An ignored link changes nothing, and a link that resolves closes the game.
   @Test(arguments: [
     "conjugar://verb/xyzzyq",
     "conjugar://verb",
@@ -560,7 +555,6 @@ struct AppRouterTests {
     #expect(router.pendingSearch == SearchRequest(text: "he+hablado", source: .deeplink))
   }
 
-  // Settings' Show Onboarding presents the tour through the router, as a reshow.
   @Test func aReshowIsMarkedUntilTheTourCloses() {
     let router = AppRouter()
     router.reshowOnboarding()
@@ -601,7 +595,6 @@ struct AppRouterTests {
     #expect(router.pendingSearch == nil)
   }
 
-  // A verb link carries the surface it came from to the page, which reports it as `source`.
   @Test func verbDeeplinkCarriesItsSource() {
     let router = AppRouter()
     router.selectedTab = .quiz

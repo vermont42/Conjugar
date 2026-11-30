@@ -13,9 +13,7 @@
 //
 //   - the nine compound (perfect) tenses — `CompoundTense` (haber + participle),
 //   - imperativo negativo — "no " + presente de subjuntivo,
-//   - futuro de subjuntivo — derived from the -ra imperfect subjunctive by
-//     swapping the ending's -a- for -e- (hablara → hablare, tuviéramos →
-//     tuviéremos), the same relation as building it from the preterite 3p stem.
+//   - futuro de subjuntivo — derived from the -ra imperfect subjunctive.
 //
 // Every successful form comes back with its irregular span UPPERCASE
 // (`IrregularityMarker`, diffing against the verb's regular composition), the
@@ -27,7 +25,7 @@ nonisolated enum TenseBridge {
   /// Conjugate a `(DisplayTense, DisplayPersonNumber)` slot through `Conjugator`,
   /// irregularity-marked for display.
   ///
-  /// `pronoun` defaults to `.omitted`, the bare form the engine has always returned, which the
+  /// `pronoun` defaults to `.omitted`, the bare form the engine returns, which the
   /// oracle tests, the corpus dumps, and the compound tenses' auxiliary rely on. Every surface
   /// that shows a form to a learner passes `.written`, so that a reflexive-only verb reads as
   /// Spanish writes it (me arrepiento, arrepiéntete). See `ReflexivePronoun`.

@@ -24,7 +24,6 @@ enum QuizLinkAction: Equatable {
   /// says that a challenge's link came from another version, which a note says before it starts.
   case start(QuizScope, popsResults: Bool, notesAnotherVersion: Bool = false)
 
-  /// A request the router left for the Quiz tab.
   enum Request: Equatable {
     case start(source: AnalyticsSource)
     case daily(source: AnalyticsSource)

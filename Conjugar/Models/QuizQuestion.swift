@@ -22,7 +22,6 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
   /// The questions shown together on one screen share a step, as a verb's key conjugations do in
   /// Verb Essentials. Nil for a question shown alone.
   private(set) var step: Int?
-  /// How the question is asked.
   private(set) var kind = Kind.typed
 
   /// How a question is asked. The verb and cell are always the asked one.
@@ -38,7 +37,6 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
     case choice(ChoicePrompt)
   }
 
-  /// For Name the Form, the form shown and the cells that write it.
   var recognition: RecognitionQuestion? {
     if case let .recognition(recognition) = kind {
       return recognition
@@ -58,7 +56,6 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
     }
   }
 
-  /// For a choice question, the two sentences the learner chooses between.
   var choice: ChoicePrompt? {
     if case let .choice(choice) = kind {
       return choice
@@ -98,7 +95,6 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
     ConjugationCell(tense: tense, personNumber: personNumber)
   }
 
-  /// The same question, to be asked again, in `step`.
   func reasked(inStep step: Int? = nil) -> QuizQuestion {
     var question = self
     question.isReask = true
@@ -106,28 +102,24 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
     return question
   }
 
-  /// The same question, shown with the others of `step`.
   func inStep(_ step: Int) -> QuizQuestion {
     var question = self
     question.step = step
     return question
   }
 
-  /// The same question, asked as Name the Form.
   func recognizing(_ recognition: RecognitionQuestion) -> QuizQuestion {
     var question = self
     question.kind = .recognition(recognition)
     return question
   }
 
-  /// The same question, asked in a sentence.
   func inSentence(_ sentence: GapSentence) -> QuizQuestion {
     var question = self
     question.kind = .sentence(sentence)
     return question
   }
 
-  /// The same question, asked as a choice between two sentences.
   func choosing(_ choice: ChoicePrompt) -> QuizQuestion {
     var question = self
     question.kind = .choice(choice)
@@ -201,7 +193,6 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
     return AnswerFrame.quizFrame(tense: tense, personNumber: personNumber, isReflexiveOnly: true).suppliedWords.contains(pronoun)
   }
 
-  /// `shownSpellings`, lowercased: every answer the quiz takes as right.
   var acceptedAnswers: [String] {
     shownSpellings.map { $0.lowercased() }
   }

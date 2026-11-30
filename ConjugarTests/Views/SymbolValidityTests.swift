@@ -18,19 +18,15 @@ import UIKit
 @Suite("SymbolValidity")
 @MainActor
 struct SymbolValidityTests {
-  /// Source roots to scan, relative to the repo root. Every literal SF Symbol name that
-  /// ships in a target lives under one of these.
   private static let scannedRoots = ["Conjugar", "ConjugarWidget", "Shared"]
 
-  /// `systemName:` and `systemImage:` are the two argument labels that take an SF Symbol
-  /// name; capture the double-quoted literal that follows either.
   private static let symbolLiteral = /(?:systemName|systemImage):\s*"([^"]+)"/
 
   @Test func everySystemSymbolLiteralResolves() throws {
     let repoRoot = URL(filePath: #filePath)
-      .deletingLastPathComponent()  // Views/
-      .deletingLastPathComponent()  // ConjugarTests/
-      .deletingLastPathComponent()  // repo root
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
 
     var symbols: [String: String] = [:]   // symbol name → the file it first appeared in
     for root in Self.scannedRoots {
@@ -73,7 +69,6 @@ struct SymbolValidityTests {
     }
   }
 
-  /// Every `.swift` file under `directory`, recursively. Skips unreadable trees gracefully.
   private static func swiftFiles(under directory: URL) -> [URL] {
     guard let enumerator = FileManager.default.enumerator(
       at: directory, includingPropertiesForKeys: nil

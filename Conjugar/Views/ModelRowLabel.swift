@@ -24,8 +24,6 @@ struct ModelRowLabel: View {
   }
 }
 
-/// Shared tint for an irregularity percentage: green (regular) → yellow → red
-/// (highly irregular), so the badge's color scales with the number.
 enum ModelPalette {
   static func tint(forPercent percent: Int) -> Color {
     switch percent {

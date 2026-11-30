@@ -28,7 +28,6 @@ nonisolated enum CalendarDay {
     string(for: date, in: .current)
   }
 
-  /// The day of `date` as the Gregorian calendar names it in `timeZone`.
   static func string(for date: Date, in timeZone: TimeZone) -> String {
     let components = calendar(in: timeZone).dateComponents([.year, .month, .day], from: date)
     return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
@@ -60,7 +59,6 @@ nonisolated enum CalendarDay {
     calendar.dateComponents([.day], from: calendar.startOfDay(for: earlier), to: calendar.startOfDay(for: date)).day
   }
 
-  /// The first instant of the day after the date's.
   static func nextMidnight(after date: Date) -> Date {
     let startOfDay = calendar.startOfDay(for: date)
     // A calendar day, not 86,400 seconds, so that the rollover lands on midnight on a

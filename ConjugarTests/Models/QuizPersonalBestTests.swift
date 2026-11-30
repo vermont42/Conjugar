@@ -136,7 +136,6 @@ struct QuizPersonalBestTests {
     #expect(PracticeStore(getterSetter: getterSetter).levelBest(at: .intermediate) == nil)
   }
 
-  /// A record whose every Beginner pattern is mastered reports 100 as the quiz finishes.
   @Test func aFinishReportsTheRecordsProgress() {
     let getterSetter = GetterSetterFake()
     var record = PracticeRecord()

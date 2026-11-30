@@ -9,7 +9,6 @@
 import Testing
 @testable import Conjugar
 
-// Swift Testing (not XCTest) — see SettingsTests for the isolated-deinit rationale.
 @Suite("GameCenterFake")
 @MainActor
 struct GameCenterFakeTests {
@@ -20,8 +19,6 @@ struct GameCenterFakeTests {
     gameCenter.authenticate()
     #expect(gameCenter.isAuthenticated)
 
-    // Re-authenticating keeps the player authenticated instead of surprisingly
-    // reporting failure.
     gameCenter.authenticate()
     #expect(gameCenter.isAuthenticated)
   }

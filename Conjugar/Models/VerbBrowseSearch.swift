@@ -14,7 +14,6 @@ import Observation
 /// navigation, and the UIKit workarounds, and tells this model what they decide.
 @Observable
 final class VerbBrowseSearch {
-  /// What the list shows.
   enum Shown: Equatable {
     /// Every verb in the sort order.
     case everyVerb
@@ -83,7 +82,6 @@ final class VerbBrowseSearch {
   @ObservationIgnored private let analytics: Analytics
   @ObservationIgnored private let searchFailed: () -> Void
 
-  /// Every verb in each order, as rows, built once.
   private static let everyVerbRows: [VerbSort: [Row]] = VerbSort.mapLists.mapValues { entries in
     entries.map { Row(entry: $0, origin: .everyVerb) }
   }
@@ -109,8 +107,7 @@ final class VerbBrowseSearch {
     text.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  /// The one test of whether a search is under way, which the tip, the review card, the list, and
-  /// the picker all read. A space alone is not a search.
+  /// The one test of whether a search is under way. A space alone is not a search.
   var isSearching: Bool {
     !trimmedText.isEmpty
   }
@@ -293,7 +290,7 @@ final class VerbBrowseSearch {
 
   /// What Return opens: the highlighted row or guess, on any keyboard. With nothing highlighted,
   /// `opensFirstResult` opens the first result, else the guess, as the iPad and the Mac do; the
-  /// iPhone's Search key leaves it false and only lowers the keyboard, as it always has.
+  /// iPhone's Search key leaves it false and only lowers the keyboard.
   func submit(opensFirstResult: Bool) -> VerbDestination? {
     let targets = keyboardTargets
     let target = selection.flatMap { targets.contains($0) ? $0 : nil } ?? (opensFirstResult && isSearching ? targets.first : nil)
@@ -336,7 +333,6 @@ final class VerbBrowseSearch {
     Set(MatchedForm.shown(forms, hiding: hiddenPersons).flatMap { $0.shownCells(hiding: hiddenPersons) })
   }
 
-  /// Runs `change`, then clears the selection if what the list shows changed.
   private func changingShown(_ change: () -> Void) {
     let before = shown
     change()

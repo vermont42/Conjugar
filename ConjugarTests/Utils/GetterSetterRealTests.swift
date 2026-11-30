@@ -9,7 +9,6 @@
 import Testing
 @testable import Conjugar
 
-// Swift Testing (not XCTest) — see SettingsTests for the isolated-deinit rationale.
 @Suite("GetterSetterReal")
 @MainActor
 struct GetterSetterRealTests {

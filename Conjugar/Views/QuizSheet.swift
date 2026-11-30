@@ -74,7 +74,6 @@ struct QuizSheet: View {
         }
       }
     }
-    // A correction's links, and the links on the pages they open, push onto this stack.
     .pushesVerbPages(onto: $navigationPath)
     .environment(\.isBeneathQuiz, quiz.quizState == .inProgress)
     .interactiveDismissDisabled(quiz.quizState == .inProgress)

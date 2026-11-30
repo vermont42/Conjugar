@@ -66,10 +66,9 @@ appearance_for() {
   esac
 }
 
-# Resolve a simulator UDID by its exact device name. Unlike Konjugieren's driver
-# (which hardcoded UDIDs to dodge _resolve_udid.sh's paren-in-name regex bug),
-# this matches the name as a literal in Python, so the iPad's Apple-default name
-# "iPad Pro 13-inch (M5)" works unchanged — no sim renaming needed.
+# Resolve a simulator UDID by its exact device name. _resolve_udid.sh's regex mishandles a
+# name with parentheses, so this matches the name as a literal in Python, and the iPad's
+# Apple-default name "iPad Pro 13-inch (M5)" works unchanged, with no sim renaming needed.
 udid_for() {
   xcrun simctl list devices available | python3 -c '
 import sys, re
@@ -91,9 +90,9 @@ for line in sys.stdin:
 # anchor appeared (Browse→browse_verb_count, Models→model_row_*, Quiz→
 # quiz_start_button, Info→info_row_*, Settings→app_icon_*). Both rows pass.
 #
-# iPhone values are Conjuguer's, unchanged — its tab-bar children are not exposed
-# in the AXTree (the pill reports as one "Tab Bar" group, frame {0,873},{440,83}),
-# so these cannot be measured, only confirmed by tapping. They are.
+# The iPhone's tab-bar children are not exposed in the AXTree (the pill reports as one
+# "Tab Bar" group, frame {0,873},{440,83}), so its values cannot be measured, only
+# confirmed by tapping. They are.
 #
 # iPad values below are ENGLISH fallbacks only — the live path is measurement.
 # The iPad's top segmented bar sizes each tab to its *label*, so every center
@@ -340,10 +339,10 @@ verify_screen_loaded() {
 # Return the AXFrame "x y w h" of the LARGEST-AREA element whose AXUniqueId
 # matches $1, or empty string if none is currently rendered.
 #
-# Largest-area, not depth-first [0]: ported from Konjugieren, where an iPad Info
-# row exposed its heading as a zero-interaction AXStaticText *above* the tappable
-# AXButton in the tree, so [0] tapped the static text, nothing happened, and four
-# cells captured the Info list instead of the article — with no error anywhere.
+# Largest-area, not depth-first [0]: in Konjugieren an iPad Info row exposed its heading as
+# a zero-interaction AXStaticText *above* the tappable AXButton in the tree, so [0] tapped
+# the static text, nothing happened, and four cells captured the Info list instead of the
+# article — with no error anywhere.
 # Preferring AXButton is the obvious fix and is wrong: on iPad a verb row exposes
 # its translation as a button while the infinitive is static text, so that rule
 # taps the translation. Area is the property that actually distinguishes the row
@@ -351,7 +350,7 @@ verify_screen_loaded() {
 #
 # This is a SAFETY NET here, not a fix for an observed Conjugar failure: as of the
 # 2026-07-18 sweep every tap site on both devices in both languages had exactly one
-# match, so old and new behavior agree everywhere in this app today. Keep it anyway
+# match, so depth-first and largest-area agree everywhere in this app today. Keep it anyway
 # — the failure it prevents is silent. (workaround #21)
 frame_of() {
   axe_tree | jq -r --arg id "$1" \
@@ -434,13 +433,12 @@ keyboard_is_visible() {
 # disturb the field's contents. nav_quiz_results wants the opposite state throughout: it
 # submits ten answers with Cmd+V and Return and never photographs a keyboard.
 #
-# Cmd+K ("Toggle Software Keyboard") was what this did through the version_2 sweep. As of
-# Xcode 26.3 / 2026-08-01 it no longer surfaces the keyboard on this machine — the
-# keystroke lands (Simulator frontmost, osascript exit 0) and nothing happens, and
-# clicking that menu item directly is equally inert, while toggling Connect Hardware
-# Keyboard works instantly. It is gone rather than kept as a fallback: it cannot help, and
-# a stray toggle of a second keyboard setting makes this state machine harder to reason
-# about.
+# Cmd+K ("Toggle Software Keyboard") does not surface the keyboard as of Xcode 26.3 /
+# 2026-08-01 on this machine — the keystroke lands (Simulator frontmost, osascript exit 0)
+# and nothing happens, and clicking that menu item directly is equally inert, while
+# toggling Connect Hardware Keyboard works instantly. It is not kept as a fallback: it
+# cannot help, and a stray toggle of a second keyboard setting makes this state machine
+# harder to reason about.
 #
 # The menu item is a TOGGLE whose checkmark is only readable while the menu is open, so
 # this never reads the setting — it clicks and then asks the screen whether the keyboard
@@ -554,11 +552,11 @@ quiz_field_value() {
 
 # Paste one answer into the quiz field and CONFIRM it landed.
 #
-# The confirmation is not belt-and-braces; it covers a real failure introduced by the
-# soft-keyboard fix. QuizView auto-focuses the answer field after Start and re-focuses
-# after each submit, so the driver's old `tap_id input_quiz_conjugation` was tapping a
-# field that already had focus. With the hardware keyboard connected that was harmless.
-# With it detached (see set_keyboard_state) the same tap raises iOS's edit callout
+# The confirmation is not belt-and-braces; it covers a real failure. QuizView
+# auto-focuses the answer field after Start and re-focuses after each submit, so tapping
+# `input_quiz_conjugation` taps a field that already has focus. With the hardware
+# keyboard connected that is harmless. With it detached (see set_keyboard_state) the same
+# tap raises iOS's edit callout
 # — "Paste | AutoFill" — which both swallows the Cmd+V that follows AND sits in the
 # middle of the screenshot. Observed 2026-08-01: an otherwise perfect quiz_mid cell with
 # a placeholder-empty field and the callout over the question card.
@@ -679,9 +677,9 @@ read_fixture_answers_path() {
 # Largest frame-to-frame difference (ImageMagick -metric AE) still considered "settled".
 #
 # MEASURED ON CONJUGAR, 2026-07-26, iOS 26.3, both sim targets. These are this app's own
-# numbers — do not port them to Conjuguer or Konjugieren, and re-measure here if the
-# animations change. Note `-metric AE` reports summed channel error in quantum units, not
-# a count of differing pixels; only the ratios below are meaningful.
+# numbers; re-measure here if the animations change. Note `-metric AE` reports summed channel
+# error in quantum units, not a count of differing pixels; only the ratios below are
+# meaningful.
 #
 #   Benign motion (must be BELOW this constant), 112 consecutive-frame samples on the quiz
 #   screen across both devices — QuizView's elapsed counter ticks and the answer cursor
@@ -833,9 +831,8 @@ nav_info_browse() {
   # The segmented/animated tab can finish its highlight before the NavigationStack
   # swaps content; anchor on the first About row so the screenshot waits for the list.
   verify_screen_loaded info_row_purpose_and_use
-  # Spec: scroll so the "About" ("Acerca de") section header is at top. Unlike
-  # Conjuguer — whose spec wanted the *Tenses* header — About is only the second
-  # section here: the availability-gated Tutor section sits above it (on a
+  # Spec: scroll so the "About" ("Acerca de") section header is at top. About is only the
+  # second section: the availability-gated Tutor section sits above it (on a
   # simulator it renders as a single "unavailable" reason row, since Apple
   # Intelligence is never available there). So this is a short scroll that pushes
   # the Tutor section off the top, leaving the sticky About header pinned. Tune
@@ -858,8 +855,8 @@ nav_quiz_results() {
   sleep 1.0
   local fixture answer i count
   fixture=$(read_fixture_answers_path)
-  # Don't hardcode the quiz's length the way Conjuguer's driver did: the fixture
-  # is the source of truth for how many questions there are.
+  # The fixture is the source of truth for how many questions there are; do not hardcode
+  # the quiz's length.
   count=$(jq 'length' "$fixture")
   [[ "$count" -gt 0 ]] || { log "fixture at $fixture is empty — is the app built with -CONJUGAR_QUIZ_FIXTURE support?"; return 1; }
   # Cmd+V needs the hardware keyboard attached; this screen never shows a keyboard, so

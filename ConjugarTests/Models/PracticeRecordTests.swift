@@ -35,8 +35,8 @@ struct PracticeRecordTests {
 
   private let imperfecto = PracticeItem.pattern(tenseKey: "imperfecto_de_indicativo", person: "fs", ending: "er")
 
-  /// The store's tests run at a fixed noon in UTC, and count back by calendar days. Counting back
-  /// from `Date.now` by flat 86,400-second days, in the device's time zone, gave one day too few
+  /// The store's tests run at a fixed noon in UTC, and count back by calendar days, since flat
+  /// 86,400-second days counted back from `Date.now` in the device's time zone come one day short
   /// in the hour after midnight within ten days of a spring-forward change.
   private var now: Date {
     date(20)
@@ -215,7 +215,6 @@ struct PracticeRecordTests {
     #expect(store.cardOffer(at: now)?.entry.infinitive == "ir")
     let saved = try #require(getterSetter.get(key: PracticeRecord.storageKey).flatMap(PracticeRecord.init(json:)))
     #expect(saved == store.record)
-    // The learner's verbs still decode, without their old schedules.
     #expect(LearnerVerbStore(getterSetter: getterSetter).recentVerbs.map(\.infinitive).sorted() == ["hablar", "ir", "tener"])
   }
 

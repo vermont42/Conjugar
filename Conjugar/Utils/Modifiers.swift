@@ -16,15 +16,10 @@ import UIKit
 // treatments per view.
 
 extension View {
-  /// Wrap content in a rounded card: `customCardBackground` fill with a subtle
-  /// `customCardBorder` rim. The workhorse surface behind quiz cards, conjugation
-  /// sections, results summaries, settings groups, and the model header.
   func card(cornerRadius: CGFloat = Layout.cornerRadius) -> some View {
     modifier(Card(cornerRadius: cornerRadius))
   }
 
-  /// A `card()` with a colored accent bar down its leading edge — used to key
-  /// conjugation-section cards to their tense.
   func cardWithAccentBar(_ color: Color = .customYellow, cornerRadius: CGFloat = Layout.cornerRadius) -> some View {
     modifier(CardWithAccentBar(color: color, cornerRadius: cornerRadius))
   }
@@ -34,9 +29,7 @@ extension View {
     modifier(CardRim(cornerRadius: cornerRadius))
   }
 
-  /// Set linguistic content (Spanish infinitives, conjugation forms, tense
-  /// headings, article titles) in a serif face to distinguish "language" from
-  /// "UI chrome".
+  /// Sets linguistic content in a serif face to distinguish "language" from "UI chrome".
   func linguistic() -> some View {
     fontDesign(.serif)
   }
@@ -51,28 +44,21 @@ extension View {
       .frame(maxWidth: .infinity)
   }
 
-  /// Stabilize changing numbers (score, progress, elapsed time) so the layout
-  /// stops jittering per tick.
   func numeric() -> some View {
     monospacedDigit()
       .contentTransition(.numericText())
   }
 
-  /// A tinted, capsule-shaped badge for metadata (irregularity percent, verb
-  /// count, participio/gerundio).
   func metadataPill(tint: Color = .customYellow) -> some View {
     modifier(MetadataPill(tint: tint))
   }
 
-  /// The serif gold title of a verb's, a model's, or a collection's row or card.
   func serifTitle() -> some View {
     font(.title3)
       .fontDesign(.serif)
       .foregroundStyle(Color.customYellow)
   }
 
-  /// A light selection haptic keyed to `trigger`. Attach to sort controls and
-  /// pickers.
   func selectionFeedback(trigger: some Equatable) -> some View {
     sensoryFeedback(.selection, trigger: trigger)
   }
@@ -89,14 +75,12 @@ extension View {
     modifier(CopyOnLongPress(text: text))
   }
 
-  /// A faint gold capsule around a short label: a verb's chip, a correction's link.
   func goldCapsule() -> some View {
     padding(.horizontal, 10)
       .padding(.vertical, 6)
       .background(Color.customYellow.opacity(0.08), in: Capsule())
   }
 
-  /// The Quiz tab's tile: a faint gold fill and a gold rim, for its facts and its rows.
   func hubTile(cornerRadius: CGFloat = Layout.cornerRadius) -> some View {
     background(Color.customYellow.opacity(0.06), in: RoundedRectangle(cornerRadius: cornerRadius))
       .overlay {
@@ -111,7 +95,6 @@ extension View {
     modifier(Breathing(isActive: isActive))
   }
 
-  /// The large gold symbol that heads the Quiz tab's hub and a practice set.
   func heroSymbol(size: CGFloat) -> some View {
     font(.system(size: size, weight: .semibold))
       .foregroundStyle(
@@ -120,10 +103,7 @@ extension View {
   }
 }
 
-/// The primary call-to-action: a filled, accent-tinted capsule that scales
-/// slightly on press and shrinks to fit large Dynamic Type rather than clipping.
-/// Primary CTAs take the yellow/accent tint — red is reserved for destructive /
-/// error.
+/// Primary CTAs take the yellow/accent tint. Red is reserved for destructive and error.
 struct PrimaryButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
@@ -140,10 +120,6 @@ struct PrimaryButtonStyle: ButtonStyle {
   }
 }
 
-/// A subtle, tinted capsule for secondary actions that live inside a card —
-/// "Enable", "Rate or Review". Reads as tappable (tinted fill + rim, press
-/// feedback) without the visual weight of `PrimaryButtonStyle`'s filled CTA, and
-/// keys itself to a per-action `tint` so it matches its section's icon.
 struct TintedCapsuleButtonStyle: ButtonStyle {
   var tint: Color = .customYellow
 
@@ -160,17 +136,6 @@ struct TintedCapsuleButtonStyle: ButtonStyle {
       .opacity(configuration.isPressed ? 0.7 : 1)
       .scaleEffect(configuration.isPressed ? 0.97 : 1)
       .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-  }
-}
-
-/// A text-only action link in the brand link color — for non-destructive
-/// actions like "Enable" and "Rate or Review" that today render in red.
-struct LinkButtonStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .font(.button)
-      .foregroundStyle(Color.customBlue)
-      .opacity(configuration.isPressed ? 0.6 : 1)
   }
 }
 
@@ -311,17 +276,12 @@ private struct CopyOnLongPress: ViewModifier {
 }
 
 extension Color {
-  /// The background of the list row at `index`: every other row faintly gold, so that a long list
-  /// is easy to follow across the width of the screen.
   static func zebraStripe(_ index: Int) -> Color {
     index.isMultiple(of: 2) ? .clear : .customYellow.opacity(0.03)
   }
 
-  /// The background of the row the arrow keys have highlighted.
   static let keyboardSelection = Color.customRed.opacity(0.2)
 
-  /// The background of `AdaptiveRows`' row at `index`: the highlight's tint, or else the stripe if
-  /// the list has one.
   static func listRow(_ index: Int, isStriped: Bool, isHighlighted: Bool) -> Color {
     if isHighlighted {
       return .keyboardSelection
@@ -339,7 +299,6 @@ struct WrappingTitle: View {
   let title: String
   /// A verb or an exemplar, which VoiceOver reads in a Spanish voice.
   var isSpanish = false
-  /// Whether the title is on screen, which `wrappingTitleBar` reads.
   @Binding var isVisible: Bool
 
   var body: some View {
