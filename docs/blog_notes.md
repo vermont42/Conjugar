@@ -14124,3 +14124,25 @@ heard whether VoiceOver honors it.
 
 The suite now runs 1,708 tests in 114 suites, the one new test being the launch trap's, in about
 160 seconds.
+
+## The comment policy, harmonized with Konjugieren's (2026-11-30)
+
+Josh asked for Conjugar's `CLAUDE.md` Comments section to match Konjugieren's, ahead of copying in a
+recurring comment-sweep plan (`plans/comment_sweep.md`) that Konjugieren wrote the same day. The
+policy now has two tiers. Shipping code keeps the old four purposes, with the old "durable,
+non-obvious rationale" carve-out restated as a fourth bullet: a *why* the code cannot state, such
+as a linguistic rule, an Apple-framework constraint, or a decision whose alternatives look equally
+reasonable from the call site. Scripts, corpus and frequency tooling, `ConjugationMapTool`, and
+test-target harnesses are now held to a permissive standard and commented generously, because
+their correctness rests on facts outside the code, such as the shape of a dataset, that a later
+session cannot recover by reading it.
+
+The examples are Conjugar's own rather than Konjugieren's, each a comment already in the tree that
+does what the policy asks.
+
+The sweep plan itself is not copied here after all. Josh judged three copies of a plan that will
+keep changing a DRY violation, so the one copy lives in Konjugieren
+(`~/Desktop/workspace/Konjugieren/plans/comment_sweep.md`), and this repo's `CLAUDE.md` points at
+it. A sweep marks its commit with a `Comment-Sweep: since <hash>` trailer, so the next run finds
+its baseline in this repo's git history rather than in a ledger inside the shared file.
+`plans/sweep_comments.md` now points there too.

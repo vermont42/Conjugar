@@ -390,6 +390,46 @@ A Spanish conjugation tutor: a chat screen (`Views/TutorView.swift`) backed by
 so it never invents forms, and it is **unavailable in the simulator**. Reached from a section at
 the top of the Info tab. See [`docs/conjugation_tutor.md`](docs/conjugation_tutor.md).
 
+## Comments
+
+### Shipping code
+
+Code should be well-written and therefore self-explanatory. Explanatory and MARK comments result in clutter and increased maintenance burden. Only use comments for the following purposes:
+
+* File headers
+* TODOs
+* Hacks or workarounds
+* A non-obvious *why* that the code cannot state: a linguistic rule, an Apple-framework
+  constraint, or a decision whose alternatives look equally reasonable from the call site.
+  `VerbRelations.prefixes` is the model: the code lists the prefixes, and the comment
+  says why res- and tra- are left out.
+
+When reviewing code, do not flag these types of comments.
+
+### Scripts, harnesses, and one-off tooling
+
+`scripts/*`, `frequency/*`, `corpus/working/*`, `tools/*`, the `ConjugationMapTool` target, and
+test-target harnesses (a suite that drives app code over the whole corpus and writes a file) are
+held to a **more permissive** standard. Comment them generously.
+
+The reason is that such a file's correctness usually rests on facts outside itself (the shape of
+an external dataset, a Project Gutenberg edition's front matter, a quirk of `xcodebuild`, a
+convention in `verbModelMap.xml`), and those facts are not recoverable by reading the code. A
+future session that cannot see the reasoning will re-derive it wrongly. Prefer:
+
+* A file-header block stating what the file consumes, what it produces, and how to run it.
+* A note at each decision that encodes an external fact, especially one discovered by debugging.
+  "Use the last NOTES heading, because the edition's own contents page lists one near the top"
+  is worth more than the line it describes.
+* Docstrings and `///` on non-obvious helpers, even private ones.
+
+Do not extend this permission to shipping app code under `Conjugar/`, `ConjugarWidget/`, or
+`Shared/`.
+
+To sweep the comments that accumulate anyway, follow
+`~/Desktop/workspace/Konjugieren/plans/comment_sweep.md`, the one sweep plan for all three apps.
+It lives in Konjugieren, so a change to it is committed there.
+
 ## Testing
 
 **Write new tests in Swift Testing, not XCTest.** Every suite is Swift Testing. Under default MainActor isolation, XCTest double-frees `@MainActor` objects at teardown (Xcode 26.3). The details and the suite-isolation rules are in [`.claude/rules/testing.md`](.claude/rules/testing.md).

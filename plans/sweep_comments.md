@@ -1,5 +1,8 @@
 # Sweep provenance comments (numbered-suggestion & book references)
 
+**For future sweeps, use `~/Desktop/workspace/Konjugieren/plans/comment_sweep.md`**, the one
+recurring plan for all three apps, which distills this one.
+
 ## Why this exists
 
 During the modernization project, an Anthropic Fable model audited this codebase
