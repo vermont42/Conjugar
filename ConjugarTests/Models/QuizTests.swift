@@ -54,8 +54,7 @@ import Testing
 
         #expect(quiz.quizState == .finished)
         #expect(quiz.score == 100, "Wrong max for \(testCase.region)/\(testCase.level) (shuffle \(shouldShuffle)).")
-        #expect(quiz.proposedAnswers.count == questionCount)
-        #expect(quiz.correctAnswers.count == questionCount)
+        #expect(quiz.answers.count == questionCount)
       }
     }
   }

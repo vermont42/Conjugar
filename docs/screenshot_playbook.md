@@ -1008,14 +1008,15 @@ or device change may push it out of the tab entirely.
 ### The quiz fixture
 
 Screens 5 and 8 rely on a DEBUG-only deterministic quiz. When launched with
-`-CONJUGAR_QUIZ_FIXTURE screenshot`, `Quiz.start()` builds a fixed question plan via
-`generateScreenshotFixture()` and writes the correct answers to
-`Documents/screenshot_fixture_answers.json` via `exportFixtureAnswers()` (both `#if DEBUG`,
-in [`Conjugar/Models/Quiz.swift`](../Conjugar/Models/Quiz.swift)). The driver reads that JSON
-(`read_fixture_answers_path`) and types the answers.
+`-CONJUGAR_QUIZ_FIXTURE screenshot`, `Quiz.start(scope:)` asks the fixed question plan
+`Quiz.screenshotFixture` (through `fixtureQuestions(_:)`) and writes the correct answers to
+`Documents/screenshot_fixture_answers.json` via `exportFixtureAnswers(for:)` (both `#if DEBUG`,
+in [`Conjugar/Models/Quiz+Fixtures.swift`](../Conjugar/Models/Quiz+Fixtures.swift)). The driver
+reads that JSON (`read_fixture_answers_path`) and types the answers. A fixture's round is not
+ranked, so the results show no level best and post nothing to Game Center.
 
 Each exported `answer` must be a form `ConjugationResult` scores as a **total match**.
-`exportFixtureAnswers()` lowercases every answer to strip the engine's UPPERCASE
+`exportFixtureAnswers(for:)` lowercases every answer to strip the engine's UPPERCASE
 irregularity encoding (`TenseBridge` returns `soY`, `habRá` — uppercase flags the irregular
 part). Note this is a legibility measure, **not** a correctness one: `QuizQuestion.grade(_:)`
 lowercases both sides before comparing, so a marked form would score as a `totalMatch`
@@ -1035,7 +1036,7 @@ Two constraints on anything added to the fixture, both enforced by comments on
 - **No second-person slots.** `tú` vs. `vos` is a user setting (`Settings.secondSingularQuiz`)
   and `vosotros` is suppressed in the Latin America region, so a second-person question would
   render differently depending on settings the driver does not control.
-- **Every slot must conjugate.** `exportFixtureAnswers()` logs an error rather than exporting
+- **Every slot must conjugate.** `exportFixtureAnswers(for:)` logs an error rather than exporting
   a blank, because a blank would desynchronize the paste loop from the on-screen questions and
   every later answer would miss.
 
@@ -1062,7 +1063,7 @@ identifiers are invisible to users, and the fixture is `#if DEBUG`.
 - [x] `quiz_start_button` on `QuizView`'s `startButton`.
 - [x] `input_quiz_conjugation` on `QuizView`'s answer `TextField`.
 - [x] `results_score` on `ResultsView`'s score `Text`.
-- [x] `Quiz.screenshotFixture` + `startScreenshotFixture()` + `exportFixtureAnswers()`,
+- [x] `Quiz.screenshotFixture` + `fixtureQuestions(_:)` + `exportFixtureAnswers(for:)`,
       gated `#if DEBUG` and triggered by the `-CONJUGAR_QUIZ_FIXTURE screenshot` launch
       argument. (Named `screenshotFixture`, not Conjuguer's `generateScreenshotFixture()`:
       Conjugar's is a fixed literal list rather than a generator.)
@@ -1088,7 +1089,7 @@ The driver depends on these app-side touchpoints. Renaming any one silently brea
 | `Info.stableKey` field | source of every `info_row_<stableKey>` (locale-independent; `heading` is localized for the About articles) | `Conjugar/Models/Info.swift` |
 | `quiz_start_button` identifier | quiz nav for screens 5 and 8 | `Conjugar/Views/QuizView.swift` |
 | `input_quiz_conjugation` identifier | answer field for screens 5 and 8 | same file |
-| `Quiz.screenshotFixture` + `startScreenshotFixture()` + `exportFixtureAnswers()` | DEBUG-gated fixture; JSON written to `Documents/screenshot_fixture_answers.json` when launched with `-CONJUGAR_QUIZ_FIXTURE screenshot` | `Conjugar/Models/Quiz.swift` |
+| `Quiz.screenshotFixture` + `fixtureQuestions(_:)` + `exportFixtureAnswers(for:)` | DEBUG-gated fixture; JSON written to `Documents/screenshot_fixture_answers.json` when launched with `-CONJUGAR_QUIZ_FIXTURE screenshot` | `Conjugar/Models/Quiz+Fixtures.swift` |
 | `didShowGameCenterDialog` / `userRejectedGameCenter` keys | `seed_defaults` pre-seeds both so `maybePromptGameCenter()` stays quiet (workaround #15) | `Conjugar/Utils/Settings.swift` + `Conjugar/Views/QuizView.swift` |
 | `results_score` identifier | `verify_screen_loaded results_score` after the answer loop | `Conjugar/Views/ResultsView.swift` |
 | `TipDisplay.tipsEnabled` / `OnboardingDisplay.onboardingEnabled` / `TutorDisplay.tutorUnavailableRowEnabled` | operator flips all three to `false` before the sweep | `Conjugar/Utils/KillSwitches.swift` |

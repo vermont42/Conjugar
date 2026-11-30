@@ -82,16 +82,6 @@ nonisolated enum QuizDraw {
     entry.isCompound && !entry.isIn(frequentCompoundBand)
   }
 
-  /// One question per cell, in the cells' order, from the level's band.
-  static func questions(cells: [ConjugationCell], level: QuizLevel, using generator: inout some RandomNumberGenerator) -> [QuizQuestion] {
-    questions(cells: cells, band: level.band, using: &generator)
-  }
-
-  /// One question per cell, in the cells' order, from the band, or from every verb when it is nil.
-  static func questions(cells: [ConjugationCell], band frequencyBand: FrequencyBand?, using generator: inout some RandomNumberGenerator) -> [QuizQuestion] {
-    round(cells: cells, band: frequencyBand, using: &generator)
-  }
-
   /// A round of the default quiz, one question per cell, in the cells' order, with no two the same
   /// (`QuizQuestion.Key`).
   ///

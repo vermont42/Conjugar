@@ -42,36 +42,15 @@ class Quiz {
   private(set) var roundCount = 0
   private(set) var lastRegion: Region = .spain
   private(set) var lastLevel: QuizLevel = .initial
-  /// What each answer gave and what was right, as the results show them: a typed form, Name the
-  /// Form's summary and prompt, or a choice's chosen and right sentences.
-  private(set) var proposedAnswers: [String] = []
-  private(set) var correctAnswers: [String] = []
-  /// Each answered question's grade, as `process(proposedAnswer:)` gave it. The results screen
-  /// reads these rather than regrading, because a reflexive-only verb accepts two answers and
-  /// `correctAnswers` holds only the one shown.
-  private(set) var results: [ConjugationResult] = []
-  /// Each answered question's first attempt when it earned a second, a slip or an error the quiz
-  /// named, else nil.
-  private(set) var firstAttempts: [String?] = []
-  /// The first attempt that the question on screen waits on for its second: a slip, or an
-  /// error that `firstAttemptDiagnosis` names. A question gets one more attempt at most, so a
-  /// second slip goes to the correction.
-  private(set) var firstAttempt: String?
-  /// What was wrong with `firstAttempt`, when the engine can say. Nil for a slip.
-  private(set) var firstAttemptDiagnosis: AnswerDiagnosis?
-  /// Which parts of a Name the Form question's first attempt were wrong, while it waits for its
-  /// second.
-  private(set) var firstAttemptRecognition: RecognitionGrade?
+  /// Each answered question, in the order of `questions`.
+  private(set) var answers: [AnsweredQuestion] = []
+  /// Where the question on screen stands: answering, awaiting a second attempt, or held with its
+  /// correction or its chosen sentence until `continueAfterCorrection()`. A question gets one more
+  /// attempt at most, so a second slip goes to the correction.
+  private(set) var phase = QuestionPhase.answering
   /// The current spelling of the last answer when it was right in a retired one. See
   /// `QuizQuestion.currentSpelling(of:)`.
   private(set) var lastCurrentSpelling: String?
-  /// The correction of a wrong answer, which holds the quiz on its question, with the clock
-  /// stopped, until `continueAfterCorrection()`. A right answer advances at once.
-  private(set) var correction: QuizCorrection?
-  /// The sentence chosen in a choice question, which holds the card, right or wrong, with its
-  /// reason and the clock stopped, until `continueAfterCorrection()`: a choice of two can be a
-  /// lucky guess, and the reason is the lesson.
-  private(set) var chosenOption: Int?
   /// A Speed Round's last question when it was missed, whose right answer shows under the next,
   /// since the round does not stop for a correction.
   private(set) var speedRoundMiss: Question?
@@ -121,11 +100,48 @@ class Quiz {
   @ObservationIgnored private var hasLiveActivity = false
   /// When the session began, for the duration that `quitQuiz` and `completeQuiz` send.
   @ObservationIgnored private var startDate = Date.distantPast
+  /// Whether the session asks a fixture's questions in place of a draw (`Quiz.Fixture`).
+  @ObservationIgnored private var asksFixture = false
   /// Names this quiz's entry in `QuizAbandonment`, since a quiz in a sheet can run beside the
   /// Quiz tab's.
   @ObservationIgnored let abandonmentID = UUID().uuidString
 
   typealias Question = QuizQuestion
+
+  /// Each answered question's grade.
+  var results: [ConjugationResult] {
+    answers.map(\.result)
+  }
+
+  /// The correction that holds the question on screen, the clock stopped. A right answer advances
+  /// at once.
+  var correction: QuizCorrection? {
+    if case let .corrected(correction) = phase {
+      return correction
+    }
+    return nil
+  }
+
+  /// The sentence chosen in the choice on screen, which holds the card with its reason.
+  var chosenOption: Int? {
+    if case let .chosen(index) = phase {
+      return index
+    }
+    return nil
+  }
+
+  /// The first attempt that the question on screen waits on for its second.
+  var firstAttempt: String? {
+    phase.firstAttempt?.text
+  }
+
+  /// What was wrong with `firstAttempt`, when the engine can say. Nil for a slip.
+  var firstAttemptDiagnosis: AnswerDiagnosis? {
+    if case let .diagnosis(diagnosis)? = phase.firstAttempt?.reason {
+      return diagnosis
+    }
+    return nil
+  }
 
   /// How many questions after a wrong answer its re-ask comes, or sooner at the round's end.
   static let reaskGap = 3
@@ -139,15 +155,15 @@ class Quiz {
   /// The points the answer to the question at `index` earned: a re-ask's right answer earns half,
   /// on either attempt.
   func points(at index: Int) -> Int {
-    guard results.indices.contains(index) else {
+    guard answers.indices.contains(index) else {
       return 0
     }
-    let points = results[index].rawValue
+    let points = answers[index].result.rawValue
     return questions[index].isReask ? min(points, ConjugationResult.secondAttemptMatch.rawValue) : points
   }
 
   var score: Int {
-    results.indices.reduce(0) { $0 + points(at: $1) }
+    answers.indices.reduce(0) { $0 + points(at: $1) }
   }
 
   /// The seconds a Speed Round has left.
@@ -180,15 +196,16 @@ class Quiz {
   }
 
   /// Whether the round under way, or just finished, is a ranked session's first, the only round
-  /// whose score is posted or sent.
+  /// whose score is posted or sent. A fixture's questions are no draw at the level, so a round of
+  /// them ranks nowhere.
   var isRankedRound: Bool {
-    scope.isRanked && roundCount == 1
+    scope.isRanked && roundCount == 1 && !asksFixture
   }
 
   /// Right on the first attempt, re-asks not counted. A right second attempt is counted apart,
   /// in `secondAttemptCount`.
   var correctCount: Int {
-    results.indices.filter { !questions[$0].isReask && results[$0] == .totalMatch }.count
+    answers.indices.filter { !questions[$0].isReask && answers[$0].result == .totalMatch }.count
   }
 
   /// The re-asks the session has asked.
@@ -198,7 +215,7 @@ class Quiz {
 
   /// The re-asks answered right, on either attempt.
   var reaskCorrectCount: Int {
-    results.indices.filter { questions[$0].isReask && results[$0] != .noMatch }.count
+    answers.indices.filter { questions[$0].isReask && answers[$0].result != .noMatch }.count
   }
 
   /// The question reached, re-asks not counted, which `quitQuiz` and `abandonQuiz` send. A re-ask
@@ -222,14 +239,18 @@ class Quiz {
     guard quizState == .finished, scope.continues, !questions.isEmpty else {
       return false
     }
-    if let verbs = scope.verbs, !scope.isVerbEssentials {
+    switch scope.kind {
+    case let .recordSession(session):
+      let asked = askedItemKeys(in: questions)
+      return session.items(from: practice, at: now()).contains { !asked.contains($0.key) && sessionAsks($0, allows: sessionAllows) }
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet:
+      guard let verbs = scope.verbs else {
+        return true
+      }
       return hasUnaskedQuestion(verbs: verbs, pool: scope.pool(level: lastLevel), asked: Set(questions.map(\.key)))
-    }
-    guard let session = scope.recordSession else {
+    case .verbEssentials, .modelPractice, .recognition, .sentences, .speedRound, .daily, .challenge:
       return true
     }
-    let asked = askedItemKeys(in: questions)
-    return session.items(from: practice, at: now()).contains { !asked.contains($0.key) && sessionAsks($0, allows: sessionAllows) }
   }
 
   /// How many of a Review's or My Mistakes' items the settings let a session ask, which the Quiz
@@ -256,33 +277,21 @@ class Quiz {
     Set(questions.compactMap { PracticeItem.exercised(by: $0)?.key })
   }
 
-  var verb: String {
-    if questions.count > 0 {
-      return questions[currentQuestionIndex].verb
-    } else {
-      return ""
-    }
-  }
-
-  var tense: DisplayTense {
-    if questions.count > 0 {
-      return questions[currentQuestionIndex].tense
-    } else {
-      return .infinitivo
-    }
-  }
-
   /// The question on screen, or nil before a quiz has questions.
   var currentQuestion: Question? {
     questions.indices.contains(currentQuestionIndex) ? questions[currentQuestionIndex] : nil
   }
 
+  var verb: String {
+    currentQuestion?.verb ?? ""
+  }
+
+  var tense: DisplayTense {
+    currentQuestion?.tense ?? .infinitivo
+  }
+
   var currentPersonNumber: DisplayPersonNumber {
-    if questions.count > 0 {
-      return questions[currentQuestionIndex].personNumber
-    } else {
-      return .none
-    }
+    currentQuestion?.personNumber ?? .none
   }
 
   /// A `randomSource` makes every draw follow it. Without one, a shuffling quiz draws from the
@@ -329,45 +338,14 @@ class Quiz {
     let region = scope.challenge?.region ?? settings.region
     let level = scope.level ?? settings.quizLevel
     #if DEBUG
-    if let fixture = Quiz.fixtureRun, scope.verbs == nil, scope.custom == nil, fixture.standsIn(for: scope) {
+    if let fixture = Quiz.fixtureRun, fixture.standsIn(for: scope) {
       self.scope = scope
       lastRegion = region
       lastLevel = level
       clearAnswers()
-      switch fixture {
-      case .screenshot:
-        startScreenshotFixture()
-      case .grading:
-        questions = Quiz.gradingFixture
-        beginQuiz()
-      case .frames:
-        questions = Quiz.framesFixture
-        beginQuiz()
-      case .corrections:
-        questions = Quiz.correctionsFixture
-        beginQuiz()
-      case .slips:
-        questions = Quiz.slipsFixture
-        beginQuiz()
-      case .diagnoses:
-        questions = Quiz.diagnosesFixture
-        beginQuiz()
-      case .essentials:
-        questions = Quiz.essentialsFixture
-        beginQuiz()
-      case .recognition:
-        questions = recognitionFixture()
-        beginQuiz()
-      case .sentences:
-        questions = sentencesFixture()
-        beginQuiz()
-      case .choices:
-        questions = choicesFixture()
-        beginQuiz()
-      case .speedRound:
-        // Not reached: the Speed Round's fixture stands in for no scope (`standsIn(for:)`).
-        break
-      }
+      questions = fixtureQuestions(fixture)
+      asksFixture = true
+      beginQuiz()
       return true
     }
     #endif
@@ -385,16 +363,14 @@ class Quiz {
     self.scope = scope
     clearAnswers()
     questions = drawn
+    asksFixture = false
     beginQuiz()
     return true
   }
 
   private func clearAnswers() {
     questions.removeAll()
-    proposedAnswers.removeAll()
-    correctAnswers.removeAll()
-    results.removeAll()
-    firstAttempts.removeAll()
+    answers.removeAll()
     speedRoundMiss = nil
     speedRoundPreviousBest = nil
     isNewSpeedRoundBest = false
@@ -449,10 +425,10 @@ class Quiz {
   /// session is filled first from the due items the level asks and the band holds, then with the
   /// default quiz's draw; a challenge asks its key's five, the same on every device.
   private func draw(_ scope: QuizScope, after prior: [Question] = []) -> [Question] {
-    if let challenge = scope.challenge {
-      return DailyChallenge.questions(for: challenge, secondSingular: secondSingular)
-    }
-    if scope.isSpeedRound {
+    switch scope.kind {
+    case let .challenge(key):
+      return DailyChallenge.questions(for: key, secondSingular: secondSingular)
+    case .speedRound:
       return QuizDraw.speedRoundQuestions(
         for: speedRoundItems(),
         levelAsks: { [self] cell in lastLevel.asks(cell, secondSingular: secondSingular, region: lastRegion) },
@@ -462,18 +438,14 @@ class Quiz {
         after: prior.last.flatMap(PracticeItem.exercised(by:)),
         using: &generator
       )
-    }
-    if scope.isSentences {
+    case .sentences:
       return sentenceQuestions(count: scope.questionCount, after: prior)
-    }
-    if scope.isRecognition {
+    case .recognition:
       return recognitionQuestions(count: scope.questionCount, pool: scope.pool(level: lastLevel), band: scope.band(level: lastLevel), after: prior)
-    }
-    if let session = scope.modelPractice {
+    case let .modelPractice(session):
       let verbs = ModelPractice.verbs(for: session, record: practice.record, asked: Set(prior.map(\.verb)), using: &generator)
       return VerbEssentials.steps(for: verbs, after: prior, allows: sessionAllows)
-    }
-    if scope.isVerbEssentials {
+    case .verbEssentials:
       let verbs = VerbEssentials.verbs(
         from: scope.verbs ?? VerbEssentials.pool(band: scope.band(level: lastLevel)),
         count: QuizScope.verbEssentialsVerbCount,
@@ -482,8 +454,7 @@ class Quiz {
         using: &generator
       )
       return VerbEssentials.steps(for: verbs, after: prior, allows: sessionAllows)
-    }
-    if let session = scope.recordSession {
+    case let .recordSession(session):
       return QuizDraw.sessionQuestions(
         for: session.items(from: practice, at: now()),
         band: lastLevel.band,
@@ -493,20 +464,20 @@ class Quiz {
         limit: scope.questionCount,
         using: &generator
       )
+    case .daily:
+      let band = scope.band(level: lastLevel)
+      let due = dueQuestions(band: band, limit: scope.questionCount, excluding: Set(prior.map(\.key)))
+      return mixedQuestions(count: scope.questionCount, pool: scope.pool(level: lastLevel), band: band, placing: due, after: prior)
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet:
+      let pool = scope.pool(level: lastLevel)
+      if let verbs = scope.verbs {
+        return scopedQuestions(verbs: verbs, count: scope.questionCount, pool: pool, after: prior)
+      }
+      let band = scope.band(level: lastLevel)
+      let choice = scope.mixesChoiceQuestions ? choiceQuestion(after: prior) : nil
+      let due = scope.mixesDueItems && !prior.isEmpty ? dueQuestions(band: band, excluding: Set(prior.map(\.key))) : []
+      return mixedQuestions(count: scope.questionCount, pool: pool, band: band, placing: [choice].compactMap(\.self) + due, after: prior)
     }
-    let pool = scope.pool(level: lastLevel)
-    if let verbs = scope.verbs {
-      return scopedQuestions(verbs: verbs, count: scope.questionCount, pool: pool, after: prior)
-    }
-    let band = scope.band(level: lastLevel)
-    let priorKeys = Set(prior.map(\.key))
-    if scope.isDaily {
-      let due = dueQuestions(band: band, limit: scope.questionCount, excluding: priorKeys)
-      return mixedQuestions(count: scope.questionCount, pool: pool, band: band, placing: due, after: prior)
-    }
-    let choice = scope.mixesChoiceQuestions ? choiceQuestion(after: prior) : nil
-    let due = scope.mixesDueItems && !prior.isEmpty ? dueQuestions(band: band, excluding: priorKeys) : []
-    return mixedQuestions(count: scope.questionCount, pool: pool, band: band, placing: [choice].compactMap(\.self) + due, after: prior)
   }
 
   /// The due items the level asks, at most `limit`, none asked already in the session.
@@ -575,7 +546,7 @@ class Quiz {
   }
 
   /// The second person singular the settings ask.
-  private var secondSingular: DisplayPersonNumber {
+  var secondSingular: DisplayPersonNumber {
     settings.secondSingularQuiz == .tu ? .secondSingularTú : .secondSingularVos
   }
 
@@ -747,12 +718,16 @@ class Quiz {
   /// Whether the settings let a quiz ask the cell, whatever the level: a record session asks what
   /// the learner practiced, but in the learner's tú or vos and the session's region.
   func sessionAllows(_ cell: ConjugationCell) -> Bool {
-    personNumbers(in: cell.tense, region: lastRegion).contains(cell.personNumber)
+    allows(cell, in: lastRegion)
   }
 
   /// As `sessionAllows(_:)`, before a session, in the region a quiz would start in.
   private func settingsAllow(_ cell: ConjugationCell) -> Bool {
-    personNumbers(in: cell.tense, region: settings.region).contains(cell.personNumber)
+    allows(cell, in: settings.region)
+  }
+
+  private func allows(_ cell: ConjugationCell, in region: Region) -> Bool {
+    personNumbers(in: cell.tense, region: region).contains(cell.personNumber)
   }
 
   private func personNumbers(in tense: DisplayTense, region: Region) -> [DisplayPersonNumber] {
@@ -792,7 +767,7 @@ class Quiz {
 
   /// Whether the quiz waits on its question for the learner to continue.
   var isHeld: Bool {
-    correction != nil || chosenOption != nil
+    phase.isHeld
   }
 
   /// Whether the question on screen takes a typed answer now: the quiz is under way, nothing
@@ -802,39 +777,40 @@ class Quiz {
     guard quizState == .inProgress, !isHeld, let question = currentQuestion else {
       return false
     }
-    return question.choice == nil && question.recognition == nil
+    return question.takesTypedForm
   }
 
   /// Whether the question on screen waits for a second attempt after a slip. The clock runs on,
   /// since the learner is still answering.
   var isAwaitingSecondAttempt: Bool {
-    firstAttempt != nil
+    phase.firstAttempt != nil
   }
 
   /// The line under the field while the question waits for its second attempt: the
   /// diagnosis's line, or "Almost!" after a slip.
   var secondAttemptPrompt: String {
-    if let firstAttemptRecognition {
-      return firstAttemptRecognition.line + " " + L.Quiz.tryOnceMore
-    }
-    guard let firstAttemptDiagnosis else {
+    switch phase.firstAttempt?.reason {
+    case let .recognition(grade)?:
+      return grade.line + " " + L.Quiz.tryOnceMore
+    case let .diagnosis(diagnosis)?:
+      return diagnosis.line + " " + L.Quiz.tryOnceMore
+    case .slip?, nil:
       return L.Quiz.almost
     }
-    return firstAttemptDiagnosis.line + " " + L.Quiz.tryOnceMore
   }
 
   /// `secondAttemptPrompt` as VoiceOver reads it, a diagnosis's Spanish in a Spanish voice.
   var spokenSecondAttemptPrompt: AttributedString {
-    guard firstAttemptRecognition == nil, let firstAttemptDiagnosis else {
+    guard case let .diagnosis(diagnosis)? = phase.firstAttempt?.reason else {
       return AttributedString(secondAttemptPrompt)
     }
-    return firstAttemptDiagnosis.spokenLine + AttributedString(" " + L.Quiz.tryOnceMore)
+    return diagnosis.spokenLine + AttributedString(" " + L.Quiz.tryOnceMore)
   }
 
   /// The answers right on the second attempt, re-asks not counted, counted apart from
   /// `correctCount`.
   var secondAttemptCount: Int {
-    results.indices.filter { !questions[$0].isReask && results[$0] == .secondAttemptMatch }.count
+    answers.indices.filter { !questions[$0].isReask && answers[$0].result == .secondAttemptMatch }.count
   }
 
   /// Whether the clock is counting, which it does only while a question waits for its answer.
@@ -882,11 +858,7 @@ class Quiz {
   /// Starts the clock, the Live Activity, and the record of progress for the round from
   /// `currentQuestionIndex`.
   private func beginRound() {
-    correction = nil
-    chosenOption = nil
-    firstAttempt = nil
-    firstAttemptDiagnosis = nil
-    firstAttemptRecognition = nil
+    phase = .answering
     lastCurrentSpelling = nil
     quizState = .inProgress
     startClock()
@@ -901,85 +873,91 @@ class Quiz {
   /// Grades the answer to the question on screen. A wrong first attempt whose error the engine
   /// can name (`QuizQuestion.diagnosis(of:)`), or that is a slip (`QuizQuestion.isSlip(_:)`),
   /// records nothing and returns nil, and the question waits for one more attempt with the clock
-  /// running. The diagnosis comes first, since it says more than "Almost!". Any other answer is recorded: a right one advances at
-  /// once, earning half its points on a second attempt, and a wrong one holds the question with
-  /// its correction and stops the clock. An answer the question does not take now
-  /// (`acceptsTypedAnswer`), or a second attempt the same as the first, as a double tap on Check
-  /// sends, changes nothing and returns nil, so the question still waits on its second attempt.
+  /// running. The diagnosis comes first, since it says more than "Almost!". Any other answer is
+  /// recorded: a right one advances at once, earning half its points on a second attempt, and a
+  /// wrong one holds the question with its correction and stops the clock. An answer the question
+  /// does not take now (`acceptsTypedAnswer`), or a second attempt the same as the first, as a
+  /// double tap on Check sends, changes nothing and returns nil, so the question still waits on
+  /// its second attempt.
   @discardableResult
   func process(proposedAnswer: String) -> ConjugationResult? {
-    guard acceptsTypedAnswer else {
+    guard acceptsTypedAnswer, let question = currentQuestion else {
       return nil
     }
     if scope.isSpeedRound {
       return processSpeedRoundAnswer(proposedAnswer)
     }
-    if let firstAttempt, AnswerSpelling.normalized(firstAttempt) == AnswerSpelling.normalized(proposedAnswer) {
+    let first = phase.firstAttempt
+    if let first, AnswerSpelling.normalized(first.text) == AnswerSpelling.normalized(proposedAnswer) {
       return nil
     }
-    let question = questions[currentQuestionIndex]
-    let correctAnswer: String
-    let result: ConjugationResult
-    if let answer = question.writtenAnswer {
-      let isRight = question.grade(proposedAnswer) == .totalMatch
-      if !isRight, firstAttempt == nil {
-        if let diagnosis = question.diagnosis(of: proposedAnswer, askedTenses: askedTenses) {
-          firstAttempt = proposedAnswer
-          firstAttemptDiagnosis = diagnosis
-          return nil
-        }
-        if question.isSlip(proposedAnswer, askedTenses: askedTenses) {
-          firstAttempt = proposedAnswer
-          return nil
-        }
-      }
-      correctAnswer = answer
-      if isRight {
-        result = firstAttempt == nil ? .totalMatch : .secondAttemptMatch
-      } else {
-        result = .noMatch
-      }
-      lastCurrentSpelling = isRight ? question.currentSpelling(of: proposedAnswer) : nil
-    } else {
+    guard let correctAnswer = question.writtenAnswer else {
       // A quiz slot should always conjugate, since every draw asks the engine first, but
       // degrade gracefully rather than crash a learner mid-quiz: log and score the question
       // as a miss.
       quizLogger.error("Could not conjugate quiz slot \(self.verb) / \(self.tense.displayName)")
-      correctAnswer = ""
-      result = .noMatch
       lastCurrentSpelling = nil
-    }
-    let answer = Self.practiceAnswer(result, isReask: question.isReask, wasDiagnosed: firstAttemptDiagnosis != nil)
-    proposedAnswers.append(proposedAnswer)
-    correctAnswers.append(correctAnswer)
-    results.append(result)
-    firstAttempts.append(firstAttempt)
-    firstAttempt = nil
-    firstAttemptDiagnosis = nil
-    firstAttemptRecognition = nil
-    // Recorded as it is given, so that a quiz quit after six questions has still practiced six.
-    if !correctAnswer.isEmpty {
-      practice.recordAnswer(to: question, answer, at: now())
-    }
-    keepChallengeResult()
-    switch result {
-    case .totalMatch, .secondAttemptMatch:
-      advance()
-    case .noMatch:
-      stopClock()
-      // A challenge asks nothing again, so that its results are the five questions it shares.
-      let willBeReasked = !question.isReask && !scope.isChallenge
-      if willBeReasked {
-        let placement = Quiz.reaskPlacement(of: currentQuestionIndex, in: questions)
-        questions.insert(question.reasked(inStep: placement.step), at: placement.position)
+      record(AnsweredQuestion(given: proposedAnswer, correct: "", result: .noMatch, firstAttempt: first?.text)) { willBeReasked in
+        QuizCorrection(difference: question.difference(from: proposedAnswer), diagnosis: nil, willBeReasked: willBeReasked)
       }
-      correction = QuizCorrection(
-        difference: question.difference(from: proposedAnswer),
-        diagnosis: question.diagnosis(of: proposedAnswer, askedTenses: askedTenses),
-        willBeReasked: willBeReasked
-      )
+      return .noMatch
+    }
+    let isRight = question.grade(proposedAnswer) == .totalMatch
+    // The answer held is the one diagnosed, the second attempt's when there was one, so that a
+    // repair wrong in a way nothing names gets no line.
+    let diagnosis = isRight ? nil : question.diagnosis(of: proposedAnswer, askedTenses: askedTenses)
+    if !isRight, first == nil {
+      if let diagnosis {
+        phase = .awaitingSecondAttempt(.init(text: proposedAnswer, reason: .diagnosis(diagnosis)))
+        return nil
+      }
+      if question.isSlip(proposedAnswer, askedTenses: askedTenses) {
+        phase = .awaitingSecondAttempt(.init(text: proposedAnswer, reason: .slip))
+        return nil
+      }
+    }
+    let result: ConjugationResult = isRight ? (first == nil ? .totalMatch : .secondAttemptMatch) : .noMatch
+    lastCurrentSpelling = isRight ? question.currentSpelling(of: proposedAnswer) : nil
+    let wasDiagnosed: Bool
+    if case .diagnosis? = first?.reason {
+      wasDiagnosed = true
+    } else {
+      wasDiagnosed = false
+    }
+    // Recorded as it is given, so that a quiz quit after six questions has still practiced six.
+    practice.recordAnswer(to: question, Self.practiceAnswer(result, isReask: question.isReask, wasDiagnosed: wasDiagnosed), at: now())
+    record(AnsweredQuestion(given: proposedAnswer, correct: correctAnswer, result: result, firstAttempt: first?.text)) { willBeReasked in
+      QuizCorrection(difference: question.difference(from: proposedAnswer), diagnosis: diagnosis, willBeReasked: willBeReasked)
     }
     return result
+  }
+
+  /// Records an answer to the question on screen, for every kind of question, and moves on from
+  /// it: a right answer advances, and a wrong one stops the clock, schedules its re-ask where the
+  /// scope asks one, and holds the question with the correction `correcting` builds, which is told
+  /// whether the question comes back. A choice is held whichever it was (`submitChoice(_:)`), and
+  /// a Speed Round advances whatever the answer.
+  private func record(_ answered: AnsweredQuestion, holding chosen: Int? = nil, correcting: ((Bool) -> QuizCorrection)? = nil) {
+    answers.append(answered)
+    phase = .answering
+    keepChallengeResult()
+    if let chosen {
+      stopClock()
+      phase = .chosen(chosen)
+      return
+    }
+    guard answered.result == .noMatch, let correcting else {
+      advance()
+      return
+    }
+    stopClock()
+    let question = questions[currentQuestionIndex]
+    let willBeReasked = !question.isReask && scope.reasksMisses
+    if willBeReasked {
+      let placement = Quiz.reaskPlacement(of: currentQuestionIndex, in: questions)
+      questions.insert(question.reasked(inStep: placement.step), at: placement.position)
+    }
+    phase = .corrected(correcting(willBeReasked))
   }
 
   /// The tenses the session asks: its pool at its level, and every tense its questions ask, a
@@ -1015,11 +993,7 @@ class Quiz {
     let result = question.grade(proposedAnswer)
     lastCurrentSpelling = result == .totalMatch ? question.currentSpelling(of: proposedAnswer) : nil
     speedRoundMiss = result == .totalMatch ? nil : question
-    proposedAnswers.append(proposedAnswer)
-    correctAnswers.append(question.writtenAnswer ?? "")
-    results.append(result)
-    firstAttempts.append(nil)
-    advance()
+    record(AnsweredQuestion(given: proposedAnswer, correct: question.writtenAnswer ?? "", result: result, firstAttempt: nil))
     return result
   }
 
@@ -1035,45 +1009,23 @@ class Quiz {
     guard quizState == .inProgress, !isHeld, let question = currentQuestion, let recognition = question.recognition else {
       return nil
     }
-    if firstAttempt == answer.summary {
+    let first = phase.firstAttempt
+    if first?.text == answer.summary {
       return nil
     }
     let grade = recognition.grade(answer)
-    if grade.earnsSecondAttempt, firstAttempt == nil {
-      firstAttempt = answer.summary
-      firstAttemptRecognition = grade
+    if grade.earnsSecondAttempt, first == nil {
+      phase = .awaitingSecondAttempt(.init(text: answer.summary, reason: .recognition(grade)))
       return nil
     }
-    let result: ConjugationResult
-    if grade.isCorrect {
-      result = firstAttempt == nil ? .totalMatch : .secondAttemptMatch
-    } else {
-      result = .noMatch
-    }
+    let result: ConjugationResult = grade.isCorrect ? (first == nil ? .totalMatch : .secondAttemptMatch) : .noMatch
     lastCurrentSpelling = nil
-    proposedAnswers.append(answer.summary)
-    correctAnswers.append(recognition.prompt)
-    results.append(result)
-    firstAttempts.append(firstAttempt)
-    firstAttempt = nil
-    firstAttemptDiagnosis = nil
-    firstAttemptRecognition = nil
-    keepChallengeResult()
-    switch result {
-    case .totalMatch, .secondAttemptMatch:
-      advance()
-    case .noMatch:
-      stopClock()
-      // A challenge asks nothing again, so that its results are the five questions it shares.
-      let willBeReasked = !question.isReask && !scope.isChallenge
-      if willBeReasked {
-        let placement = Quiz.reaskPlacement(of: currentQuestionIndex, in: questions)
-        questions.insert(question.reasked(inStep: placement.step), at: placement.position)
-      }
+    record(AnsweredQuestion(given: answer.summary, correct: recognition.prompt, result: result, firstAttempt: first?.text)) { willBeReasked in
+      let typed = Array(answer.typedInfinitive)
       let nearest = recognition.cells.map(\.verb).min {
-        SpellingComparison.editDistance(Array(answer.typedInfinitive), Array($0)) < SpellingComparison.editDistance(Array(answer.typedInfinitive), Array($1))
+        SpellingComparison.editDistance(typed, Array($0)) < SpellingComparison.editDistance(typed, Array($1))
       } ?? question.verb
-      correction = QuizCorrection(
+      return QuizCorrection(
         difference: AnswerDifference.between(given: answer.typedInfinitive, expected: nearest),
         diagnosis: nil,
         willBeReasked: willBeReasked,
@@ -1101,14 +1053,8 @@ class Quiz {
       return nil
     }
     let result: ConjugationResult = index == choice.rightIndex ? .totalMatch : .noMatch
-    stopClock()
     lastCurrentSpelling = nil
-    proposedAnswers.append(chosen)
-    correctAnswers.append(right)
-    results.append(result)
-    firstAttempts.append(nil)
-    chosenOption = index
-    keepChallengeResult()
+    record(AnsweredQuestion(given: chosen, correct: right, result: result, firstAttempt: nil), holding: index)
     return result
   }
 
@@ -1119,8 +1065,7 @@ class Quiz {
     guard quizState == .inProgress, isHeld else {
       return false
     }
-    correction = nil
-    chosenOption = nil
+    phase = .answering
     advance()
     if quizState == .inProgress {
       startClock()
@@ -1150,7 +1095,7 @@ class Quiz {
   /// screen, unanswered, and the rest of the batch are dropped, so that the results list what was
   /// answered, and the right answers are measured against the best.
   private func finishSpeedRound() {
-    questions = Array(questions.prefix(results.count))
+    questions = Array(questions.prefix(answers.count))
     currentQuestionIndex = max(questions.count - 1, 0)
     speedRoundMiss = nil
     speedRoundPreviousBest = practice.speedRoundBest
@@ -1162,10 +1107,7 @@ class Quiz {
     stopClock()
     quizState = .finished
     clearProgress()
-    // Unlocks the "Choose Your Level" tip, which is rule-gated on having
-    // finished at least one quiz. Three questions on a verb's page are not one, and neither a
-    // record session nor Verb Essentials asks by the level's tenses.
-    if roundCount == 1, scope.continues || scope.isDaily, scope.recordSession == nil, !scope.isVerbEssentials {
+    if roundCount == 1, scope.countsTowardLevelTip {
       ChangeLevelTip.quizCompleted.sendDonation()
     }
     // A session counts for the day it began, so that one begun at 23:58 and finished at 00:02
@@ -1206,11 +1148,7 @@ class Quiz {
       return
     }
     stopClock()
-    correction = nil
-    chosenOption = nil
-    firstAttempt = nil
-    firstAttemptDiagnosis = nil
-    firstAttemptRecognition = nil
+    phase = .answering
     speedRoundMiss = nil
     quizState = .quit
     clearProgress()
@@ -1416,349 +1354,3 @@ class Quiz {
     return personNumbers[index % personNumbers.count]
   }
 }
-
-#if DEBUG
-extension Quiz {
-  /// A fixed question plan the tab's quiz asks instead of drawing one, named by the launch
-  /// argument `-CONJUGAR_QUIZ_FIXTURE <name>`. DEBUG-gated, so it cannot be triggered in a
-  /// release build no matter what arguments the process is launched with.
-  enum Fixture: String {
-    /// Deterministic screenshot mode, used by `scripts/take_screenshots.sh` for screens 5 (quiz
-    /// mid-question) and 8 (results); see `docs/screenshot_playbook.md`.
-    case screenshot
-    /// Questions whose right answers can be typed more than one way, for trying the grading by
-    /// hand. Each comment names an answer beside the shown one; the second-person questions
-    /// assume the tú setting.
-    case grading
-    /// One question per kind of answer frame, whatever the settings: each person of a finite
-    /// form, a compound tense, every command, the gerundio and participio, and a reflexive-only
-    /// verb's frames.
-    case frames
-    /// Questions whose comments give a wrong answer that shows a kind of marking on the held
-    /// correction: an accent, a red letter, a missing or extra letter, a swap, a frame's supplied
-    /// word, and the nearest of two right answers. Most of these answers are slips or errors that
-    /// a diagnosis names, so each is typed twice to reach its correction.
-    case corrections
-    /// Questions whose comments give a near miss: a slip, which earns one more attempt, or an
-    /// answer as near that is another cell of the verb, which a diagnosis names.
-    case slips
-    /// One question per kind of diagnosis, each comment giving the wrong answer and the line it
-    /// earns. Each is typed twice to reach its correction, where the line shows again.
-    case diagnoses
-    /// Five verbs for Verb Essentials, used only when it is started from the Quiz tab, each with a
-    /// wrong answer worth typing in its comment.
-    case essentials
-    /// Ten forms for Name the Form, used only when it is started from the Quiz tab, at Advanced's
-    /// tenses whatever the level, most of them more than one cell or verb. Each comment gives the
-    /// right answers and a wrong one worth trying.
-    case recognition
-    /// Sentences for Complete the Sentence, used only when it is started from the Quiz tab, one per
-    /// kind of sentence frame whatever the level, each with its answer and a wrong one worth
-    /// trying in its comment.
-    case sentences
-    /// Choices between two sentences, used only for the Quiz tab's default quiz, one per kind of
-    /// reason whatever the level, the right sentence first and second by turns. Of the two items on
-    /// today's events, the learner's region's is asked.
-    case choices
-    /// Seven items the Speed Round treats as mastered whatever the record, so that the Quiz tab's
-    /// row opens and a round can be tried without days of practice. The round's questions are
-    /// drawn as usual.
-    case speedRound
-
-    /// Whether the fixture replaces the questions of a quiz over this scope, which `start(scope:)`
-    /// asks only of a scope over every verb with no custom choice. The essentials, recognition, and
-    /// sentences fixtures stand in for their own exercises, the choices fixture for the default
-    /// quiz, and the others for the default quiz, a record session, and the daily session. The
-    /// Speed Round's stands in for none, since it changes only what counts as mastered.
-    func standsIn(for scope: QuizScope) -> Bool {
-      switch self {
-      case .essentials:
-        return scope.isVerbEssentials
-      case .recognition:
-        return scope.isRecognition
-      case .sentences:
-        return scope.isSentences
-      case .choices:
-        return scope.mixesChoiceQuestions
-      case .speedRound:
-        return false
-      default:
-        switch scope.kind {
-        case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .recordSession, .daily:
-          return true
-        case .verbEssentials, .modelPractice, .recognition, .sentences, .speedRound, .challenge:
-          return false
-        }
-      }
-    }
-  }
-
-  static var fixtureRun: Fixture? {
-    UserDefaults.standard.string(forKey: "CONJUGAR_QUIZ_FIXTURE").flatMap(Fixture.init(rawValue:))
-  }
-
-  /// The speed round fixture's mastered items: three irregular verbs' key conjugations and four
-  /// patterns, all asked at Beginner.
-  static let speedRoundFixtureItems: [PracticeItem] = [
-    .keyConjugation(infinitive: "tener", key: .yoPresente),        // tengo, tienes, tiene, tienen
-    .keyConjugation(infinitive: "ser", key: .yoPresente),          // soy, eres, es, somos, son
-    .keyConjugation(infinitive: "decir", key: .yoPresente),        // digo, dices, dice, dicen
-    PracticeItem.pattern(of: ConjugationCell(tense: .presenteDeIndicativo, personNumber: .firstSingular), ending: .ar),
-    PracticeItem.pattern(of: ConjugationCell(tense: .presenteDeIndicativo, personNumber: .thirdPlural), ending: .er),
-    PracticeItem.pattern(of: ConjugationCell(tense: .presenteDeIndicativo, personNumber: .firstPlural), ending: .ir),
-    PracticeItem.pattern(of: ConjugationCell(tense: .presenteDeIndicativo, personNumber: .secondSingularTú), ending: .ar)
-  ].compactMap { $0 }
-
-  static let gradingFixture: [Question] = [
-    QuizQuestion("hablar", .presenteDeIndicativo, .firstSingular),      // yo hablo
-    QuizQuestion("reír", .pretérito, .thirdSingular),                   // rió
-    QuizQuestion("freír", .perfectoDeIndicativo, .firstSingular),       // he frito, yo he frito
-    QuizQuestion("hablar", .imperativoNegativo, .secondSingularTú),     // no hables
-    QuizQuestion("arrepentir", .presenteDeIndicativo, .firstSingular),  // arrepiento
-    QuizQuestion("satisfacer", .imperativoPositivo, .secondSingularTú), // satisface
-    QuizQuestion("predecir", .futuroDeIndicativo, .firstSingular),      // predeciré
-    QuizQuestion("huir", .pretérito, .firstSingular),                   // huí
-    QuizQuestion("adecuar", .presenteDeIndicativo, .firstSingular),     // adecúo
-    QuizQuestion("tener", .presenteDeIndicativo, .thirdPlural),         // ellos tienen, ustedes tienen
-    QuizQuestion("ir", .imperativoPositivo, .firstPlural),              // vamos, vayamos
-    QuizQuestion("hablar", .presenteDeSubjuntivo, .firstSingular),      // hable, que hable, que yo hable
-    QuizQuestion("arrepentir", .imperativoNegativo, .secondSingularTú)  // arrepientas, no arrepientas, te arrepientas
-  ]
-
-  static let framesFixture: [Question] = [
-    QuizQuestion("hablar", .presenteDeIndicativo, .firstSingular),           // yo [hablo]
-    QuizQuestion("hablar", .presenteDeIndicativo, .secondSingularTú),        // tú [hablas]
-    QuizQuestion("hablar", .presenteDeIndicativo, .secondSingularVos),       // vos [hablás]
-    QuizQuestion("tener", .pretérito, .thirdSingular),                       // él [tuvo]
-    QuizQuestion("ir", .futuroDeIndicativo, .firstPlural),                   // nosotros [iremos]
-    QuizQuestion("comer", .imperfectoDeIndicativo, .secondPlural),           // vosotros [comíais]
-    QuizQuestion("decir", .perfectoDeIndicativo, .thirdPlural),              // ellas [han dicho]
-    QuizQuestion("hablar", .imperativoPositivo, .secondSingularTú),          // (tú) ¡[habla]!
-    QuizQuestion("tener", .imperativoPositivo, .secondSingularVos),          // (vos) ¡[tené]!
-    QuizQuestion("hacer", .imperativoPositivo, .thirdSingular),              // (usted) ¡[haga]!
-    QuizQuestion("venir", .imperativoPositivo, .firstPlural),                // (nosotros) ¡[vengamos]!
-    QuizQuestion("salir", .imperativoPositivo, .secondPlural),               // (vosotros) ¡[salid]!
-    QuizQuestion("poner", .imperativoPositivo, .thirdPlural),                // (ustedes) ¡[pongan]!
-    QuizQuestion("hablar", .imperativoNegativo, .secondSingularTú),          // (tú) ¡no [hables]!
-    QuizQuestion("ser", .imperativoNegativo, .thirdPlural),                  // (ustedes) ¡no [sean]!
-    QuizQuestion("estar", .gerundio, .none),                                 // [estando]
-    QuizQuestion("escribir", .participio, .none),                            // [escrito]
-    QuizQuestion("arrepentir", .presenteDeIndicativo, .firstSingular),       // yo me [arrepiento]
-    QuizQuestion("arrepentir", .perfectoDeIndicativo, .firstPlural),         // nosotros nos [hemos arrepentido]
-    QuizQuestion("arrepentir", .imperativoPositivo, .secondSingularTú),      // (tú) ¡[arrepiéntete]!
-    QuizQuestion("arrepentir", .imperativoNegativo, .thirdSingular)          // (usted) ¡no se [arrepienta]!
-  ]
-
-  static let slipsFixture: [Question] = [
-    QuizQuestion("cantar", .condicional, .firstSingular),               // cantaria: accents only, another try
-    QuizQuestion("tener", .presenteDeIndicativo, .firstSingular),       // tengp: one letter, another try
-    QuizQuestion("ir", .futuroDeIndicativo, .firstSingular),            // ire: accents only, short as it is
-    QuizQuestion("enseñar", .condicional, .thirdSingular),              // ensenaria: ñ and an accent
-    QuizQuestion("hablar", .imperativoNegativo, .secondSingularTú),     // hablez: one letter, beside the frame's "no"
-    QuizQuestion("decir", .perfectoDeIndicativo, .thirdPlural),         // han dicjo: one letter in a compound
-    QuizQuestion("saber", .presenteDeIndicativo, .firstSingular),       // sè: a grave accent, another try
-    QuizQuestion("estar", .presenteDeIndicativo, .thirdSingular),       // esta: a dropped accent, not the regular form
-    QuizQuestion("hablar", .pretérito, .thirdSingular),                 // hablo: the presente, so a diagnosis
-    QuizQuestion("comer", .pretérito, .firstSingular),                  // comio: comió, the wrong person, so a correction
-    QuizQuestion("hablar", .presenteDeSubjuntivo, .firstSingular),      // hablé: the pretérito, so a diagnosis
-    QuizQuestion("ser", .presenteDeIndicativo, .firstSingular),         // sot: too short for a one-letter slip; soy. is right
-    QuizQuestion("dar", .imperativoNegativo, .secondSingularTú),        // ds: two letters typed, too short beside the frame's "no"
-    QuizQuestion("atrever", .imperativoPositivo, .secondSingularTú),    // atreve: no answer without its pronoun, corrected to atrévete
-    QuizQuestion("hablar", .futuroDeIndicativo, .firstSingular)         // hablare: below Advanced a dropped accent, another try; at it the futuro de subjuntivo
-  ]
-
-  static let diagnosesFixture: [Question] = [
-    QuizQuestion("hablar", .imperativoNegativo, .secondSingularTú),     // habla: negative commands use the subjunctive
-    QuizQuestion("buscar", .pretérito, .firstSingular),                 // buscé: c becomes qu before e
-    QuizQuestion("escoger", .presenteDeIndicativo, .firstSingular),     // escogo: g becomes j before a or o
-    QuizQuestion("leer", .pretérito, .thirdSingular),                   // leió: the ending's i becomes y
-    QuizQuestion("bullir", .pretérito, .thirdSingular),                 // bullió: the ending loses its i after ll
-    QuizQuestion("enviar", .presenteDeIndicativo, .firstSingular),      // envio: the stem's i takes an accent
-    QuizQuestion("pensar", .presenteDeIndicativo, .firstSingular),      // penso: e becomes ie
-    QuizQuestion("pensar", .presenteDeIndicativo, .firstPlural),        // piensamos: the stem does not change
-    QuizQuestion("tener", .pretérito, .firstSingular),                  // tení: the regular form
-    QuizQuestion("hacer", .perfectoDeIndicativo, .firstSingular),       // he hacido: irregular in the participio
-    QuizQuestion("hablar", .imperfectoDeSubjuntivo2, .firstSingular),   // hablara: the -ra form
-    QuizQuestion("hablar", .presenteDeIndicativo, .secondSingularTú),   // hablás: the form for vos
-    QuizQuestion("hablar", .perfectoDeIndicativo, .firstSingular),      // ha hablado: the form for él
-    QuizQuestion("hablar", .pretérito, .thirdSingular),                 // hablo: the presente de indicativo (yo)
-    QuizQuestion("comer", .presenteDeIndicativo, .firstSingular),       // comer: the infinitivo
-    QuizQuestion("decir", .pretérito, .thirdPlural),                    // dijieron: the ending loses its i after the j
-    QuizQuestion("hablar", .pretérito, .secondSingularTú),              // hablastes: the tú pretérito has no final s
-    QuizQuestion("oír", .presenteDeIndicativo, .secondSingularTú),      // oies: an i between vowels is written y
-    QuizQuestion("decir", .imperativoPositivo, .secondSingularTú)       // dice: the regular form, as hace for haz
-  ]
-
-  static let essentialsFixture: [Question] = VerbEssentials.steps(for: [
-    "salir",      // a -go presente and an irregular futuro: salo, saliré
-    "poder",      // a strong pretérito: podí
-    "escribir",   // an irregular participio only: escribido
-    "detener",    // a prefixed compound: detení
-    "arrepentir"  // a reflexive-only verb, yo me [ ]: arrepento
-  ])
-
-  /// The recognition fixture's cells, each written as its prompt.
-  static let recognitionFixtureCells: [(verb: String, tense: DisplayTense, personNumber: DisplayPersonNumber)] = [
-    ("ser", .imperfectoDeSubjuntivo1, .firstSingular),    // fuera: ser and ir, yo and él; try ser · Pretérito (yo)
-    ("hablar", .presenteDeIndicativo, .firstPlural),      // hablamos: presente and pretérito; try hablar · Presente (yo)
-    ("hablar", .presenteDeSubjuntivo, .thirdSingular),    // hable: presente de subjuntivo (yo, él), imperativo (usted)
-    ("hablar", .pretérito, .thirdSingular),               // habló, not hablo; try hablar · Presente (yo)
-    ("ir", .pretérito, .firstSingular),                   // fui: ser and ir; try ir · Imperfecto (yo)
-    ("saber", .presenteDeIndicativo, .firstSingular),     // sé: saber (yo), ser's command (tú); try ver
-    ("hacer", .perfectoDeIndicativo, .thirdSingular),     // ha hecho; try hacer · Pluscuamperfecto (él)
-    ("hacer", .imperativoNegativo, .secondSingularTú),    // no hagas; try hacer · Presente de Subjuntivo (tú)
-    ("arrepentir", .presenteDeIndicativo, .firstSingular), // me arrepiento: arrepentir or arrepentirse
-    ("decir", .gerundio, .none)                           // diciendo; try decir · Presente (yo)
-  ]
-
-  /// Name the Form's fixture, over Advanced's tenses in the learner's tú or vos and region.
-  func recognitionFixture() -> [Question] {
-    let choices = recognitionChoices(pool: QuizLevel.advanced.pool)
-    return Self.recognitionFixtureCells.compactMap { cell in
-      QuizQuestion.recognition(cell.verb, cell.tense, cell.personNumber, choices: choices)
-    }
-  }
-
-  /// The sentences fixture's sentences, by id.
-  static let sentencesFixtureIDs = [
-    "tener.presenteDeIndicativo.1",      // (tú) ¿Cuántos años [tienes]?, or tenés in vos; try tenes
-    "ir.imperativoNegativo.1",           // (tú) ¡No [vayas] solo de noche!; try vas
-    "hacer.perfectoDeIndicativo.1",      // Yo todavía no [he hecho] la tarea.; try he hacido
-    "tener.imperfectoDeSubjuntivo1.1",   // Si yo [tuviera] más tiempo…; tuviese is right too
-    "seguir.imperativoPositivo.1",       // (usted) [Siga] por esta calle…; try sigue
-    "seguir.gerundio.1",                 // Estoy [siguiendo] una dieta…; try seguiendo
-    "poder.presenteDeIndicativo.2",      // (tú) ¿[Puedes] cerrar la ventana…?, the ¿ against the field; try podes
-    "ser.pretérito.1",                   // El concierto [fue] un éxito.; try era
-    "decir.presenteDeSubjuntivo.1",      // Quiero que me [digas] la verdad.; try dices
-    "pasar.imperativoPositivo.1"         // (usted) [Pase], por favor…, the comma against the field; try pasa
-  ]
-
-  /// Complete the Sentence's fixture, in the learner's tú or vos.
-  func sentencesFixture() -> [Question] {
-    Self.sentencesFixtureIDs.compactMap { id in
-      GapSentences.all.first { $0.id == id }.flatMap { QuizQuestion.sentence($0, secondSingular: secondSingular) }
-    }
-  }
-
-  /// The choices fixture's items, by id.
-  static let choicesFixtureIDs = [
-    "jugar.imperfectoDeIndicativo.1",          // a habit: jugaba over jugó
-    "sonar.pretérito.1",                       // the interrupting event: sonó over sonaba
-    "comer.perfectoDeIndicativo.1",            // in Spain only: hoy he comido
-    "comer.pretérito.1",                       // in Latin America only: hoy comí
-    "estar.futuroDeIndicativo.1",              // a guess: estará over está
-    "tener.presenteDeSubjuntivo.1",            // doubt: no creo que tenga
-    "venir.presenteDeSubjuntivo.1",            // (tú or vos) quiero que vengas, in the learner's setting
-    "hablar.imperativoNegativo.1",             // a negative command, naming both tenses: no hables
-    "llover.presenteDeIndicativo.1",           // a likely si, naming both tenses: si llueve
-    "tener.imperfectoDeSubjuntivo1.1",         // an unlikely si: si tuviera, never tendría
-    "saber.pluscuamperfectoDeSubjuntivo1.1"    // a compound in each sentence: hubiera sabido
-  ]
-
-  /// The choices fixture, in the learner's tú or vos and region.
-  func choicesFixture() -> [Question] {
-    let region: ChoiceRegion = lastRegion == .spain ? .spain : .latinAmerica
-    let items = Self.choicesFixtureIDs.compactMap { id in
-      ChoiceQuestions.all.first { $0.id == id && ($0.choiceRegion == nil || $0.choiceRegion == region) }
-    }
-    return items.enumerated().compactMap { index, item in
-      ChoicePrompt(question: item, rightIndex: index % 2, secondSingular: secondSingular).quizQuestion
-    }
-  }
-
-  static let correctionsFixture: [Question] = [
-    QuizQuestion("hablar", .pretérito, .thirdSingular),                 // hablo: an accent, and the presente
-    QuizQuestion("tener", .presenteDeIndicativo, .firstSingular),       // teno: a missing red letter
-    QuizQuestion("arrepentir", .presenteDeIndicativo, .firstSingular),  // arepiento: a missing letter
-    QuizQuestion("comer", .imperfectoDeIndicativo, .firstPlural),       // comíamoss: an extra letter
-    QuizQuestion("vivir", .presenteDeIndicativo, .thirdPlural),         // vivne: a swap
-    QuizQuestion("hablar", .imperativoNegativo, .secondSingularTú),     // hablas: the "no" is not marked
-    QuizQuestion("freír", .participio, .none),                          // freido: freído, not frito
-    QuizQuestion("decir", .perfectoDeIndicativo, .thirdPlural)          // han decido: a compound
-  ]
-
-  /// Where `exportFixtureAnswers()` writes the answer key the driver types back in.
-  static var fixtureAnswersURL: URL? {
-    FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
-      .appendingPathComponent("screenshot_fixture_answers.json")
-  }
-
-  /// A fixed, curated question plan for App Store screenshots.
-  ///
-  /// Deliberately *not* derived from `start()`'s level-driven draw: that draws at
-  /// random, so the verbs — and therefore the per-question
-  /// review rows on the results screen — would differ every run and between the
-  /// `en` and `es` passes of the same sweep. A hand-picked list keeps the listing
-  /// screenshots identical across all four device × language cells, and lets the
-  /// rows show off a spread of tenses with verbs a browsing shopper recognizes.
-  /// It holds one round, so that the results show what a learner's first ten do.
-  ///
-  /// Two constraints on anything added here:
-  /// - **No second-person slots.** `tú` vs. `vos` is a user setting
-  ///   (`Settings.secondSingularQuiz`), and `vosotros` is suppressed in the Latin
-  ///   America region — a second-person question would render differently depending
-  ///   on settings the driver does not control.
-  /// - **Every slot must conjugate.** `exportFixtureAnswers()` fails loudly rather
-  ///   than exporting a blank answer, because a blank would be typed as an empty
-  ///   string and scored as a miss, quietly ruining the results screenshot.
-  static let screenshotFixture: [Question] = [
-    QuizQuestion("ser", .presenteDeIndicativo, .firstSingular),
-    QuizQuestion("tener", .pretérito, .firstSingular),
-    QuizQuestion("comer", .imperfectoDeIndicativo, .thirdPlural),
-    QuizQuestion("hacer", .futuroDeIndicativo, .firstSingular),
-    QuizQuestion("vivir", .condicional, .thirdSingular),
-    QuizQuestion("ir", .presenteDeSubjuntivo, .firstPlural),
-    QuizQuestion("poder", .pretérito, .thirdPlural),
-    QuizQuestion("decir", .participio, .none),
-    QuizQuestion("estar", .gerundio, .none),
-    QuizQuestion("querer", .perfectoDeIndicativo, .firstSingular)
-  ]
-
-  /// Build the fixed question plan, export its answer key, and start the quiz.
-  func startScreenshotFixture() {
-    questions = Quiz.screenshotFixture
-    exportFixtureAnswers()
-    beginQuiz()
-  }
-
-  /// Write `[{ "verb", "tense", "personNumber", "answer" }]` to
-  /// `Documents/screenshot_fixture_answers.json`, which the driver reads via
-  /// `simctl get_app_container … data` and types back one question at a time.
-  ///
-  /// Answers are lowercased to strip the engine's UPPERCASE irregularity encoding
-  /// (`TenseBridge` returns `soY`, `habRá` — uppercase flags the irregular part).
-  /// `QuizQuestion.grade(_:)` lowercases both sides before comparing, so this is
-  /// not required for the answer to score as a `totalMatch`; it is here so the
-  /// exported JSON is legible when a human debugs a bad cell, and so the typed text
-  /// matches what a real learner would enter.
-  func exportFixtureAnswers() {
-    guard let url = Quiz.fixtureAnswersURL else {
-      quizLogger.error("Screenshot fixture: no Documents directory")
-      return
-    }
-    var payload: [[String: String]] = []
-    for question in questions {
-      let (verb, tense, personNumber) = (question.verb, question.tense, question.personNumber)
-      switch TenseBridge.conjugate(infinitive: verb, tense: tense, personNumber: personNumber, pronoun: .written) {
-      case let .success(answer):
-        payload.append([
-          "verb": verb,
-          "tense": tense.rawValue,
-          "personNumber": personNumber.rawValue,
-          "answer": answer.lowercased()
-        ])
-      case let .failure(error):
-        // Loud on purpose: a silently-skipped slot would desynchronize the driver's
-        // paste loop from the on-screen questions and every later answer would miss.
-        quizLogger.error("Screenshot fixture: \(verb) / \(tense.displayName) failed to conjugate: \(String(describing: error))")
-      }
-    }
-    do {
-      try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]).write(to: url)
-      quizLogger.info("Screenshot fixture: exported \(payload.count) answers to \(url.path)")
-    } catch {
-      quizLogger.error("Screenshot fixture: could not write \(url.path): \(String(describing: error))")
-    }
-  }
-}
-#endif

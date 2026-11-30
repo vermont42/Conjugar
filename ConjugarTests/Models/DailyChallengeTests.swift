@@ -18,8 +18,8 @@ private func signature(_ question: QuizQuestion) -> String {
 
 /// The `offset`th day after 24 November 2026.
 private func key(_ offset: Int, level: QuizLevel, region: Region = .latinAmerica) -> DailyChallenge.Key {
-  let start = DailyChallenge.date(fromDayString: "2026-11-24") ?? .now
-  let date = DailyChallenge.calendar.date(byAdding: .day, value: offset, to: start) ?? start
+  let start = CalendarDay.noon(of: "2026-11-24") ?? .now
+  let date = CalendarDay.calendar.date(byAdding: .day, value: offset, to: start) ?? start
   return DailyChallenge.Key(date: date, level: level, region: region)
 }
 
@@ -39,8 +39,8 @@ struct DailyChallengeTests {
   }
 
   @Test func aDayRoundTrips() throws {
-    let date = try #require(DailyChallenge.date(fromDayString: "2026-11-24"))
-    #expect(DailyChallenge.dayString(for: date) == "2026-11-24")
+    let date = try #require(CalendarDay.noon(of: "2026-11-24"))
+    #expect(CalendarDay.string(for: date) == "2026-11-24")
     let key = DailyChallenge.Key(date: date, level: .beginner, region: .latinAmerica)
     #expect(key.day == "2026-11-24")
     #expect(key.level == .beginner)
@@ -242,7 +242,7 @@ struct DailyChallengeTests {
   }
 
   @Test func aChangeOfLevelRegionOrPersonChangesTheQuestionsID() throws {
-    let date = try #require(DailyChallenge.date(fromDayString: "2026-11-24"))
+    let date = try #require(CalendarDay.noon(of: "2026-11-24"))
     let contexts = [
       WidgetSnapshotWriter.ChallengeContext(level: .beginner, region: .spain, secondSingular: .secondSingularTú),
       WidgetSnapshotWriter.ChallengeContext(level: .elementary, region: .spain, secondSingular: .secondSingularTú),
@@ -253,7 +253,7 @@ struct DailyChallengeTests {
   }
 
   @Test func theWidgetsSnapshotAsksTheChallengesQuestion() throws {
-    let date = try #require(DailyChallenge.date(fromDayString: "2026-11-24"))
+    let date = try #require(CalendarDay.noon(of: "2026-11-24"))
     let context = WidgetSnapshotWriter.ChallengeContext(level: .elementary, region: .latinAmerica, secondSingular: .secondSingularTú)
     let snapshot = try #require(WidgetSnapshotWriter.makeWeek(for: date, myVerbs: [], challenge: context)).firstDay
     let first = try #require(DailyChallenge.questions(for: DailyChallenge.Key(date: date, level: .elementary, region: .latinAmerica)).first)
@@ -531,7 +531,7 @@ struct DailyChallengeTests {
   /// A part the link leaves out or names wrongly is the learner's own: today, their level, their
   /// region.
   @Test func aLinkWithoutAKeyAsksForTodaysAtTheLearnersLevel() throws {
-    let now = try #require(DailyChallenge.date(fromDayString: "2026-11-30"))
+    let now = try #require(CalendarDay.noon(of: "2026-11-30"))
     let widget = AppRouter()
     widget.handle(url: try #require(URL(string: "conjugar://quiz/challenge?source=challengeWidget")))
     let request = try #require(widget.pendingChallenge)

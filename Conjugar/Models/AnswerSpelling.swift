@@ -11,7 +11,8 @@ import Foundation
 /// folds far more loosely (`SpellingComparison.fold` drops ñ's tilde), which is right for finding a verb
 /// and wrong for grading one.
 nonisolated enum AnswerSpelling {
-  /// Case and runs of whitespace are not part of an answer: "  He   Hablado " is he hablado.
+  /// Case and runs of whitespace are not part of an answer: "  He   Hablado " is he hablado. The
+  /// one such rule in the app: a search's query and a form's match read text the same way.
   static func normalized(_ answer: String) -> String {
     answer.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
   }

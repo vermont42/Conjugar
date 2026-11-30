@@ -284,11 +284,6 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
       .min()
   }
 
-  /// Whole days from `earlier` to `date`, counted by the calendar: 1 for yesterday.
-  static func daysBetween(_ earlier: Date, and date: Date, calendar: Calendar = .current) -> Int? {
-    calendar.dateComponents([.day], from: calendar.startOfDay(for: earlier), to: calendar.startOfDay(for: date)).day
-  }
-
   mutating func reset() {
     entries = [:]
   }

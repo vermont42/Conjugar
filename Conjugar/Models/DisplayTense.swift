@@ -175,6 +175,24 @@ nonisolated enum DisplayTense: String, CaseIterable {
     self == .imperativoPositivo || self == .imperativoNegativo
   }
 
+  /// The other imperfect subjunctive, simple or compound: the -se form's for the -ra form, and
+  /// the -ra form's for the -se form. A sentence takes either as right, since in a sentence
+  /// tuviese is as good as tuviera, and outside one a diagnosis names the swap.
+  var otherImperfectSubjunctive: DisplayTense? {
+    switch self {
+    case .imperfectoDeSubjuntivo1:
+      return .imperfectoDeSubjuntivo2
+    case .imperfectoDeSubjuntivo2:
+      return .imperfectoDeSubjuntivo1
+    case .pluscuamperfectoDeSubjuntivo1:
+      return .pluscuamperfectoDeSubjuntivo2
+    case .pluscuamperfectoDeSubjuntivo2:
+      return .pluscuamperfectoDeSubjuntivo1
+    default:
+      return nil
+    }
+  }
+
   func haberTenseForCompoundTense() -> Result<DisplayTense, AuxiliaryError> {
     switch self {
     case .perfectoDeIndicativo:

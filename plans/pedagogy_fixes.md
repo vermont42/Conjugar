@@ -45,7 +45,7 @@ decisions a phase builds.
 | 11 | Awaiting Josh | 2026-11-29 | | P5, G1, G2, G3, G4, G5, and G4's three questions, answered and built | None; Josh reads the staged text |
 | 12 | Awaiting Josh | 2026-11-29 | | C5, C12, and from S5 the store's one helper | D23 |
 | 13 | Awaiting Josh; A2's three listening checks open | 2026-11-29 | | C9, A1, A2 (the Magic Tap), A3, A4 | None |
-| 14 | Not started | | | S1, S3, S4, S6, S8 | None |
+| 14 | Awaiting Josh | 2026-11-29 | | S1, S3, S4, S6, S8 | None |
 | 15 | Not started | | | S2, S5, S7 | None |
 | 16 | Not started | | | T1 to T9 | None |
 | Closing | Not started | | | The audit | None |
@@ -1494,6 +1494,15 @@ private function that records an answer for all three paths. A `quit` state of i
 as a `switch` over `scope.kind`. Short of that, moving the fixtures to `Quiz+Fixtures.swift`
 costs an hour and takes 330 lines out of the file.
 
+**Fixed on `master` (2026-11-29, Phase 14), as suggested but for three parts.** `QuizQuestion.Kind`
+(typed, recognition, sentence, choice) replaces the optionals, which remain as readers of it. One
+`QuestionPhase` and one list of `AnsweredQuestion` replace the six loose fields and the four
+arrays, and `Quiz.record(_:holding:correcting:)` records an answer for all three paths and the
+Speed Round's. The draw is a switch over the kind, and the fixtures are in `Quiz+Fixtures.swift`.
+`quit` was a state already. **Left:** the level and the region are still set on the quiz before a
+draw and restored after a failed one, and the Live Activity, the abandonment record, and the tip
+are still reached through `Current` and TipKit.
+
 <a id="s2"></a>
 ### S2. `QuizView` is the question, the hub, two hosts, and an input controller (Reviewer, Medium)
 
@@ -1546,6 +1555,19 @@ default, as are the new `sendsDuration` and `reportsEveryRound`. `.collection` s
 collection in its case, though `collectionKey` became `collection: VerbCollection?`. The rest is
 Phase 14's.
 
+**Fixed on `master` (2026-11-29, Phase 14).** Every rule of `QuizScope` is a switch over the kind
+with no default: `isRanked`, `shufflesQuestions`, `continues`, `startsLiveActivity`,
+`showsVerbLink`, `isVerbEssentials`, `isChallenge`, and the new `anotherRound` (which
+`QuizView.anotherRound` asks, so no kind but the daily session's starts a Speed Round),
+`reasksMisses`, `countsTowardLevelTip` (the tip's donation), `headsQuestionsWithName`, and
+`asksByLevel`. `.collection(VerbCollection)`, `.custom(CustomQuiz)`, and
+`.practiceSet(PracticeSet)` carry their state, and `custom`, `collection`, and `level` are read
+from the kind. `QuizScope.name` and `LastQuizResult.title` share `LastQuizResult.Kind.title(subject:)`,
+and `ResultsView`'s Ten More label and hint are switches. One count stays: `isRanked` asks a round
+of ten of `.allVerbs`, since the suites draw long quizzes of that kind that must not rank. It is
+the ranked round's length, not a guess at the mode. `continues` and `startsLiveActivity` no longer
+read the count.
+
 <a id="s4"></a>
 ### S4. One rule, written more than once (Read unless noted, Low)
 
@@ -1573,6 +1595,21 @@ Phase 14's.
   `ChoiceQuestions.all` (`ChoiceQuestion.swift:255-266`) are one block (Reviewer).
 - **`sessionAllows` and `settingsAllow`** (`Quiz.swift:643-650`) differ by a region, and `verb`,
   `tense`, and `currentPersonNumber` restate `currentQuestion`.
+
+**Fixed on `master` (2026-11-29, Phase 14), but for the accent folding.** `AnswerSpelling.normalized`
+is the one normalizer, which `ConjugationMatch.normalized` and `VerbSearch` call.
+`DisplayTense.otherImperfectSubjunctive` is the one pairing. `QuizDraw.regularVerb(for:ending:in:excluding:cache:using:)`
+draws a pattern's verb for the review and the Speed Round, with one constant. `BundledJSON.load`
+loads the sentences, the choices, and the three other bundled files that wrote the same block.
+`CalendarDay.daysBetween(_:and:in:)` is every count of days: `PracticeRecord.daysBetween` is
+gone, and the streak's and the widget's day numbers call it; `DailyChallenge`'s three forwarders
+are gone. The reminder's identifiers already went through `CalendarDay`. `sessionAllows` and
+`settingsAllow` call one `allows(_:in:)`, and `verb`, `tense`, and `currentPersonNumber` read
+`currentQuestion`. **Left:** `SpellingComparison.fold` and `ConjugationMatch.bareSpelling` still
+differ: the first folds case and every diacritic, a cedilla or a circumflex included, and the
+second only the acute, the grave, the diaeresis, and the tilde. On Spanish they agree, but making
+them one would change what the search or a slip does with other text, which this phase does not
+do.
 
 <a id="s5"></a>
 ### S5. `PracticeStore` holds six things, each saved its own way (Read, Low)
@@ -1602,6 +1639,12 @@ with [C12](#c12)'s backup.
   it on every redraw. Nobody timed it. The value never changes, so it can be stored.
 - `QuizView`'s body is re-evaluated every second ([L17](#l17)), and it reads
   `quiz.essentialsRows` twice (`:812`, `:1043`), which conjugates the verb's key forms each time.
+
+**Fixed on `master` (2026-11-29, Phase 14), in part.** `Quiz.process` computes a wrong answer's
+diagnosis once and hands it to the correction. `ModelPracticeGroup.items` was stored already. The
+card asks `Quiz.showsEssentialsRows`, which conjugates nothing, rather than reading the rows a
+second time. **Left:** `grade` is still recomputed inside `diagnosis(of:)` and `isSlip(_:)`, and
+nobody timed any of it.
 
 <a id="s7"></a>
 ### S7. The quiz's views repeat each other (Reviewer, Low)
@@ -1636,6 +1679,15 @@ browse fixes changed broke the quiz's screens.
   so the placement matters only where nothing is shuffled.
 - `AnswerDiagnoser.spelling()` takes `forms(of:).first` from a `Set` (`AnswerDiagnosis.swift:205`),
   an arbitrary element, harmless today.
+
+**Fixed on `master` (2026-11-29, Phase 14), but for two.** Both `QuizDraw.questions(cells:…)` are
+deleted. `Quiz.stop()` was gone already, and `SplitMix64` had its own file. `QuizScope.modelPractice`
+names no verbs. A fixture's round is not ranked (`Quiz.asksFixture`), so it posts nothing to Game
+Center and sets no level best; the screenshot fixture's results lose their "New Best!" line.
+`spelling()` takes the least of the forms. **Left:** `QuizDraw.verbs(for:)` and
+`QuizScope.verbEssentials(_:)`'s list, which only tests use, since deleting them changes the suite;
+and `QuizDraw`'s placement of the due questions, which is not wasted where the round is shuffled,
+since a placed question takes a slot of its role and shapes the mix.
 
 ## Tests
 
@@ -3851,6 +3903,34 @@ mode from a count or a nil, and the suite passes unchanged.
 **Tell Josh to try:** one round of each mode, since nothing should have changed.
 
 **How it differed:**
+
+- **The suite.** 1,675 Swift Testing tests in 110 suites before and after, in English, with the one
+  known issue that `theSpyFailsTheTestThatSendsAViolation` records on purpose: 149 seconds before,
+  148 after. No expectation changed. Tests changed only where an accessor went: the four arrays
+  are read as `quiz.answers.map(\.given)` and the like (QuizTests' two count lines became one,
+  since the two arrays are one), and `DailyChallenge.date(fromDayString:)`, `.dayString(for:)`,
+  `.calendar`, and `PracticeRecord.daysBetween` became their `CalendarDay` originals. No test was
+  added, as the phase asks. SwiftLint reports 0 violations in 381 files.
+- **What stays as a reader.** `results`, `correction`, `chosenOption`, `firstAttempt`, and
+  `firstAttemptDiagnosis` remain on `Quiz` as computed readers of the one phase and the one list,
+  since the views and many tests read them. `QuizQuestion.recognition`, `sentence`, and `choice`
+  remain as readers of the kind; a choice's sentence is its right sentence, as before. The views
+  still test those readers in several places; `QuizView`'s shape is Phase 15's, and only the card's
+  tense name, the session title, and Another Round were changed there.
+- **`Quiz.swift`** is 1,351 lines, all of it `Quiz` and its private generator wrapper. The draw,
+  `scopedQuestions` among it, is still most of the file; moving it out would have needed its
+  private state widened.
+- **The fixture switch under unit tests.** `Quiz.fixtureRun` is nil when the XCTest runtime is
+  loaded, as `World.chooseWorld()` tells a unit-test run. `standsIn(for:)` now decides alone
+  whether a fixture replaces a scope's questions, with a switch over the kind and no default.
+  Since a model practice's scope now names no verbs, the old gate (`verbs == nil`) would have let
+  the essentials fixture stand in for it; the switch names `.verbEssentials` alone.
+- **In the simulator,** on "Conjugar iPhone 17": with the diagnoses fixture, habla for hablar's
+  negative tú command earned "Negative commands use the subjunctive. Try once more."; hablas then
+  held the correction with the line and "This question will come up again."; Continue moved to
+  buscar, and busqué scored 10. With the choices fixture, the wrong sentence held the card with
+  both sentences marked, the reason, and Continue. Nothing else was tried, and the iPad was not
+  booted, since no screen's layout changed. Those answers are in that simulator's practice record.
 
 ## Phase 15: The Hub and the Store
 

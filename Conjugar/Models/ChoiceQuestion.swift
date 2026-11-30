@@ -263,14 +263,7 @@ nonisolated struct ChoicePrompt: Equatable, Sendable {
 
 nonisolated enum ChoiceQuestions {
   /// Every item in the bundle, drafts included.
-  static let all: [ChoiceQuestion] = {
-    let bundle = Bundle.main.url(forResource: "ChoiceQuestions", withExtension: "json") != nil ? Bundle.main : Bundle(for: BundleToken.self)
-    return bundle.url(forResource: "ChoiceQuestions", withExtension: "json")
-      .flatMap { try? Data(contentsOf: $0) }
-      .map(decode) ?? []
-  }()
-
-  private final class BundleToken {}
+  static let all: [ChoiceQuestion] = BundledJSON.load([ChoiceQuestion].self, named: "ChoiceQuestions") ?? []
 
   static func decode(_ data: Data) -> [ChoiceQuestion] {
     (try? JSONDecoder().decode([ChoiceQuestion].self, from: data)) ?? []

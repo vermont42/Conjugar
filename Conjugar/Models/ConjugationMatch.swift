@@ -88,7 +88,7 @@ nonisolated enum ConjugationMatch {
 
   /// Lowercased, with runs of whitespace collapsed to one space, and accents folded if asked.
   static func normalized(_ text: String, accents: Accents) -> String {
-    let collapsed = text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    let collapsed = AnswerSpelling.normalized(text)
     switch accents {
     case .exact:
       return collapsed

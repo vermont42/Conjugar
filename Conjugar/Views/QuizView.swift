@@ -242,28 +242,10 @@ struct QuizView: View {
   /// beside Quit has no room for "Complete the Sentence" at large text sizes, and in Spanish, beside
   /// "Abandonar", little room for anything.
   private var sessionTitle: String? {
-    guard sheetScope == nil, quiz.quizState == .inProgress else {
+    guard sheetScope == nil, quiz.quizState == .inProgress, quiz.scope.headsQuestionsWithName else {
       return nil
     }
-    if quiz.scope.isVerbEssentials {
-      return L.VerbEssentials.title
-    }
-    if quiz.scope.isRecognition {
-      return L.Recognition.title
-    }
-    if quiz.scope.isSentences {
-      return L.Sentences.title
-    }
-    if quiz.scope.isSpeedRound {
-      return L.SpeedRound.title
-    }
-    if quiz.scope.isDaily {
-      return L.DailySession.title
-    }
-    if quiz.scope.isChallenge {
-      return L.DailyChallenge.title
-    }
-    return quiz.scope.recordSession?.title
+    return quiz.scope.name
   }
 
   private var myVerbs: [VerbMapEntry] {
@@ -1146,6 +1128,23 @@ struct QuizView: View {
     }
   }
 
+  /// The tense the card names under the verb. The person asked is in the answer's frame, a Verb
+  /// Essentials row names its own tense, and a choice's sentences name theirs. A sentence takes
+  /// either imperfect subjunctive, so it names neither's number.
+  private var cardTenseName: String? {
+    guard let question = quiz.currentQuestion, !quiz.showsEssentialsRows else {
+      return nil
+    }
+    switch question.kind {
+    case .typed, .recognition:
+      return question.tense.displayName
+    case .sentence:
+      return question.tense.sentenceDisplayName
+    case .choice:
+      return nil
+    }
+  }
+
   private var questionCard: some View {
     VStack(spacing: Layout.defaultSpacing) {
       if quiz.currentQuestion?.isReask == true {
@@ -1167,11 +1166,7 @@ struct QuizView: View {
         RecognitionPromptView(prompt: recognition.prompt, showsIrregularity: quiz.isHeld)
       } else {
         let gloss = VerbMap.shared.entry(for: quiz.verb)?.gloss ?? ""
-        // The person asked is in the answer's frame, below, a Verb Essentials row names its own
-        // tense, and a choice's sentences name theirs.
-        let tenseName: String? = quiz.essentialsRows == nil && quiz.currentQuestion?.choice == nil
-          ? (quiz.currentQuestion?.sentence == nil ? quiz.tense.displayName : quiz.tense.sentenceDisplayName)
-          : nil
+        let tenseName = cardTenseName
         VStack(spacing: Layout.defaultSpacing) {
           Text(ReflexivePronoun.citationForm(of: quiz.verb))
             .font(.largeTitle.bold())
@@ -1701,7 +1696,10 @@ struct QuizView: View {
   /// Another Round, from a Speed Round's results, a fresh minute, or Another Session, from a daily
   /// session's while a repair waits for its second.
   private func anotherRound() {
-    startFromResults(scope: quiz.scope.isDaily ? .daily() : .speedRound())
+    guard let scope = quiz.scope.anotherRound else {
+      return
+    }
+    startFromResults(scope: scope)
   }
 
   /// A new session from the results, typed into at once.
@@ -1927,7 +1925,7 @@ private struct LastQuizResultRow: View {
   }
 
   private var relativeDay: String? {
-    guard let days = PracticeRecord.daysBetween(result.date, and: .now) else {
+    guard let days = CalendarDay.daysBetween(result.date, and: .now, in: .current) else {
       return nil
     }
     let formatter = RelativeDateTimeFormatter()

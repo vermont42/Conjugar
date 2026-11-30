@@ -41,14 +41,7 @@ nonisolated private final class EtymologyCache: @unchecked Sendable {
   }
 
   private static func load() -> [String: String] {
-    let bundle = Bundle.main.url(forResource: "Etymologies", withExtension: "json") != nil
-      ? Bundle.main
-      : Bundle(for: EtymologyCache.self)
-    guard
-      let url = bundle.url(forResource: "Etymologies", withExtension: "json"),
-      let data = try? Data(contentsOf: url),
-      let file = try? JSONDecoder().decode([String: [String: String]].self, from: data)
-    else {
+    guard let file = BundledJSON.load([String: [String: String]].self, named: "Etymologies") else {
       return [:]
     }
     let language = Locale.current.language.languageCode?.identifier ?? "en"

@@ -9,10 +9,9 @@
 /// `Quiz.start(scope:)` defaults to `allVerbs`, the Quiz tab's quiz. A collection's quiz is
 /// `collection(_:title:)`, below.
 nonisolated struct QuizScope: Equatable, Sendable {
-  /// Which of the app's quizzes this is. Every scope names one, so that a new mode is a new case.
-  /// What the signals carry, and whether the quiz runs in a sheet, are switches over the kind with
-  /// no default, so a new case must decide them rather than forget a flag. The other rules below
-  /// are still built from the kind's flags and default to the quiz over every verb's behavior.
+  /// Which of the app's quizzes this is. Every scope names one, so that a new mode is a new case,
+  /// and each mode's own state rides in its case. Every rule below is a switch over the kind with
+  /// no default, so a new case must decide each rather than inherit the quiz over every verb's.
   /// Only `allVerbs` ranks.
   enum Kind: Equatable, Sendable {
     /// The quiz over every verb at the learner's level: the Quiz tab's Start, or a `quiz` link.
@@ -22,11 +21,11 @@ nonisolated struct QuizScope: Equatable, Sendable {
     /// Test Me, three questions on a verb's page.
     case verbPage
     /// A collection's Quiz button.
-    case collection
+    case collection(VerbCollection)
     /// The Quiz tab's Custom segment.
-    case custom
+    case custom(CustomQuiz)
     /// A shared practice set, opened from a link or a QR code.
-    case practiceSet
+    case practiceSet(PracticeSet)
     /// Review or Practice My Mistakes, whose questions come from the practice record.
     case recordSession(QuizRecordSession)
     /// Verb Essentials, which asks each verb's key conjugations together (`VerbEssentials.swift`).
@@ -70,43 +69,69 @@ nonisolated struct QuizScope: Equatable, Sendable {
   /// What the quiz sheet shows as its title: a collection's name. Nil elsewhere, where Test Me's
   /// sheet shows its verb.
   let title: String?
-  /// The collection the quiz is over, which `startQuiz` carries as `VerbCollection.signalValue`
-  /// says.
-  let collection: VerbCollection?
-  /// The learner's own choice of tenses and verbs, which the Quiz tab's Custom segment starts and
-  /// a practice set carries. A custom quiz over a band or every verb has nil `verbs` and draws as
-  /// the default quiz does, from the chosen band.
-  let custom: CustomQuiz?
-  /// A practice set's level, so that everyone who opens the set is asked the same tenses and
-  /// verbs, or a challenge's. Nil asks at the learner's own level.
-  let level: QuizLevel?
 
-  init(
-    kind: Kind,
-    verbs: [String]?,
-    questionCount: Int,
-    source: AnalyticsSource,
-    title: String? = nil,
-    collection: VerbCollection? = nil,
-    custom: CustomQuiz? = nil,
-    level: QuizLevel? = nil
-  ) {
+  init(kind: Kind, verbs: [String]?, questionCount: Int, source: AnalyticsSource, title: String? = nil) {
     self.kind = kind
     self.verbs = verbs
     self.questionCount = questionCount
     self.source = source
     self.title = title
-    self.collection = collection
-    self.custom = custom
-    self.level = level
+  }
+
+  /// The learner's own choice of tenses and verbs, which the Quiz tab's Custom segment starts and
+  /// a practice set carries. A custom quiz over a band or every verb has nil `verbs` and draws as
+  /// the default quiz does, from the chosen band.
+  var custom: CustomQuiz? {
+    switch kind {
+    case let .custom(custom):
+      return custom
+    case let .practiceSet(set):
+      return set.custom
+    case .allVerbs, .myVerbs, .verbPage, .collection, .recordSession, .verbEssentials, .modelPractice, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return nil
+    }
+  }
+
+  /// The collection the quiz is over, which `startQuiz` carries as `VerbCollection.signalValue`
+  /// says: a collection's own, a custom quiz's or a practice set's chosen one, or a model
+  /// practice's model.
+  var collection: VerbCollection? {
+    switch kind {
+    case let .collection(collection):
+      return collection
+    case let .custom(custom):
+      return custom.verbSet?.collection
+    case let .practiceSet(set):
+      return set.custom.verbSet?.collection
+    case let .modelPractice(session):
+      return session.collection
+    case .allVerbs, .myVerbs, .verbPage, .recordSession, .verbEssentials, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return nil
+    }
+  }
+
+  /// A practice set's level, so that everyone who opens the set is asked the same tenses and
+  /// verbs, or a challenge's. Nil asks at the learner's own level.
+  var level: QuizLevel? {
+    switch kind {
+    case let .practiceSet(set):
+      return set.level
+    case let .challenge(key):
+      return key.level
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .recordSession, .verbEssentials, .modelPractice, .recognition, .sentences, .speedRound, .daily:
+      return nil
+    }
   }
 
   var isPracticeSet: Bool {
-    kind == .practiceSet
+    if case .practiceSet = kind {
+      return true
+    }
+    return false
   }
 
   var recordSession: QuizRecordSession? {
-    if case .recordSession(let session) = kind {
+    if case let .recordSession(session) = kind {
       return session
     }
     return nil
@@ -114,11 +139,16 @@ nonisolated struct QuizScope: Equatable, Sendable {
 
   /// Verb Essentials, or a model's practice, which asks the same questions over the model's verbs.
   var isVerbEssentials: Bool {
-    kind == .verbEssentials || modelPractice != nil
+    switch kind {
+    case .verbEssentials, .modelPractice:
+      return true
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .recordSession, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return false
+    }
   }
 
   var modelPractice: ModelPracticeSession? {
-    if case .modelPractice(let session) = kind {
+    if case let .modelPractice(session) = kind {
       return session
     }
     return nil
@@ -141,14 +171,17 @@ nonisolated struct QuizScope: Equatable, Sendable {
   }
 
   var challenge: DailyChallenge.Key? {
-    if case .challenge(let key) = kind {
+    if case let .challenge(key) = kind {
       return key
     }
     return nil
   }
 
   var isChallenge: Bool {
-    challenge != nil
+    if case .challenge = kind {
+      return true
+    }
+    return false
   }
 
   /// A round's length. The Quiz tab's quiz, a My Verbs quiz, and a collection's ask one round,
@@ -164,7 +197,12 @@ nonisolated struct QuizScope: Equatable, Sendable {
   /// filled from the record. Of a ranked session, only the first round's score counts
   /// (`Quiz.firstRoundScore`).
   var isRanked: Bool {
-    kind == .allVerbs && questionCount == QuizScope.roundLength
+    switch kind {
+    case .allVerbs:
+      return questionCount == QuizScope.roundLength
+    case .myVerbs, .verbPage, .collection, .custom, .practiceSet, .recordSession, .verbEssentials, .modelPractice, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return false
+    }
   }
 
   /// Whether `completeQuiz`, `quitQuiz`, and `abandonQuiz` say how many questions were asked or
@@ -177,7 +215,7 @@ nonisolated struct QuizScope: Equatable, Sendable {
     switch kind {
     case .recordSession, .speedRound:
       return false
-    case .modelPractice(let session):
+    case let .modelPractice(session):
       return session.mode != .mixed
     case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .verbEssentials, .recognition, .sentences, .daily, .challenge:
       return true
@@ -213,7 +251,12 @@ nonisolated struct QuizScope: Equatable, Sendable {
   /// Speed Round's draw orders its own questions, so that no item is asked twice running. A
   /// challenge asks its questions in the order every device draws them.
   var shufflesQuestions: Bool {
-    recordSession == nil && !isVerbEssentials && !isSpeedRound && !isChallenge
+    switch kind {
+    case .recordSession, .verbEssentials, .modelPractice, .speedRound, .challenge:
+      return false
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .recognition, .sentences, .daily:
+      return true
+    }
   }
 
   /// Whether the rounds from Ten More on mix in items the practice record says are due: only the
@@ -232,24 +275,120 @@ nonisolated struct QuizScope: Equatable, Sendable {
 
   /// Whether the results offer Ten More, or for Verb Essentials five more verbs, which continue the
   /// session with another round. Test Me's three questions are a check on one verb, not a session
-  /// to grow. A Speed Round's results offer a new round instead. A daily session's next is a
-  /// session of its own, which a repair counts.
+  /// to grow. A Speed Round's results offer a new round instead (`anotherRound`). A daily
+  /// session's next is a session of its own, which a repair counts. A challenge is its five.
   var continues: Bool {
-    questionCount >= QuizScope.roundLength && !isSpeedRound && !isDaily && !isChallenge
+    switch kind {
+    case .verbPage, .speedRound, .daily, .challenge:
+      return false
+    case .allVerbs, .myVerbs, .collection, .custom, .practiceSet, .recordSession, .verbEssentials, .modelPractice, .recognition, .sentences:
+      return true
+    }
+  }
+
+  /// The new session that a finished one's results offer in place of Ten More: a Speed Round's
+  /// fresh minute, or a daily session's next, which the results offer while a repair waits for
+  /// its second.
+  var anotherRound: QuizScope? {
+    switch kind {
+    case .speedRound:
+      return .speedRound()
+    case .daily:
+      return .daily()
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .recordSession, .verbEssentials, .modelPractice, .recognition, .sentences, .challenge:
+      return nil
+    }
+  }
+
+  /// Whether a wrong answer's question comes back later in the round. A challenge asks nothing
+  /// again, so that its results are the five questions it shares. A Speed Round never stops for a
+  /// miss.
+  var reasksMisses: Bool {
+    switch kind {
+    case .speedRound, .challenge:
+      return false
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .recordSession, .verbEssentials, .modelPractice, .recognition, .sentences, .daily:
+      return true
+    }
   }
 
   /// Whether the quiz starts the Live Activity, which is one for the whole app and belongs to the
   /// Quiz tab's quiz. A quiz in a sheet runs beside a quiz the tab may hold, so it starts none,
-  /// though a collection's is a full round. A quiz shorter than a round, such as a challenge, is
-  /// over before one would be noticed. A Speed Round's minute has no number of questions for the
-  /// activity to count toward.
+  /// though a collection's is a full round. A challenge's five are over before one would be
+  /// noticed. A Speed Round's minute has no number of questions for the activity to count toward.
   var startsLiveActivity: Bool {
-    !kind.runsInSheet && questionCount >= QuizScope.roundLength && !isSpeedRound
+    switch kind {
+    case .verbPage, .collection, .practiceSet, .modelPractice, .speedRound, .challenge:
+      return false
+    case .allVerbs, .myVerbs, .custom, .recordSession, .verbEssentials, .recognition, .sentences, .daily:
+      return true
+    }
+  }
+
+  /// Whether finishing the session's first round counts toward the "Choose Your Level" tip, which
+  /// is rule-gated on having finished a quiz at a level: a round that asks by the level's tenses.
+  /// Test Me's three questions are no quiz, a record session and Verb Essentials do not ask by the
+  /// level's tenses, a Speed Round asks what is mastered, and a challenge is the same for everyone.
+  var countsTowardLevelTip: Bool {
+    switch kind {
+    case .allVerbs, .myVerbs, .collection, .custom, .practiceSet, .recognition, .sentences, .daily:
+      return true
+    case .verbPage, .recordSession, .verbEssentials, .modelPractice, .speedRound, .challenge:
+      return false
+    }
   }
 
   /// Whether a correction links to its verb's page. Test Me runs on that page, under its sheet.
   var showsVerbLink: Bool {
-    kind != .verbPage
+    switch kind {
+    case .verbPage:
+      return false
+    case .allVerbs, .myVerbs, .collection, .custom, .practiceSet, .recordSession, .verbEssentials, .modelPractice, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return true
+    }
+  }
+
+  /// Whether the Quiz tab heads a running quiz with its name, since its questions look like any
+  /// quiz's: a Review's, Verb Essentials', or Name the Form's. A quiz in a sheet has the sheet's
+  /// title, and the quiz over every verb, My Verbs, and a custom quiz need none.
+  var headsQuestionsWithName: Bool {
+    switch kind {
+    case .recordSession, .verbEssentials, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return true
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .modelPractice:
+      return false
+    }
+  }
+
+  /// The quiz's name, as the tab and the last result name it: "All Verbs", "-go Verbs", "tener".
+  @MainActor var name: String {
+    LastQuizResult.Kind(scope: self).title(subject: resultSubject)
+  }
+
+  /// What a last result names beside its kind: the infinitive of a verb page's quiz, the key of a
+  /// collection's, or a model practice's class number.
+  var resultSubject: String? {
+    switch kind {
+    case let .collection(collection):
+      return collection.key
+    case .verbPage:
+      return verbs?.first
+    case let .modelPractice(session):
+      return session.classNumber
+    case .allVerbs, .myVerbs, .custom, .practiceSet, .recordSession, .verbEssentials, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return nil
+    }
+  }
+
+  /// Whether the quiz asks by the learner's level, which its last result then names. Review, My
+  /// Mistakes, and a model's practice ask the same at every level.
+  var asksByLevel: Bool {
+    switch kind {
+    case .recordSession, .modelPractice:
+      return false
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .verbEssentials, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return true
+    }
   }
 
   /// The tenses the quiz asks at a level: the learner's choice, or the level's.
@@ -285,13 +424,6 @@ nonisolated struct QuizScope: Equatable, Sendable {
   /// collection's name. Its `startQuiz` carries what `VerbCollection.signalValue` says of the
   /// collection: a fixed list's key, or `model` for any model.
   static func collection(_ collection: VerbCollection, title: String) -> QuizScope {
-    QuizScope(
-      kind: .collection,
-      verbs: collection.infinitives,
-      questionCount: roundLength,
-      source: .list,
-      title: title,
-      collection: collection
-    )
+    QuizScope(kind: .collection(collection), verbs: collection.infinitives, questionCount: roundLength, source: .list, title: title)
   }
 }

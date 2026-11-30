@@ -204,7 +204,7 @@ import Testing
     quiz.process(proposedAnswer: infinitive)
     #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .secondAttemptMatch)
     #expect(quiz.secondAttemptCount == 1)
-    #expect(quiz.firstAttempts == [infinitive])
+    #expect(quiz.answers.map(\.firstAttempt) == [infinitive])
     #expect(quiz.firstAttemptDiagnosis == nil)
     quiz.quit()
   }

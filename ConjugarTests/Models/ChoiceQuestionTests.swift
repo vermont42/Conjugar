@@ -372,9 +372,9 @@ struct ChoiceQuestionTests {
     #expect(quiz.questions.count == count)
     #expect(quiz.points(at: index) == 0)
     // The results show the chosen sentence and the right one, each with its form written in.
-    #expect(quiz.proposedAnswers[index] == choice.sentence(at: 1 - choice.rightIndex))
-    #expect(quiz.correctAnswers[index] == choice.sentence(at: choice.rightIndex))
-    #expect(quiz.correctAnswers[index] == choice.question.rightSentence.completed(with: try #require(quiz.questions[index].completedSentenceParts).blank))
+    #expect(quiz.answers[index].given == choice.sentence(at: 1 - choice.rightIndex))
+    #expect(quiz.answers[index].correct == choice.sentence(at: choice.rightIndex))
+    #expect(quiz.answers[index].correct == choice.question.rightSentence.completed(with: try #require(quiz.questions[index].completedSentenceParts).blank))
   }
 
   @Test func aRankedRoundScoresOutOfOneHundredAndTenMoreAsksANewChoice() throws {

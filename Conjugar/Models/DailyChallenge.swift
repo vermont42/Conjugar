@@ -44,12 +44,12 @@ nonisolated enum DailyChallenge {
     }
 
     init(date: Date, level: QuizLevel, region: Region) {
-      self.init(day: DailyChallenge.dayString(for: date), level: level, region: region)
+      self.init(day: CalendarDay.string(for: date), level: level, region: region)
     }
 
     /// The challenge a shared link names, or nil for a day that is not a date.
     init?(dayString: String, level: QuizLevel, region: Region) {
-      guard DailyChallenge.date(fromDayString: dayString) != nil else {
+      guard CalendarDay.noon(of: dayString) != nil else {
         return nil
       }
       self.init(day: dayString, level: level, region: region)
@@ -67,7 +67,7 @@ nonisolated enum DailyChallenge {
 
     /// Noon of the day, which no time-zone change moves to another date.
     var date: Date {
-      DailyChallenge.date(fromDayString: day) ?? .now
+      CalendarDay.noon(of: day) ?? .now
     }
   }
 
@@ -111,21 +111,6 @@ nonisolated enum DailyChallenge {
         return 0
       }
     }
-  }
-
-  /// The Gregorian calendar in the learner's time zone (`CalendarDay`), so that a learner whose
-  /// calendar is another still names the day as a link does.
-  static var calendar: Calendar {
-    CalendarDay.calendar
-  }
-
-  static func dayString(for date: Date) -> String {
-    CalendarDay.string(for: date)
-  }
-
-  /// Noon of a `yyyy-MM-dd` day, or nil for text that names no day.
-  static func date(fromDayString day: String) -> Date? {
-    CalendarDay.noon(of: day)
   }
 
   /// 64-bit FNV-1a.
@@ -361,8 +346,8 @@ nonisolated extension DailyChallenge.Key {
   /// "November 24, 2026", the day in the language given.
   func longDate(locale: Locale = DailyChallenge.appLocale) -> String {
     let formatter = DateFormatter()
-    formatter.calendar = DailyChallenge.calendar
-    formatter.timeZone = DailyChallenge.calendar.timeZone
+    formatter.calendar = CalendarDay.calendar
+    formatter.timeZone = CalendarDay.calendar.timeZone
     formatter.locale = locale
     formatter.dateStyle = .long
     formatter.timeStyle = .none
@@ -384,7 +369,7 @@ nonisolated extension QuizScope {
   /// shuffled, and nothing in it is asked again, so that the results show what the shared text
   /// says.
   static func challenge(_ key: DailyChallenge.Key, source: AnalyticsSource = .challenge) -> QuizScope {
-    QuizScope(kind: .challenge(key), verbs: nil, questionCount: DailyChallenge.questionCount, source: source, level: key.level)
+    QuizScope(kind: .challenge(key), verbs: nil, questionCount: DailyChallenge.questionCount, source: source)
   }
 }
 
@@ -400,7 +385,7 @@ struct DailyChallengeRequest: Equatable {
   let source: AnalyticsSource
 
   init(day: String? = nil, level: QuizLevel? = nil, region: Region? = nil, version: String? = nil, source: AnalyticsSource) {
-    self.day = day.flatMap { DailyChallenge.date(fromDayString: $0) == nil ? nil : $0 }
+    self.day = day.flatMap { CalendarDay.noon(of: $0) == nil ? nil : $0 }
     self.level = level
     self.region = region
     self.version = version
@@ -424,6 +409,6 @@ struct DailyChallengeRequest: Equatable {
   }
 
   func key(now: Date, level learnerLevel: QuizLevel, region learnerRegion: Region) -> DailyChallenge.Key {
-    DailyChallenge.Key(day: day ?? DailyChallenge.dayString(for: now), level: level ?? learnerLevel, region: region ?? learnerRegion)
+    DailyChallenge.Key(day: day ?? CalendarDay.string(for: now), level: level ?? learnerLevel, region: region ?? learnerRegion)
   }
 }

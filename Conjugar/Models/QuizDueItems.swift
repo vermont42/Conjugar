@@ -91,17 +91,8 @@ nonisolated extension QuizDraw {
           drawn.append((item, QuizQuestion(verb, cell.tense, cell.personNumber)))
           continue
         }
-        let candidates = regularVerbsByEnding[ending.practiceKey] ?? regularVerbs(ending: ending, in: patternBand)
-        regularVerbsByEnding[ending.practiceKey] = candidates
-        let fitting = candidates.filter { !used.contains($0) && QuizDraw.asks($0, in: cell) }
-        for _ in 0..<attemptsPerPattern {
-          guard let verb = fitting.randomElement(using: &generator) else {
-            break
-          }
-          if isIrregular(verb, in: cell) == false {
-            drawn.append((item, QuizQuestion(verb, cell.tense, cell.personNumber)))
-            break
-          }
+        if let verb = regularVerb(for: cell, ending: ending, in: patternBand, excluding: used, cache: &regularVerbsByEnding, using: &generator) {
+          drawn.append((item, QuizQuestion(verb, cell.tense, cell.personNumber)))
         }
       }
     }
@@ -115,6 +106,33 @@ nonisolated extension QuizDraw {
     verbs(in: frequencyBand ?? frequentBand)
       .filter { !$0.isIrregular && RegularRoot(infinitive: $0.infinitive) == ending }
       .map(\.infinitive)
+  }
+
+  /// A regular verb of `ending` from the band, at random, for a pattern's cell: one the quiz asks
+  /// in the cell (`asks(_:in:)`), none of `used`, and regular in the cell itself, since a verb of
+  /// a regular model may still change a letter there (llegué). A draw that finds an irregular one
+  /// tries again, up to `attemptsPerPattern` times. `cache` keeps each ending's verbs for the rest
+  /// of a draw.
+  static func regularVerb(
+    for cell: ConjugationCell,
+    ending: RegularRoot,
+    in frequencyBand: FrequencyBand?,
+    excluding used: Set<String> = [],
+    cache: inout [String: [String]],
+    using generator: inout some RandomNumberGenerator
+  ) -> String? {
+    let candidates = cache[ending.practiceKey] ?? regularVerbs(ending: ending, in: frequencyBand)
+    cache[ending.practiceKey] = candidates
+    let fitting = candidates.filter { !used.contains($0) && asks($0, in: cell) }
+    for _ in 0..<attemptsPerPattern {
+      guard let verb = fitting.randomElement(using: &generator) else {
+        return nil
+      }
+      if isIrregular(verb, in: cell) == false {
+        return verb
+      }
+    }
+    return nil
   }
 
   private static let attemptsPerPattern = 8

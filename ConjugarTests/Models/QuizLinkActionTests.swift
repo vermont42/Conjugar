@@ -17,7 +17,7 @@ import Testing
 @Suite struct QuizLinkActionTests {
   private static let key = DailyChallenge.Key(day: "2026-11-28", level: .beginner, region: .spain)
   /// Noon of the key's day.
-  private static let now = DailyChallenge.date(fromDayString: "2026-11-28") ?? .distantPast
+  private static let now = CalendarDay.noon(of: "2026-11-28") ?? .distantPast
 
   private static let requests: [(QuizLinkAction.Request, QuizScope)] = [
     (.start(source: .control), .allVerbs(source: .control)),

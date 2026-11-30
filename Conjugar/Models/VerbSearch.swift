@@ -195,7 +195,7 @@ nonisolated enum VerbSearch {
   /// "se" goes only when what remains could be an infinitive, so that "base" and "clase" are
   /// searched as typed.
   static func spanishQuery(from query: String) -> String {
-    var spanish = normalized(query)
+    var spanish = AnswerSpelling.normalized(query)
     if spanish.hasPrefix("se ") {
       spanish = String(spanish.dropFirst(3)).trimmingCharacters(in: .whitespaces)
     }
@@ -210,17 +210,12 @@ nonisolated enum VerbSearch {
   /// What a query asks of the glosses. Glosses are stored without a leading "to", so a learner
   /// who types "to go" means "go".
   static func glossQuery(from query: String) -> String {
-    let english = normalized(query)
+    let english = AnswerSpelling.normalized(query)
     guard english.hasPrefix("to ") else {
       return english
     }
     let stripped = english.dropFirst(3).trimmingCharacters(in: .whitespaces)
     return stripped.isEmpty ? english : stripped
-  }
-
-  /// Lowercased, trimmed, and with runs of spaces collapsed, so that "  To   Go " is "to go".
-  private static func normalized(_ query: String) -> String {
-    query.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
   }
 
   /// Whether `word` appears in `text` with no letter touching either end, so that "eat" is a word

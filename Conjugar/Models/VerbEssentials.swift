@@ -182,10 +182,16 @@ extension Quiz {
     currentStepRange.lowerBound < currentQuestionIndex
   }
 
+  /// Whether the question on screen belongs to a step of Verb Essentials, whose rows show, without
+  /// conjugating the rows themselves.
+  var showsEssentialsRows: Bool {
+    scope.isVerbEssentials && currentQuestion?.step != nil
+  }
+
   /// The current verb's rows, in the verb page's order. Nil unless the question belongs to a step
   /// of Verb Essentials.
   var essentialsRows: [VerbEssentialsRow]? {
-    guard scope.isVerbEssentials, let question = currentQuestion, question.step != nil else {
+    guard showsEssentialsRows, let question = currentQuestion else {
       return nil
     }
     let step = currentStepRange
@@ -197,8 +203,8 @@ extension Quiz {
       }
       let cell = ConjugationCell(tense: questions[index].tense, personNumber: questions[index].personNumber)
       let content: VerbEssentialsRow.Content
-      if index < currentQuestionIndex, results.indices.contains(index) {
-        content = .answered(form: correctAnswers[index], result: results[index])
+      if index < currentQuestionIndex, answers.indices.contains(index) {
+        content = .answered(form: answers[index].correct, result: answers[index].result)
       } else if index == currentQuestionIndex {
         content = .current
       } else {

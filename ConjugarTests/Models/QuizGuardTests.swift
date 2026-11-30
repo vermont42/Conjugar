@@ -44,7 +44,7 @@ import Testing
       state = quiz.quizState
       index = quiz.currentQuestionIndex
       questions = quiz.questions
-      proposedAnswers = quiz.proposedAnswers
+      proposedAnswers = quiz.answers.map(\.given)
       results = quiz.results
       isHeld = quiz.isHeld
       isAwaitingSecondAttempt = quiz.isAwaitingSecondAttempt

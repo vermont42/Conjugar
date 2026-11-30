@@ -238,7 +238,9 @@ nonisolated private struct AnswerDiagnoser {
         }
       case is IYHiatus:
         // The feature also writes the accent of leíste, which is not a y.
-        if let rightForm, let construction = forms(of: without).first, isAnswer(without), Self.yCount(rightForm) > Self.yCount(construction) {
+        // Any of the construction's forms would do, since a reflexive pronoun holds no y; the
+        // least is taken so that the choice is the same on every run.
+        if let rightForm, let construction = forms(of: without).min(), isAnswer(without), Self.yCount(rightForm) > Self.yCount(construction) {
           return .endingIBecomesY(infinitive: citationForm)
         }
       case is AbsorbIAfterPalatal:
@@ -399,7 +401,7 @@ nonisolated private struct AnswerDiagnoser {
     guard let first = cells.first else {
       return nil
     }
-    if let counterpart = Self.otherImperfectSubjunctive[question.tense],
+    if let counterpart = question.tense.otherImperfectSubjunctive,
        cells.contains(ConjugationCell(tense: counterpart, personNumber: question.personNumber)) {
       return .otherImperfectSubjunctive(givenIsRa: counterpart == .imperfectoDeSubjuntivo1 || counterpart == .pluscuamperfectoDeSubjuntivo1)
     }
@@ -413,13 +415,6 @@ nonisolated private struct AnswerDiagnoser {
     }
     return .otherTense(first.tense, persons: persons)
   }
-
-  private static let otherImperfectSubjunctive: [DisplayTense: DisplayTense] = [
-    .imperfectoDeSubjuntivo1: .imperfectoDeSubjuntivo2,
-    .imperfectoDeSubjuntivo2: .imperfectoDeSubjuntivo1,
-    .pluscuamperfectoDeSubjuntivo1: .pluscuamperfectoDeSubjuntivo2,
-    .pluscuamperfectoDeSubjuntivo2: .pluscuamperfectoDeSubjuntivo1
-  ]
 }
 
 /// A stem-vowel change made in every slot, for building piensamos.

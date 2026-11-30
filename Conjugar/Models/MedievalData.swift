@@ -36,16 +36,6 @@ nonisolated private final class MedievalCache: @unchecked Sendable {
   }
 
   private static func load() -> [String: [MedievalExample]] {
-    let bundle = Bundle.main.url(forResource: "MedievalExamples", withExtension: "json") != nil
-      ? Bundle.main
-      : Bundle(for: MedievalCache.self)
-    guard
-      let url = bundle.url(forResource: "MedievalExamples", withExtension: "json"),
-      let data = try? Data(contentsOf: url),
-      let decoded = try? JSONDecoder().decode([String: [MedievalExample]].self, from: data)
-    else {
-      return [:]
-    }
-    return decoded
+    BundledJSON.load([String: [MedievalExample]].self, named: "MedievalExamples") ?? [:]
   }
 }

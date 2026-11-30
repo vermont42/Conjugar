@@ -85,18 +85,8 @@ nonisolated extension QuizDraw {
         guard let cell = item.cell, let ending = item.ending, allows(cell) else {
           return nil
         }
-        let candidates = regularVerbsByEnding[ending.practiceKey] ?? regularVerbs(ending: ending, in: frequencyBand)
-        regularVerbsByEnding[ending.practiceKey] = candidates
-        let asked = cell.tense.isCommand ? candidates.filter { QuizDraw.asks($0, in: cell) } : candidates
-        for _ in 0..<attemptsPerSpeedRoundPattern {
-          guard let verb = asked.randomElement(using: &generator) else {
-            return nil
-          }
-          if isIrregular(verb, in: cell) == false {
-            return QuizQuestion(verb, cell.tense, cell.personNumber)
-          }
-        }
-        return nil
+        return regularVerb(for: cell, ending: ending, in: frequencyBand, cache: &regularVerbsByEnding, using: &generator)
+          .map { QuizQuestion($0, cell.tense, cell.personNumber) }
       }
     }
 
@@ -134,6 +124,4 @@ nonisolated extension QuizDraw {
     }
     return [first] + built.dropFirst().filter(levelAsks)
   }
-
-  private static let attemptsPerSpeedRoundPattern = 8
 }

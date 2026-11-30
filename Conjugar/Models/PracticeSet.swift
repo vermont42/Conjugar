@@ -122,16 +122,7 @@ nonisolated struct PracticeSet: Equatable, Sendable {
   /// What a quiz over this set asks: the custom quiz's rules, at the set's level, a round of ten
   /// and then Ten More, never ranked. `title` is the quiz sheet's.
   func scope(source: AnalyticsSource, title: String? = nil) -> QuizScope {
-    QuizScope(
-      kind: .practiceSet,
-      verbs: custom.verbSet?.infinitives(myVerbs: []),
-      questionCount: QuizScope.roundLength,
-      source: source,
-      title: title,
-      collection: custom.verbSet?.collection,
-      custom: custom,
-      level: level
-    )
+    QuizScope(kind: .practiceSet(self), verbs: custom.verbSet?.infinitives(myVerbs: []), questionCount: QuizScope.roundLength, source: source, title: title)
   }
 
   static let linkMethod = "link"

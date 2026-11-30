@@ -53,6 +53,13 @@ nonisolated enum CalendarDay {
     noon(of: day).map { calendar.startOfDay(for: $0) }
   }
 
+  /// Whole days from `earlier`'s day to `date`'s, 1 for yesterday's to today's: counted in the
+  /// calendar's days, not in hours, so that a day of 23 or 25 hours is still one day. Every count
+  /// of days the app makes, the streak's, the review's, and the widget's, is this one.
+  static func daysBetween(_ earlier: Date, and date: Date, in calendar: Calendar) -> Int? {
+    calendar.dateComponents([.day], from: calendar.startOfDay(for: earlier), to: calendar.startOfDay(for: date)).day
+  }
+
   /// The first instant of the day after the date's.
   static func nextMidnight(after date: Date) -> Date {
     let startOfDay = calendar.startOfDay(for: date)

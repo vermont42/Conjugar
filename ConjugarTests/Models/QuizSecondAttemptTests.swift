@@ -41,7 +41,7 @@ import Testing
     #expect(quiz.isClockRunning)
     #expect(quiz.currentQuestionIndex == 0)
     #expect(quiz.results.isEmpty)
-    #expect(quiz.proposedAnswers.isEmpty)
+    #expect(quiz.answers.map(\.given).isEmpty)
     #expect(quiz.score == 0)
     quiz.quit()
   }
@@ -56,7 +56,7 @@ import Testing
     #expect(quiz.score == ConjugationResult.secondAttemptMatch.rawValue)
     #expect(quiz.correctCount == 0)
     #expect(quiz.secondAttemptCount == 1)
-    #expect(quiz.firstAttempts == [first])
+    #expect(quiz.answers.map(\.firstAttempt) == [first])
     quiz.quit()
   }
 
@@ -69,7 +69,7 @@ import Testing
     #expect(quiz.isHeld)
     #expect(!quiz.isAwaitingSecondAttempt)
     #expect(!quiz.isClockRunning)
-    #expect(quiz.firstAttempts == [answer])
+    #expect(quiz.answers.map(\.firstAttempt) == [answer])
     #expect(quiz.score == 0)
     quiz.quit()
   }
@@ -78,14 +78,14 @@ import Testing
     let quiz = startedQuiz()
     #expect(quiz.process(proposedAnswer: "zzzz") == .noMatch)
     #expect(quiz.isHeld)
-    #expect(quiz.firstAttempts == [nil])
+    #expect(quiz.answers.map(\.firstAttempt) == [nil])
     quiz.quit()
   }
 
   @Test func aRightFirstAttemptRecordsNoFirstAttempt() {
     let quiz = startedQuiz()
     #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
-    #expect(quiz.firstAttempts == [nil])
+    #expect(quiz.answers.map(\.firstAttempt) == [nil])
     #expect(quiz.correctCount == 1)
     #expect(quiz.secondAttemptCount == 0)
     quiz.quit()
@@ -101,7 +101,7 @@ import Testing
     quiz.process(proposedAnswer: slip(quiz))
     #expect(quiz.start(scope: .verbPage("hablar")))
     #expect(!quiz.isAwaitingSecondAttempt)
-    #expect(quiz.firstAttempts.isEmpty)
+    #expect(quiz.answers.map(\.firstAttempt).isEmpty)
     quiz.quit()
   }
 

@@ -220,7 +220,7 @@ final class PracticeStore {
   /// Whole days from `date` to the next item of `included` to fall due, 1 for tomorrow. Nil when
   /// no such item in the record waits.
   func daysUntilNextDue(at date: Date = .now, of included: (PracticeItem) -> Bool = { _ in true }) -> Int? {
-    record.nextDue(after: date, of: included).flatMap { PracticeRecord.daysBetween(date, and: $0, calendar: calendar) }
+    record.nextDue(after: date, of: included).flatMap { CalendarDay.daysBetween(date, and: $0, in: calendar) }
   }
 
   /// The items whose last answer was wrong, the most recently missed first.
@@ -249,7 +249,7 @@ final class PracticeStore {
     return CardOffer(
       entry: entry,
       items: items,
-      daysSinceActivity: latest?.lastActivity.flatMap { PracticeRecord.daysBetween($0, and: date, calendar: calendar) },
+      daysSinceActivity: latest?.lastActivity.flatMap { CalendarDay.daysBetween($0, and: date, in: calendar) },
       wasLookedUp: latest?.wasLastLookedUp ?? true
     )
   }

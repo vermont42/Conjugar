@@ -264,7 +264,7 @@ struct RecognitionTests {
     #expect(quiz.secondAttemptPrompt.hasSuffix("Try once more."))
     #expect(quiz.processRecognition(right) == .secondAttemptMatch)
     #expect(quiz.score == 5)
-    #expect(quiz.firstAttempts.first == wrong.summary)
+    #expect(quiz.answers.map(\.firstAttempt).first == wrong.summary)
     #expect(!quiz.isAwaitingSecondAttempt)
   }
 
@@ -288,8 +288,8 @@ struct RecognitionTests {
     #expect(quiz.questions.count == 11)
     let reask = try #require(quiz.questions.first { $0.isReask })
     #expect(reask.recognition == asked.recognition)
-    #expect(quiz.proposedAnswers == [wrong.summary])
-    #expect(quiz.correctAnswers == [asked.recognition?.prompt ?? ""])
+    #expect(quiz.answers.map(\.given) == [wrong.summary])
+    #expect(quiz.answers.map(\.correct) == [asked.recognition?.prompt ?? ""])
 
     quiz.continueAfterCorrection()
     #expect(!quiz.isHeld)

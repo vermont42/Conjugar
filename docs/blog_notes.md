@@ -13927,3 +13927,51 @@ One tool lesson came out of it. Inside a window, AXe reports an element's frame 
 window, but its tap goes to the screen. With the window centered, a tap aimed at ñ landed on é and
 one aimed at á landed on the wallpaper. The field still proved the keys worked, since é arrived,
 but the next session that tests a windowed app should tap by screen position.
+
+## One Shape for a Quiz's Modes (2026-11-29)
+
+Phase 14 of the pedagogy fixes was the refactor the review had been pointing at all along. Most of
+its findings had the same shape: a rule written for one kind of quiz and reached by another. A
+question's kind was three optionals, so a choice was also a sentence and the views tested them in
+different orders. The question on screen was six loose fields, so a correction and a chosen
+sentence could both be set and the view would have drawn two Continue buttons. The answers were
+four parallel arrays, appended to by three answer paths that repeated one block word for word. And
+`QuizScope`'s rules were conjunctions of negatives, so a new kind of quiz would send question
+counts, be shuffled, offer Ten More, and start the Live Activity unless someone remembered
+otherwise.
+
+The phase gave each of those one shape. A question has a `Kind` (typed, recognition, sentence,
+choice). The question on screen has one `QuestionPhase`: answering, awaiting a second attempt with
+its reason, held with its correction, or held with its chosen sentence. Each answer is an
+`AnsweredQuestion`, and one private function records it for every path, the Speed Round's
+included, deciding from the result whether to advance, hold a correction and schedule the re-ask,
+or hold a choice. `QuizScope.Kind`'s cases now carry their own state: a collection, a custom
+choice, a whole practice set. Every rule is a switch with no default, so a new case fails to
+compile until it decides each one. The draw is a switch too, which removed an if-chain whose order
+mattered: a model's practice had to be tested before Verb Essentials because the second was true
+of the first.
+
+The phase's own rule was that the suite's count and every expectation stay as they were, so that
+any test that had to change would show that something had moved. That held: 1,675 tests before and
+after. The tests changed only where an accessor went away, reading `quiz.answers.map(\.given)`
+where they had read `proposedAnswers`. To keep the views and those tests readable, the old names
+survive as computed readers of the one phase and the one list. They hold no state of their own.
+
+One count survived on purpose. `isRanked` still asks for a round of exactly ten, because several
+suites draw fifty-question quizzes over every verb to measure the draw's shares, and those must not
+rank. That is the ranked round's length, not a guess at which mode is running. `continues` and
+`startsLiveActivity`, which had used a count to mean "not Test Me", now name their kinds.
+
+A model's practice scope stopped naming its verbs, which nothing read. That nearly caused a bug:
+the debug fixtures used to decide whether to stand in for a scope partly by `verbs == nil`, and
+with the verbs gone the Verb Essentials fixture would have stood in for a model's practice too. The
+fixtures moved to `Quiz+Fixtures.swift` with a switch of their own, and they no longer run under a
+unit test. A fixture's round also no longer ranks, because a fixed list of questions is no draw at
+any level, and it used to set the simulator's level best and post to the Game Center fake. The App
+Store screenshot of the results loses its "New Best!" line as a result.
+
+The smaller duplicates went the same way: one whitespace-and-case normalizer, one pairing of the
+two imperfect subjunctives, one draw of a regular verb for a pattern, one loader for the five
+bundled JSON files, and one count of whole days in `CalendarDay`. Two accent folds stay separate.
+One folds every diacritic and case, and the other only Spanish's four marks. Merging them would
+change behavior on non-Spanish text, which a refactor should not do.

@@ -173,15 +173,14 @@ extension ModelPracticeSession {
 
 extension QuizScope {
   /// Verb Essentials over a model, alone or mixed with the known models. The draw reads the model
-  /// and the record itself, so `verbs` is only the model's.
+  /// and the record itself, from the session, so the scope names no verbs.
   static func modelPractice(_ session: ModelPracticeSession) -> QuizScope {
     QuizScope(
       kind: .modelPractice(session),
-      verbs: ModelPracticeGroup.group(session.classNumber)?.verbs ?? [],
+      verbs: nil,
       questionCount: verbEssentialsVerbCount * KeyConjugation.allCases.count,
       source: session.source,
-      title: session.title,
-      collection: session.collection
+      title: session.title
     )
   }
 }

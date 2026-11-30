@@ -97,17 +97,25 @@ struct ResultsView: View {
   // A model's round is as many verbs as the model and the known models can give, which may be
   // fewer than five, so its button promises a round rather than a number.
   private var continueLabel: String {
-    if quiz.scope.modelPractice != nil {
+    switch quiz.scope.kind {
+    case .modelPractice:
       return L.ModelPractice.anotherRound
+    case .verbEssentials:
+      return L.VerbEssentials.fiveMore
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .recordSession, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return L.Results.tenMore
     }
-    return quiz.scope.isVerbEssentials ? L.VerbEssentials.fiveMore : L.Results.tenMore
   }
 
   private var continueHint: String {
-    if quiz.scope.modelPractice != nil {
+    switch quiz.scope.kind {
+    case .modelPractice:
       return L.ModelPractice.anotherRoundHint
+    case .verbEssentials:
+      return L.VerbEssentials.fiveMoreHint
+    case .allVerbs, .myVerbs, .verbPage, .collection, .custom, .practiceSet, .recordSession, .recognition, .sentences, .speedRound, .daily, .challenge:
+      return L.Results.tenMoreHint
     }
-    return quiz.scope.isVerbEssentials ? L.VerbEssentials.fiveMoreHint : L.Results.tenMoreHint
   }
 
   private var summaryCard: some View {
@@ -229,7 +237,7 @@ struct ResultsView: View {
   private static func exampleRows(in quiz: Quiz) -> Set<Int> {
     var rows: Set<Int> = []
     var verbs: Set<String> = []
-    for index in quiz.results.indices where quiz.results[index] != .noMatch && quiz.questions.indices.contains(index) {
+    for (index, answered) in quiz.answers.enumerated() where answered.result != .noMatch && quiz.questions.indices.contains(index) {
       let verb = quiz.questions[index].verb
       if !verbs.contains(verb), ExampleData.example(for: verb) != nil {
         verbs.insert(verb)
@@ -289,11 +297,12 @@ struct ResultsView: View {
 
   private func resultRow(index: Int, question: QuizQuestion, offersExample: Bool) -> some View {
     let (verb, tense, person) = (question.verb, question.tense, question.personNumber)
-    let proposed = index < quiz.proposedAnswers.count ? quiz.proposedAnswers[index] : ""
-    let correct = index < quiz.correctAnswers.count ? quiz.correctAnswers[index] : ""
-    let result = index < quiz.results.count ? quiz.results[index] : ConjugationResult.noMatch
+    let answered = quiz.answers.indices.contains(index) ? quiz.answers[index] : nil
+    let proposed = answered?.given ?? ""
+    let correct = answered?.correct ?? ""
+    let result = answered?.result ?? .noMatch
     let isRight = result != .noMatch
-    let firstAttempt = result == .secondAttemptMatch && index < quiz.firstAttempts.count ? quiz.firstAttempts[index] : nil
+    let firstAttempt = result == .secondAttemptMatch ? answered?.firstAttempt : nil
 
     return HStack(alignment: .top, spacing: Layout.defaultSpacing) {
       Group {
@@ -347,7 +356,7 @@ struct ResultsView: View {
           if let firstAttempt {
             HStack(spacing: 4) {
               Text(L.Results.firstTryLabel).font(.caption).foregroundStyle(Color.customYellow)
-              Text(spanish: Self.shownFirstAttempt(firstAttempt, of: question))
+              Text(spanish: Self.shownAnswer(firstAttempt, of: question))
                 .font(.callout)
                 .foregroundStyle(Color.customYellow)
             }
@@ -394,17 +403,23 @@ struct ResultsView: View {
 
   /// A sentence's row names the tense as its card did, either imperfect subjunctive taken.
   private static func tenseName(of question: QuizQuestion) -> String {
-    question.sentence == nil ? question.tense.displayName : question.tense.sentenceDisplayName
+    switch question.kind {
+    case .sentence, .choice:
+      return question.tense.sentenceDisplayName
+    case .typed, .recognition:
+      return question.tense.displayName
+    }
   }
 
   /// A recognition answer keeps its tense's capitals, "ser · Pretérito (yo)", and a choice its
-  /// sentence's.
+  /// sentence's. The same for a first attempt, which a choice never has.
   private static func shownAnswer(_ answer: String, of question: QuizQuestion) -> String {
-    question.recognition == nil && question.choice == nil ? answer.lowercased() : answer
-  }
-
-  private static func shownFirstAttempt(_ answer: String, of question: QuizQuestion) -> String {
-    question.recognition == nil ? answer.lowercased() : answer
+    switch question.kind {
+    case .typed, .sentence:
+      return answer.lowercased()
+    case .recognition, .choice:
+      return answer
+    }
   }
 
   /// "hablar, presente de indicativo, yo. Correct. Your answer: hablo.", the prompt and the
@@ -432,7 +447,7 @@ struct ResultsView: View {
     }
     sentences.append(L.Results.spokenYourAnswer(SpanishMarks.mark(spokenAnswer(shownAnswer(proposed, of: question), of: question))))
     if let firstAttempt {
-      sentences.append(L.Results.spokenFirstTry(SpanishMarks.mark(spokenAnswer(shownFirstAttempt(firstAttempt, of: question), of: question))))
+      sentences.append(L.Results.spokenFirstTry(SpanishMarks.mark(spokenAnswer(shownAnswer(firstAttempt, of: question), of: question))))
     }
     if result == .noMatch {
       let right: String

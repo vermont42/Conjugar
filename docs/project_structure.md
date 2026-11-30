@@ -89,7 +89,7 @@ Conjugar/
 │   │                           #   `pronoun: .written` adds a reflexive-only verb's pronoun
 │   ├── ReflexivePronoun.swift  # A reflexive-only verb as Spanish writes it: proclitic (me arrepiento), enclitic with the
 │   │                           #   enclisis accent (arrepiéntete, arrepintámonos), citation form (arrepentirse)
-│   ├── DisplayTense.swift      # The UI's tense vocabulary, including the compounds
+│   ├── DisplayTense.swift      # The UI's tense vocabulary, including the compounds; otherImperfectSubjunctive, the one pairing of the -ra and -se forms
 │   ├── DisplayPersonNumber.swift  # The UI's person vocabulary with localized pronouns
 │   ├── AuxiliaryError.swift    # Error type for auxiliary-verb lookup failures
 │   ├── ConjugationMap.swift    # ConjugationCell (a tense + person) and the conjugation map: every one-word form → its verbs
@@ -126,8 +126,11 @@ Conjugar/
 │   │                           #   QuizScope.collection(_:title:)
 │   │
 │   │  ── quiz, settings vocabulary, services ──
-│   ├── Quiz.swift              # @Observable quiz state: questions, closure-based timer, scoring, Live Activity hooks; start(scope:), the level's weighted draw through an injectable random source (randomSource:), the scoped draw, per-tense person rotation, the held correction (correction, continueAfterCorrection()), a slip's or a diagnosed error's second attempt (firstAttempt, firstAttemptDiagnosis, secondAttemptPrompt), re-asks, Ten More (continueSession()), the session's computed score and counts (firstRoundScore, questionReached), the record of a quiz in progress, a default round's one choice (drawRound, submitChoice, chosenOption), the Speed Round's answers, batches, and deadline (processSpeedRoundAnswer, speedRoundMiss, speedRoundItems()), the clock read from the injected now (refreshClock(), isSpeedRoundTimeUp; a common-modes timer only refreshes it), the Review row's next review (daysUntilNextReview()), DEBUG fixtures (screenshot, grading, frames, corrections, slips, diagnoses, essentials, recognition, sentences, choices, speedRound)
-│   ├── QuizQuestion.swift      # One question (verb, tense, person, isReask; reasked()) and its Key (verb and cell, what makes two the same): its written answer, every accepted spelling (shownSpellings, acceptedAnswers), grade(_:), its frame, and answer(filling:)
+│   ├── Quiz.swift              # @Observable quiz state: questions, closure-based timer, scoring, Live Activity hooks; start(scope:), the draw as a switch over the scope's kind through an injectable random source (randomSource:), the scoped draw, per-tense person rotation, the question's phase (QuestionPhase: answering, a second attempt, a held correction or choice) and its readers (correction, chosenOption, firstAttempt, firstAttemptDiagnosis, secondAttemptPrompt), the answers (AnsweredQuestion) recorded by one function for every kind of question, re-asks, Ten More (continueSession()), the session's computed score and counts (firstRoundScore, questionReached), the record of a quiz in progress, a default round's one choice (drawRound, submitChoice), the Speed Round's answers, batches, and deadline (processSpeedRoundAnswer, speedRoundMiss, speedRoundItems()), the clock read from the injected now (refreshClock(), isSpeedRoundTimeUp; a common-modes timer only refreshes it), the Review row's next review (daysUntilNextReview())
+│   ├── Quiz+Fixtures.swift     # DEBUG: the fixed question plans the launch argument -CONJUGAR_QUIZ_FIXTURE names (screenshot, grading, frames, corrections, slips, diagnoses, essentials, recognition, sentences, choices, speedRound), which scopes each stands in for, fixtureQuestions(_:), and the screenshot fixture's answer key; none under a unit test, and a fixture's round ranks nowhere
+│   ├── QuestionPhase.swift     # Where the question on screen stands: answering, awaiting a second attempt (its FirstAttempt and Reason: a slip, a diagnosis, or a Name the Form grade), held with its correction, or held with its chosen sentence
+│   ├── AnsweredQuestion.swift  # One answer as the results show it: what was given, what was right, its grade, and the first attempt that earned a second
+│   ├── QuizQuestion.swift      # One question (verb, tense, person, isReask; reasked()), its Kind (typed, recognition, sentence, choice) with readers for each, and its Key (verb and cell, what makes two the same): its written answer, every accepted spelling (shownSpellings, acceptedAnswers), grade(_:), its frame, and answer(filling:)
 │   ├── QuizCorrection.swift    # A wrong answer held on its question: its AnswerDifference, its AnswerDiagnosis, and whether the question will be asked again
 │   ├── QuizClock.swift         # Setting enum: whether the quiz shows the time (hide, the default, or show)
 │   ├── QuizAbandonment.swift   # The quizzes in progress, kept in the defaults so the next launch sends abandonQuiz for one the app was left during
@@ -174,8 +177,8 @@ Conjugar/
 │   │                           #   Mastery page counts it (a level's patterns, or core verbs fully mastered at Advanced), and the report to Game Center
 │   ├── Mastery.swift           # The Mastery page's model: MasteryState (mastered at the third box, learning, not yet practiced), each level's
 │   │                           #   regular patterns as endings-by-persons grids, the 50 most frequent irregular verbs' key conjugations the level asks, counts
-│   ├── LastQuizResult.swift    # The last round's results that the Quiz tab's hub shows: a kind and subject (not a title), level, counts, score, date
-│   ├── QuizScope.swift         # What a quiz asks about: every verb, My Verbs, Test Me's one verb, a collection, a custom choice, or a practice set; its Kind (one case per quiz the app starts, a record session's, a model practice's, and a challenge's details as payloads, and runsInSheet), question count (a round of ten, or Test Me's three), source, title, a practice set's or challenge's level, the old mode flags as readers of the kind, isRanked (the allVerbs kind only), mixesChoiceQuestions, sendsQuestionCounts, shufflesQuestions, continues, startsLiveActivity, showsVerbLink, pool(level:), band(level:)
+│   ├── LastQuizResult.swift    # The last round's results that the Quiz tab's hub shows: a kind and subject (not a title), level, counts, score, date; Kind.title(subject:), the name a running quiz shows too
+│   ├── QuizScope.swift         # What a quiz asks about: its Kind (one case per quiz the app starts, each mode's state as its payload: a collection, a custom choice, a practice set, a record session, a model practice, a challenge; runsInSheet), verbs, question count (a round of ten, or Test Me's three), source, title; custom, collection, and level read from the kind; every rule a switch over the kind with no default (isRanked, sendsQuestionCounts, sendsDuration, reportsEveryRound, shufflesQuestions, continues, anotherRound, reasksMisses, startsLiveActivity, countsTowardLevelTip, showsVerbLink, headsQuestionsWithName, asksByLevel); its name and a last result's subject; pool(level:), band(level:)
 │   ├── CustomQuiz.swift        # The Quiz tab's Custom choice: chosen tenses and a QuizVerbSet (all, a band, a collection, a shared list of infinitives, My Verbs), each the level's when unchosen; stored as tenses=…&verbs=… (or infinitives=…); QuizScope.custom
 │   ├── PracticeSet.swift       # A custom quiz shared as a link or a QR code: the conjugar://quiz/set link both ways, My Verbs shared as its starred verbs (at most 100 in a link, 30 in a code), the share menu's note, the level that travels, the scope its quiz asks, the share text; PracticeSetRequest and the source a set reports
 │   ├── QuizState.swift         # notStarted / inProgress / finished / quit
@@ -237,6 +240,7 @@ Conjugar/
 │                               #   key conjugations as the description; indexed when the build or the verb count changes
 ├── Utils/
 │   ├── Colors.swift            # Semantic palette bridging the colorsets to UIKit-facing call sites
+│   ├── BundledJSON.swift       # The one loader of the app's bundled JSON (the sentences, choices, example uses, etymologies, and medieval examples), from the main bundle or the code's own
 │   ├── Emailer.swift           # MFMailComposeViewController wrapper for the Settings feedback link (address from URL.developerEmail)
 │   ├── FontExtensions.swift    # Font.button and Font.heroNumeral
 │   ├── GameCenter.swift        # Protocol for Game Center operations (fire-and-forget auth, observable isAuthenticated, scores, achievement progress); each level's leaderboard ID
@@ -378,7 +382,7 @@ ConjugationMapTool/             # macOS command-line target, built for the host 
 └── CellsJSON.swift             # --cells-json: every form with its cells, for scripts/count_tenses.py
 
 Shared/                         # Compiled into both the app and the widget extension
-├── CalendarDay.swift           # A day as yyyy-MM-dd in the Gregorian calendar and the current time zone: the challenge's, the widgets' days
+├── CalendarDay.swift           # A day as yyyy-MM-dd in the Gregorian calendar and the current time zone: the challenge's, the widgets' days; daysBetween(_:and:in:), every count of whole days (the streak's, the review's, the widget's day number)
 ├── DeeplinkGrammar.swift       # The conjugar:// grammar's routes, targets, and query names, isDeeplink, deeplinkRoute, and the raw builder
 ├── LinkStashingIntent.swift    # The one perform() of the intents that open the app on a link: stash it and announce it
 ├── OpenQuizIntent.swift        # A LinkStashingIntent: the Quick Quiz control and the Start a Quiz shortcut (conjugar://quiz/start)

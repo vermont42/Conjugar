@@ -1125,7 +1125,7 @@ the session's questions) is a slip after all: hablare for hablaré below Advance
 the futuro de subjuntivo. The quiz shows "Almost! Try once more." under the field, which keeps the slip to
 edit, with a pop and a light tap, and VoiceOver announces the line. A right second attempt scores
 `.secondAttemptMatch`, 5 points, and is counted apart from `correctCount` (`secondAttemptCount`);
-`firstAttempts` keeps the slip for the results, which show "Correct: 8 / 10 · Second Try: 1" and a
+the answer's `AnsweredQuestion.firstAttempt` keeps the slip for the results, which show "Correct: 8 / 10 · Second Try: 1" and a
 "First Try:" line on the row. A wrong second attempt, a second slip included, goes to the
 correction. A second attempt the same as the first (a double tap on Check, or Return pressed
 again), spacing and case aside, is no attempt: `process(proposedAnswer:)` returns nil, changing
@@ -1624,8 +1624,8 @@ make the answer right, so a repair line never sends the learner to change what w
 Presente (él) for ve is "Check the tense and the person.", since ver's presente does not rescue
 ir. The gerundio has no person to judge. The infinitive is graded as the quiz grades an answer:
 case and spaces aside, a reflexive-only verb with or without its se, accents counted (reir is not
-reír). An answer with any part right gets one more try at half points (`Quiz.processRecognition`,
-`firstAttemptRecognition`), its line naming what to check ("Check the tense." / "Revisa el
+reír). An answer with any part right gets one more try at half points (`Quiz.processRecognition`, the
+phase's `.awaitingSecondAttempt` with a `.recognition` reason), its line naming what to check ("Check the tense." / "Revisa el
 tiempo.", six lines in all) before "Try once more."; an answer with no part right goes to the
 correction at once. **Answers are not recorded in the practice record**, since recognizing a form
 is no evidence of producing it.

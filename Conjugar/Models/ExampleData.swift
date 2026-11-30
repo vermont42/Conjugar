@@ -36,16 +36,6 @@ nonisolated private final class ExampleCache: @unchecked Sendable {
   }
 
   private static func load() -> [String: Example] {
-    let bundle = Bundle.main.url(forResource: "ExampleUses", withExtension: "json") != nil
-      ? Bundle.main
-      : Bundle(for: ExampleCache.self)
-    guard
-      let url = bundle.url(forResource: "ExampleUses", withExtension: "json"),
-      let data = try? Data(contentsOf: url),
-      let decoded = try? JSONDecoder().decode([String: Example].self, from: data)
-    else {
-      return [:]
-    }
-    return decoded
+    BundledJSON.load([String: Example].self, named: "ExampleUses") ?? [:]
   }
 }

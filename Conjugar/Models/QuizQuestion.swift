@@ -22,14 +22,60 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
   /// The questions shown together on one screen share a step, as a verb's key conjugations do in
   /// Verb Essentials. Nil for a question shown alone.
   private(set) var step: Int?
-  /// For Name the Form, the form shown and the cells that write it. The verb and cell are then the
-  /// asked one, which the prompt was conjugated from, and the learner names them.
-  private(set) var recognition: RecognitionQuestion?
-  /// For Complete the Sentence, the sentence the answer fills.
-  private(set) var sentence: GapSentence?
-  /// For a choice question, the two sentences the learner chooses between. The verb and cell are
-  /// the right sentence's, and `sentence` is that sentence.
-  private(set) var choice: ChoicePrompt?
+  /// How the question is asked.
+  private(set) var kind = Kind.typed
+
+  /// How a question is asked. The verb and cell are always the asked one.
+  enum Kind: Equatable, Sendable {
+    /// A form typed into the cell's frame.
+    case typed
+    /// Name the Form: the form shown and the cells that write it. The verb and cell are the ones
+    /// the prompt was conjugated from, and the learner names them.
+    case recognition(RecognitionQuestion)
+    /// Complete the Sentence: a form typed into an authored sentence.
+    case sentence(GapSentence)
+    /// A choice between two sentences. The verb and cell are the right sentence's.
+    case choice(ChoicePrompt)
+  }
+
+  /// For Name the Form, the form shown and the cells that write it.
+  var recognition: RecognitionQuestion? {
+    if case let .recognition(recognition) = kind {
+      return recognition
+    }
+    return nil
+  }
+
+  /// The sentence the answer fills: Complete the Sentence's, or a choice's right sentence.
+  var sentence: GapSentence? {
+    switch kind {
+    case let .sentence(sentence):
+      return sentence
+    case let .choice(choice):
+      return choice.question.rightSentence
+    case .typed, .recognition:
+      return nil
+    }
+  }
+
+  /// For a choice question, the two sentences the learner chooses between.
+  var choice: ChoicePrompt? {
+    if case let .choice(choice) = kind {
+      return choice
+    }
+    return nil
+  }
+
+  /// Whether the question takes a typed form, in its frame or in a sentence. A choice is chosen,
+  /// and Name the Form's answer is graded by `RecognitionQuestion`.
+  var takesTypedForm: Bool {
+    switch kind {
+    case .typed, .sentence:
+      return true
+    case .recognition, .choice:
+      return false
+    }
+  }
 
   init(_ verb: String, _ tense: DisplayTense, _ personNumber: DisplayPersonNumber) {
     self.verb = verb
@@ -70,21 +116,21 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
   /// The same question, asked as Name the Form.
   func recognizing(_ recognition: RecognitionQuestion) -> QuizQuestion {
     var question = self
-    question.recognition = recognition
+    question.kind = .recognition(recognition)
     return question
   }
 
   /// The same question, asked in a sentence.
   func inSentence(_ sentence: GapSentence) -> QuizQuestion {
     var question = self
-    question.sentence = sentence
+    question.kind = .sentence(sentence)
     return question
   }
 
   /// The same question, asked as a choice between two sentences.
   func choosing(_ choice: ChoicePrompt) -> QuizQuestion {
     var question = self
-    question.choice = choice
+    question.kind = .choice(choice)
     return question
   }
 
@@ -162,12 +208,16 @@ nonisolated struct QuizQuestion: Equatable, Sendable {
 
   /// The shape of the answer, with the words the learner does not type around the blank.
   var frame: AnswerFrame {
-    // Name the Form's one blank takes the infinitive.
-    if recognition != nil {
+    switch kind {
+    case .recognition:
+      // Name the Form's one blank takes the infinitive.
       return AnswerFrame(segments: [.blank])
-    }
-    if let sentenceFrame = sentence?.frame(personNumber: personNumber) {
-      return sentenceFrame
+    case .sentence, .choice:
+      if let sentenceFrame = sentence?.frame(personNumber: personNumber) {
+        return sentenceFrame
+      }
+    case .typed:
+      break
     }
     return AnswerFrame.quizFrame(tense: tense, personNumber: personNumber, isReflexiveOnly: ReflexivePronoun.isReflexiveOnly(verb))
   }

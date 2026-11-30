@@ -73,22 +73,10 @@ struct LastQuizResult: Codable, Equatable {
 
   /// A Ten More round's results replace its first round's, so the tab shows the session so far.
   init(quiz: Quiz, date: Date = .now) {
-    let kind = Kind(scope: quiz.scope)
-    let subject: String?
-    switch kind {
-    case .collection:
-      subject = quiz.scope.collection?.key
-    case .verbPage:
-      subject = quiz.scope.verbs?.first
-    case .modelAlone, .modelMixed:
-      subject = quiz.scope.modelPractice?.classNumber
-    case .allVerbs, .challenge, .custom, .daily, .mistakes, .myVerbs, .practiceSet, .recognition, .review, .sentences, .speedRound, .verbEssentials:
-      subject = nil
-    }
     self.init(
-      kind: kind,
-      subject: subject,
-      level: quiz.scope.recordSession == nil && quiz.scope.modelPractice == nil ? quiz.lastLevel : nil,
+      kind: Kind(scope: quiz.scope),
+      subject: quiz.scope.resultSubject,
+      level: quiz.scope.asksByLevel ? quiz.lastLevel : nil,
       score: quiz.score,
       correctCount: quiz.correctCount,
       secondAttemptCount: quiz.secondAttemptCount,
@@ -111,7 +99,15 @@ struct LastQuizResult: Codable, Equatable {
 
   /// The quiz's name on the tab: "All Verbs", "-go Verbs", "tener".
   var title: String {
-    switch kind {
+    kind.title(subject: subject)
+  }
+}
+
+extension LastQuizResult.Kind {
+  /// The name of a quiz of this kind, as the tab and a running quiz name it. `subject` is a
+  /// last result's.
+  func title(subject: String?) -> String {
+    switch self {
     case .allVerbs:
       return L.Quiz.allVerbs
     case .challenge:
@@ -125,9 +121,9 @@ struct LastQuizResult: Codable, Equatable {
     case .mistakes:
       return QuizRecordSession.mistakes.title
     case .modelAlone:
-      return modelSession(.alone)?.title ?? L.ModelPractice.title
+      return modelSession(.alone, subject: subject)?.title ?? L.ModelPractice.title
     case .modelMixed:
-      return modelSession(.mixed)?.title ?? L.ModelPractice.title
+      return modelSession(.mixed, subject: subject)?.title ?? L.ModelPractice.title
     case .myVerbs:
       return L.MyVerbs.title
     case .practiceSet:
@@ -147,7 +143,7 @@ struct LastQuizResult: Codable, Equatable {
     }
   }
 
-  private func modelSession(_ mode: ModelPracticeSession.Mode) -> ModelPracticeSession? {
+  private func modelSession(_ mode: ModelPracticeSession.Mode, subject: String?) -> ModelPracticeSession? {
     guard let subject, ModelPracticeGroup.group(subject) != nil else {
       return nil
     }

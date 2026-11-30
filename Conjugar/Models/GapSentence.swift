@@ -221,14 +221,7 @@ nonisolated struct GapSentence: Decodable, Identifiable, Equatable, Sendable {
 
 nonisolated enum GapSentences {
   /// Every sentence in the bundle, drafts included.
-  static let all: [GapSentence] = {
-    let bundle = Bundle.main.url(forResource: "GapSentences", withExtension: "json") != nil ? Bundle.main : Bundle(for: BundleToken.self)
-    return bundle.url(forResource: "GapSentences", withExtension: "json")
-      .flatMap { try? Data(contentsOf: $0) }
-      .map(decode) ?? []
-  }()
-
-  private final class BundleToken {}
+  static let all: [GapSentence] = BundledJSON.load([GapSentence].self, named: "GapSentences") ?? []
 
   static func decode(_ data: Data) -> [GapSentence] {
     (try? JSONDecoder().decode([GapSentence].self, from: data)) ?? []
@@ -249,23 +242,6 @@ nonisolated enum GapSentences {
 }
 
 nonisolated extension DisplayTense {
-  /// The other imperfect subjunctive, simple or compound, which a sentence takes as right beside
-  /// the one asked: in a sentence, tuviese is as good as tuviera.
-  var otherImperfectSubjunctive: DisplayTense? {
-    switch self {
-    case .imperfectoDeSubjuntivo1:
-      return .imperfectoDeSubjuntivo2
-    case .imperfectoDeSubjuntivo2:
-      return .imperfectoDeSubjuntivo1
-    case .pluscuamperfectoDeSubjuntivo1:
-      return .pluscuamperfectoDeSubjuntivo2
-    case .pluscuamperfectoDeSubjuntivo2:
-      return .pluscuamperfectoDeSubjuntivo1
-    default:
-      return nil
-    }
-  }
-
   /// The tense's name on a sentence's card. A sentence takes either imperfect subjunctive, so it
   /// names neither's number.
   var sentenceDisplayName: String {

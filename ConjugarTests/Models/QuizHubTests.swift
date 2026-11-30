@@ -142,7 +142,7 @@ struct QuizHubTests {
     #expect(result.correctCount == 10)
     #expect(result.questionCount == 10)
     #expect(result.secondAttemptCount == 0)
-    #expect(PracticeRecord.daysBetween(result.date, and: .now) == 0)
+    #expect(CalendarDay.daysBetween(result.date, and: .now, in: .current) == 0)
   }
 
   @Test func tenMoreReplacesTheResultWithTheSessionSoFar() throws {

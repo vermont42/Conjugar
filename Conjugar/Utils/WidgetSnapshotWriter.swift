@@ -265,11 +265,10 @@ nonisolated enum WidgetSnapshotWriter {
   /// The date's day as a count of days since the reference date, in `CalendarDay`'s Gregorian
   /// calendar, so that a Buddhist or Japanese calendar setting cannot shift it.
   static func dayNumber(of date: Date) -> Int {
-    let calendar = CalendarDay.calendar
     guard let reference = CalendarDay.start(of: referenceDateString) else {
       return 0
     }
-    return calendar.dateComponents([.day], from: reference, to: calendar.startOfDay(for: date)).day ?? 0
+    return CalendarDay.daysBetween(reference, and: date, in: CalendarDay.calendar) ?? 0
   }
 
   private static func paradigm(for infinitive: String, tense: DisplayTense) -> WidgetParadigm? {
