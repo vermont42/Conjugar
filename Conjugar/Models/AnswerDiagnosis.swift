@@ -51,40 +51,53 @@ extension AnswerDiagnosis {
   /// The one line the quiz shows, in the app's language, both in the prompt for a second attempt
   /// and in the correction.
   var line: String {
+    line(spanish: { $0 })
+  }
+
+  /// The line as VoiceOver reads it, the infinitive, the letters, the tense, and the persons in a
+  /// Spanish voice.
+  var spokenLine: AttributedString {
+    SpanishMarks.spoken(line(spanish: SpanishMarks.mark))
+  }
+
+  /// The line with each Spanish argument passed through `spanish`.
+  private func line(spanish: (String) -> String) -> String {
     switch self {
     case .negativeCommand:
       return L.Diagnosis.negativeCommand
     case let .consonantSpelling(infinitive, from, to, beforeE):
-      return beforeE ? L.Diagnosis.consonantBeforeE(infinitive, from, to) : L.Diagnosis.consonantBeforeAO(infinitive, from, to)
+      return beforeE
+        ? L.Diagnosis.consonantBeforeE(spanish(infinitive), spanish(from), spanish(to))
+        : L.Diagnosis.consonantBeforeAO(spanish(infinitive), spanish(from), spanish(to))
     case let .endingIBecomesY(infinitive):
-      return L.Diagnosis.endingIBecomesY(infinitive)
+      return L.Diagnosis.endingIBecomesY(spanish(infinitive))
     case let .endingLosesI(infinitive, after):
-      return L.Diagnosis.endingLosesI(infinitive, after)
+      return L.Diagnosis.endingLosesI(spanish(infinitive), spanish(after))
     case let .stemAccent(infinitive, vowel):
-      return L.Diagnosis.stemAccent(infinitive, vowel)
+      return L.Diagnosis.stemAccent(spanish(infinitive), spanish(vowel))
     case let .stemChangeMissing(infinitive, from, to):
-      return L.Diagnosis.stemChangeMissing(infinitive, from, to)
+      return L.Diagnosis.stemChangeMissing(spanish(infinitive), spanish(from), spanish(to))
     case let .stemChangeMisplaced(infinitive):
-      return L.Diagnosis.stemChangeMisplaced(infinitive)
+      return L.Diagnosis.stemChangeMisplaced(spanish(infinitive))
     case let .iAfterPreteriteJ(infinitive):
-      return L.Diagnosis.iAfterPreteriteJ(infinitive)
+      return L.Diagnosis.iAfterPreteriteJ(spanish(infinitive))
     case let .preteriteFinalS(person):
-      return L.Diagnosis.preteriteFinalS(person.pronoun)
+      return L.Diagnosis.preteriteFinalS(spanish(person.pronoun))
     case let .iBetweenVowels(infinitive):
-      return L.Diagnosis.iBetweenVowels(infinitive)
+      return L.Diagnosis.iBetweenVowels(spanish(infinitive))
     case let .regularForm(infinitive, tense):
-      return L.Diagnosis.regularForm(infinitive, tense.titleCaseName)
+      return L.Diagnosis.regularForm(spanish(infinitive), spanish(tense.titleCaseName))
     case let .otherImperfectSubjunctive(givenIsRa):
       return givenIsRa ? L.Diagnosis.raForSe : L.Diagnosis.seForRa
     case let .otherPerson(tense, persons):
-      return L.Diagnosis.otherPerson(ListFormatter.localizedString(byJoining: Self.names(of: persons, in: tense)))
+      return L.Diagnosis.otherPerson(ListFormatter.localizedString(byJoining: Self.names(of: persons, in: tense).map(spanish)))
     case let .otherTense(tense, persons):
       guard tense.hasPersons else {
-        return L.Diagnosis.nonFinite(tense.titleCaseName)
+        return L.Diagnosis.nonFinite(spanish(tense.titleCaseName))
       }
       let names = Self.names(of: persons, in: tense)
       let name = names.isEmpty ? tense.titleCaseName : "\(tense.titleCaseName) (\(names.joined(separator: ", ")))"
-      return L.Diagnosis.otherTense(name)
+      return L.Diagnosis.otherTense(spanish(name))
     }
   }
 

@@ -144,7 +144,7 @@ nonisolated struct PracticeRecord: Codable, Equatable, Sendable {
 
   static let storageKey = "practiceRecord"
   /// Where `PracticeStore` copies a stored record that fails to decode, before anything
-  /// overwrites it.
+  /// overwrites it, as `PracticeStore.unreadableKey(for:)` names the copy of every value it keeps.
   static let unreadableKey = "practiceRecordUnreadable"
 
   /// Keyed by `PracticeItem.key`.

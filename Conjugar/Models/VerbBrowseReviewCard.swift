@@ -25,6 +25,9 @@ final class VerbBrowseReviewCard {
   /// The card chosen at this opening, shown or not. Read `shownCard` to draw it.
   private(set) var card: Card?
   private var isChosen = false
+  /// `PracticeStore.resetCount` when the card was chosen. A reset since then leaves the card
+  /// offering a verb whose schedule is gone, so it is hidden and chosen again.
+  private var chosenAtReset = 0
   private var appWasInBackground = false
   @ObservationIgnored private let practice: PracticeStore
   @ObservationIgnored private let settings: Settings
@@ -43,15 +46,16 @@ final class VerbBrowseReviewCard {
     self.now = now
   }
 
-  /// The card to draw, which Suppress Review Card hides at once.
+  /// The card to draw, which Suppress Review Card hides at once, and Reset Practice too.
   var shownCard: Card? {
-    settings.reviewCardSuppression == .off ? card : nil
+    settings.reviewCardSuppression == .off && chosenAtReset == practice.resetCount ? card : nil
   }
 
-  /// The list's first appearance chooses. Later appearances, as after a page is popped, keep the
-  /// card, so that revealing one does not swap it for the next verb due.
+  /// The list's first appearance chooses, and so does its first after Reset Practice. Other
+  /// appearances, as after a page is popped, keep the card, so that revealing one does not swap it
+  /// for the next verb due.
   func listAppeared() {
-    if !isChosen {
+    if !isChosen || chosenAtReset != practice.resetCount {
       choose()
     }
   }
@@ -80,6 +84,7 @@ final class VerbBrowseReviewCard {
   /// Offers the irregular verb whose key conjugation is longest overdue, if any.
   private func choose() {
     isChosen = true
+    chosenAtReset = practice.resetCount
     guard settings.reviewCardSuppression == .off else {
       card = nil
       return

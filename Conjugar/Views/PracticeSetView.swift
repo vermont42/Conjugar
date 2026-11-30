@@ -213,9 +213,16 @@ extension PracticeSetRequest {
 
 /// A practice set's QR code, big enough to project, with a caption naming what it asks. The
 /// screen stays awake while it shows, since a class may take a while to scan it.
+/// A list longer than a code carries is cut to its first verbs, and the screen says so, and says
+/// to share the link when no code can be made at all.
 struct PracticeSetQRView: View {
   let practiceSet: PracticeSet
   @Environment(\.dismiss) private var dismiss
+
+  /// What the code carries, which its caption names.
+  private var code: PracticeSet {
+    practiceSet.forQRCode
+  }
 
   var body: some View {
     NavigationStack {
@@ -235,7 +242,7 @@ struct PracticeSetQRView: View {
 
               // Dark modules on white in either appearance, since some scanners misread a code
               // drawn light on dark.
-              if let url = practiceSet.deeplink(source: .qrCode), let image = QRCode.image(for: url.absoluteString) {
+              if let url = code.deeplink(source: .qrCode), let image = QRCode.image(for: url.absoluteString) {
                 Image(uiImage: image)
                   .interpolation(.none)
                   .resizable()
@@ -247,21 +254,37 @@ struct PracticeSetQRView: View {
                   .accessibilityLabel(L.PracticeSet.qrCodeLabel)
                   .accessibilityAddTraits(.isImage)
                   .accessibilityIdentifier("practice_set_qr_code")
+              } else {
+                ContentUnavailableView(
+                  L.PracticeSet.qrCodeUnavailableTitle,
+                  systemImage: "qrcode",
+                  description: Text(L.PracticeSet.qrCodeUnavailableDescription)
+                )
+                .accessibilityIdentifier("practice_set_qr_code_unavailable")
               }
 
               // Two elements, since chosen tenses are named in Spanish and the verbs in the
               // learner's language.
               VStack(spacing: 4) {
-                let tensesAreSpanish = !practiceSet.custom.tenses.isEmpty
-                let tenses = practiceSet.tensesSummary(levelFallback: Current.settings.quizLevel)
+                let tensesAreSpanish = !code.custom.tenses.isEmpty
+                let tenses = code.tensesSummary(levelFallback: Current.settings.quizLevel)
                 Text(tensesAreSpanish ? AttributedString(spanish: tenses) : AttributedString(tenses))
                   .fontDesign(tensesAreSpanish ? .serif : .default)
-                Text(verbatim: practiceSet.verbsSummary(levelFallback: Current.settings.quizLevel))
+                Text(verbatim: code.verbsSummary(levelFallback: Current.settings.quizLevel))
               }
               .font(.title3)
               .foregroundStyle(Color.customForeground)
               .multilineTextAlignment(.center)
               .fixedSize(horizontal: false, vertical: true)
+
+              if let totalCount = practiceSet.listCount, let heldCount = code.listCount, heldCount < totalCount {
+                Text(L.PracticeSet.qrCodeHolds(heldCount: heldCount, totalCount: totalCount))
+                  .font(.subheadline.bold())
+                  .foregroundStyle(Color.customForeground)
+                  .multilineTextAlignment(.center)
+                  .fixedSize(horizontal: false, vertical: true)
+                  .accessibilityIdentifier("practice_set_qr_code_holds")
+              }
 
               Text(L.PracticeSet.scanNote)
                 .font(.subheadline)

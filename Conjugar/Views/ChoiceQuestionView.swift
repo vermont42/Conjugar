@@ -42,6 +42,7 @@ struct ChoiceQuestionView: View {
           .font(.subheadline)
           .foregroundStyle(Color.customForeground)
           .fixedSize(horizontal: false, vertical: true)
+          .accessibilityLabel(Text(choice.question.spokenReasonLine))
           .accessibilityFocused(reasonIsFocused)
           .accessibilityIdentifier("choice_reason")
 
@@ -110,6 +111,17 @@ struct ChoiceQuestionView: View {
     .accessibilityHint(isAnswered ? "" : L.Choice.optionHint)
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("choice_option_\(index)")
+  }
+
+  /// "Incorrect. The right choice: Cuando era niño, jugaba al fútbol. A habit in the past takes
+  /// the Imperfecto.", the sentence and the tenses' names in a Spanish voice.
+  static func announcement(for choice: ChoicePrompt, isRight: Bool) -> AttributedString {
+    let reason = choice.question.reasonLine(spanish: SpanishMarks.mark)
+    guard !isRight else {
+      return SpanishMarks.spoken(L.Choice.announceRight(reason))
+    }
+    let rightSentence = choice.options.first(where: \.isRight)?.sentence ?? ""
+    return SpanishMarks.spoken(L.Choice.announceWrong(right: SpanishMarks.mark(rightSentence), reason: reason))
   }
 
   private static func accessibilityValue(isRight: Bool, isChosen: Bool, isAnswered: Bool) -> String {

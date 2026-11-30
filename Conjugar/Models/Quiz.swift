@@ -823,6 +823,14 @@ class Quiz {
     return firstAttemptDiagnosis.line + " " + L.Quiz.tryOnceMore
   }
 
+  /// `secondAttemptPrompt` as VoiceOver reads it, a diagnosis's Spanish in a Spanish voice.
+  var spokenSecondAttemptPrompt: AttributedString {
+    guard firstAttemptRecognition == nil, let firstAttemptDiagnosis else {
+      return AttributedString(secondAttemptPrompt)
+    }
+    return firstAttemptDiagnosis.spokenLine + AttributedString(" " + L.Quiz.tryOnceMore)
+  }
+
   /// The answers right on the second attempt, re-asks not counted, counted apart from
   /// `correctCount`.
   var secondAttemptCount: Int {

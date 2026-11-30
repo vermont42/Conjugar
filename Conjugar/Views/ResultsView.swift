@@ -124,7 +124,7 @@ struct ResultsView: View {
         .font(.heroNumeral)
         .foregroundStyle(scoreColor)
         .contentTransition(.numericText())
-        .accessibilityLabel(quiz.scope.isSpeedRound ? L.SpeedRound.resultsHeading + ": \(quiz.correctCount)" : L.Quiz.score + " \(quiz.score)")
+        .accessibilityLabel(quiz.scope.isSpeedRound ? L.SpeedRound.resultsHeading + ": \(quiz.correctCount)" : L.Quiz.scoreSoFar(quiz.score))
         .accessibilityIdentifier("results_score")  // screenshot-driver anchor
 
       if quiz.scope.isSpeedRound {
@@ -259,6 +259,9 @@ struct ResultsView: View {
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(Color.customYellow)
+        // A caption's height is no target, so the toggle reaches the 44-point minimum.
+        .frame(minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityHint(L.Results.exampleHint)
@@ -301,79 +304,83 @@ struct ResultsView: View {
         case .secondAttemptMatch:
           Image(systemName: "circle.lefthalf.filled")
             .foregroundStyle(Color.customYellow)
-            .accessibilityLabel(L.Results.secondTry)
         case .noMatch:
           Image(systemName: "xmark.circle.fill")
             .foregroundStyle(Color.customRed)
         }
       }
+      // Spoken in the row's label.
+      .accessibilityHidden(true)
 
       VStack(alignment: .leading, spacing: 2) {
-        // Name the Form's row shows its prompt, since the verb and cell are what it asked for.
-        if let recognition = question.recognition {
-          ConjugationText(form: recognition.prompt)
-            .font(.headline)
-        } else {
-          Text(ReflexivePronoun.citationForm(of: verb).lowercased())
-            .font(.headline)
-            .fontDesign(.serif)
-            .foregroundStyle(Color.customYellow)
-          // A sentence's row names the tense as its card did, either imperfect subjunctive taken.
-          let tenseName = question.sentence == nil ? tense.displayName : tense.sentenceDisplayName
-          Text(verbatim: person == .none ? tenseName : "\(tenseName), \(person.shortDisplayName)")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        if question.isReask {
-          // Text, not a Label, whose icon would sit apart from its title in a row.
-          Text("\(Image(systemName: "arrow.counterclockwise")) \(L.Quiz.askedAgain)")
+        VStack(alignment: .leading, spacing: 2) {
+          // Name the Form's row shows its prompt, since the verb and cell are what it asked for.
+          if let recognition = question.recognition {
+            ConjugationText(form: recognition.prompt)
+              .font(.headline)
+          } else {
+            Text(ReflexivePronoun.citationForm(of: verb).lowercased())
+              .font(.headline)
+              .fontDesign(.serif)
+              .foregroundStyle(Color.customYellow)
+            Text(verbatim: person == .none ? Self.tenseName(of: question) : "\(Self.tenseName(of: question)), \(person.shortDisplayName)")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
+          if question.isReask {
+            // An HStack, not a Label, whose icon would sit apart from its title in a row.
+            HStack(spacing: 4) {
+              Image(systemName: "arrow.counterclockwise")
+              Text(L.Quiz.askedAgain)
+            }
             .font(.caption.weight(.semibold))
             .foregroundStyle(Color.customYellow)
-            .accessibilityLabel(L.Quiz.askedAgain)
-        }
-
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-          Text(L.Quiz.yourAnswer + ":").font(.caption).foregroundStyle(.secondary)
-          // A recognition answer keeps its tense's capitals, "ser · Pretérito (yo)", and a choice its
-          // sentence's.
-          Text(spanish: question.recognition == nil && question.choice == nil ? proposed.lowercased() : proposed)
-            .fixedSize(horizontal: false, vertical: true)
-            .font(.callout)
-            .foregroundStyle(isRight ? Color.customForeground : Color.customBlue)
-        }
-        if let firstAttempt {
-          HStack(spacing: 4) {
-            Text(L.Results.firstTry + ":").font(.caption).foregroundStyle(Color.customYellow)
-            Text(spanish: question.recognition == nil ? firstAttempt.lowercased() : firstAttempt)
-              .font(.callout)
-              .foregroundStyle(Color.customYellow)
           }
-          .accessibilityElement(children: .combine)
-        }
-        if !isRight, let recognition = question.recognition {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(L.Quiz.correctAnswer + ":").font(.caption).foregroundStyle(.secondary)
-            ForEach(recognition.answerLines, id: \.self) { line in
-              Text(spanish: line)
+
+          HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(L.Results.yourAnswerLabel).font(.caption).foregroundStyle(.secondary)
+            Text(spanish: Self.shownAnswer(proposed, of: question))
+              .fixedSize(horizontal: false, vertical: true)
+              .font(.callout)
+              .foregroundStyle(isRight ? Color.customForeground : Color.customBlue)
+          }
+          if let firstAttempt {
+            HStack(spacing: 4) {
+              Text(L.Results.firstTryLabel).font(.caption).foregroundStyle(Color.customYellow)
+              Text(spanish: Self.shownFirstAttempt(firstAttempt, of: question))
+                .font(.callout)
+                .foregroundStyle(Color.customYellow)
+            }
+          }
+          if !isRight, let recognition = question.recognition {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(L.Results.correctAnswerLabel).font(.caption).foregroundStyle(.secondary)
+              ForEach(recognition.answerLines, id: \.self) { line in
+                Text(spanish: line)
+                  .font(.callout)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+            }
+          } else if !isRight, question.choice != nil {
+            // The right sentence, as the chosen one is shown: a choice was of sentences, not forms.
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+              Text(L.Results.correctAnswerLabel).font(.caption).foregroundStyle(.secondary)
+              Text(spanish: correct)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             }
-          }
-          .accessibilityElement(children: .combine)
-        } else if !isRight, question.choice != nil {
-          // The right sentence, as the chosen one is shown: a choice was of sentences, not forms.
-          HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(L.Quiz.correctAnswer + ":").font(.caption).foregroundStyle(.secondary)
-            Text(spanish: correct)
-              .font(.callout)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-        } else if !isRight {
-          HStack(spacing: 4) {
-            Text(L.Quiz.correctAnswer + ":").font(.caption).foregroundStyle(.secondary)
-            ConjugationText(form: correct).font(.callout)
+          } else if !isRight {
+            HStack(spacing: 4) {
+              Text(L.Results.correctAnswerLabel).font(.caption).foregroundStyle(.secondary)
+              ConjugationText(form: correct).font(.callout)
+            }
           }
         }
+        // One element, read as a sentence, rather than six that read the symbol's name.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(Self.spokenRow(question: question, result: result, proposed: proposed, firstAttempt: firstAttempt, correct: correct)))
+        .accessibilityIdentifier("results_row_\(index)")
+
         if offersExample {
           exampleReveal(index: index, verb: verb)
         }
@@ -383,6 +390,67 @@ struct ResultsView: View {
     }
     .padding(.vertical, Layout.defaultSpacing)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// A sentence's row names the tense as its card did, either imperfect subjunctive taken.
+  private static func tenseName(of question: QuizQuestion) -> String {
+    question.sentence == nil ? question.tense.displayName : question.tense.sentenceDisplayName
+  }
+
+  /// A recognition answer keeps its tense's capitals, "ser · Pretérito (yo)", and a choice its
+  /// sentence's.
+  private static func shownAnswer(_ answer: String, of question: QuizQuestion) -> String {
+    question.recognition == nil && question.choice == nil ? answer.lowercased() : answer
+  }
+
+  private static func shownFirstAttempt(_ answer: String, of question: QuizQuestion) -> String {
+    question.recognition == nil ? answer.lowercased() : answer
+  }
+
+  /// "hablar, presente de indicativo, yo. Correct. Your answer: hablo.", the prompt and the
+  /// answers read in Spanish and the rest in the device's language.
+  static func spokenRow(question: QuizQuestion, result: ConjugationResult, proposed: String, firstAttempt: String?, correct: String) -> AttributedString {
+    let prompt: String
+    if let recognition = question.recognition {
+      prompt = ConjugationText.plain(recognition.prompt)
+    } else {
+      let cell = ConjugationCell(tense: question.tense, personNumber: question.personNumber)
+      let parts = [ReflexivePronoun.citationForm(of: question.verb).lowercased(), tenseName(of: question), MatchedForm.personName(of: cell)]
+      prompt = parts.compactMap { $0 }.joined(separator: ", ")
+    }
+    var sentences = [SpanishMarks.mark(prompt + ".")]
+    switch result {
+    case .totalMatch:
+      sentences.append(L.Results.spokenCorrect)
+    case .secondAttemptMatch:
+      sentences.append(L.Results.spokenSecondTry)
+    case .noMatch:
+      sentences.append(L.Quiz.incorrect)
+    }
+    if question.isReask {
+      sentences.append(L.Results.spokenAskedAgain)
+    }
+    sentences.append(L.Results.spokenYourAnswer(SpanishMarks.mark(spokenAnswer(shownAnswer(proposed, of: question), of: question))))
+    if let firstAttempt {
+      sentences.append(L.Results.spokenFirstTry(SpanishMarks.mark(spokenAnswer(shownFirstAttempt(firstAttempt, of: question), of: question))))
+    }
+    if result == .noMatch {
+      let right: String
+      if let recognition = question.recognition {
+        right = recognition.answerLines.map(QuizCorrectionView.spokenRecognitionLine).joined(separator: "; ")
+      } else if question.choice != nil {
+        right = correct
+      } else {
+        right = ConjugationText.plain(correct)
+      }
+      sentences.append(L.Results.spokenCorrectAnswer(SpanishMarks.mark(right)))
+    }
+    return SpanishMarks.spoken(sentences.joined(separator: " "))
+  }
+
+  /// A recognition answer read as a list, "ser, Pretérito, yo", rather than with its middle dot.
+  private static func spokenAnswer(_ answer: String, of question: QuizQuestion) -> String {
+    question.recognition == nil ? answer : QuizCorrectionView.spokenRecognitionLine(answer)
   }
 }
 

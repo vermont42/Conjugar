@@ -57,7 +57,7 @@ struct RecognitionChoicesView: View {
               .accessibilityAddTraits(.isHeader)
           }
 
-          FlowLayout(spacing: Layout.defaultSpacing) {
+          FlowLayout(spacing: Layout.defaultSpacing, lineSpacing: 0) {
             ForEach(mood.tenses.filter { recognition.choice(for: $0) != nil }, id: \.self) { choice in
               chip(choice.recognitionChipName, spokenAs: choice.displayName, isSelected: tense == choice, identifier: "recognition_tense_\(choice.rawValue)") {
                 choose(choice)
@@ -71,7 +71,7 @@ struct RecognitionChoicesView: View {
         heading(L.Recognition.personHeading)
           .padding(.top, 4)
 
-        FlowLayout(spacing: Layout.defaultSpacing) {
+        FlowLayout(spacing: Layout.defaultSpacing, lineSpacing: 0) {
           ForEach(choice.personNumbers, id: \.self) { person in
             let label = RecognitionQuestion.personLabel(person, in: tense)
             chip(label, spokenAs: label, isSelected: personNumber == person, identifier: "recognition_person_\(person.rawValue)") {
@@ -122,7 +122,9 @@ struct RecognitionChoicesView: View {
           Capsule()
             .strokeBorder(Color.customYellow.opacity(isSelected ? 0 : 0.35), lineWidth: 1)
         }
-        .contentShape(Capsule())
+        // The capsule stays its size, and the target reaches the 44-point minimum around it.
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     // A chip reads its tense's whole name, since its mood's heading is a separate element.

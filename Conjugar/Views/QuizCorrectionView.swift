@@ -97,7 +97,7 @@ struct QuizCorrectionView: View {
       }
 
       if showsVerbLink || model != nil {
-        FlowLayout(spacing: Layout.defaultSpacing) {
+        FlowLayout(spacing: Layout.defaultSpacing, lineSpacing: 0) {
           if showsVerbLink {
             ForEach(linkedVerbs, id: \.self) { verb in
               link(
@@ -182,6 +182,9 @@ struct QuizCorrectionView: View {
       .padding(.horizontal, 10)
       .padding(.vertical, 6)
       .background(Color.customYellow.opacity(0.08), in: Capsule())
+      // The capsule stays its size, and the target reaches the 44-point minimum around it.
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityHint(L.Quiz.correctionLinkHint)
@@ -208,7 +211,7 @@ struct QuizCorrectionView: View {
       spoken += AttributedString(".")
     }
     if let diagnosis = correction.diagnosis {
-      spoken += AttributedString(" " + diagnosis.line)
+      spoken += AttributedString(" ") + diagnosis.spokenLine
     }
     if correction.willBeReasked {
       spoken += AttributedString(" " + L.Quiz.willComeUpAgain)
@@ -226,7 +229,7 @@ struct QuizCorrectionView: View {
   /// Pretérito, él. This question will come up again." The answers are read in Spanish.
   private func spokenRecognitionCorrection(_ recognition: RecognitionQuestion, answer: RecognitionAnswer) -> Text {
     func spokenSpanish(_ line: String) -> AttributedString {
-      AttributedString(spanish: line.replacingOccurrences(of: " · ", with: ", ").replacingOccurrences(of: " (", with: ", ").replacingOccurrences(of: ")", with: ""))
+      AttributedString(spanish: Self.spokenRecognitionLine(line))
     }
     var spoken = AttributedString(L.Quiz.incorrect + " " + L.Quiz.yourAnswer + ": ")
     spoken += spokenSpanish(answer.summary)
@@ -237,6 +240,12 @@ struct QuizCorrectionView: View {
       spoken += AttributedString(" " + L.Quiz.willComeUpAgain)
     }
     return Text(spoken)
+  }
+
+  /// "ser · Pretérito (yo)" read as a list, "ser, Pretérito, yo", rather than with its middle dot
+  /// and parentheses.
+  static func spokenRecognitionLine(_ line: String) -> String {
+    line.replacingOccurrences(of: " · ", with: ", ").replacingOccurrences(of: " (", with: ", ").replacingOccurrences(of: ")", with: "")
   }
 
   /// A Name the Form answer, "ser · Pretérito (yo)", each wrong part red and struck through. A

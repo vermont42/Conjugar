@@ -152,7 +152,7 @@ collection's quiz, a custom quiz or a practice set over a collection, and a mode
 | `search` | Yes | A result of a search that found something |
 | `searchGuess` | Yes | The closest verb offered by a search that found nothing |
 | `sentences` | Yes | The quiz signals: Complete the Sentence, from the Quiz tab's Exercises section |
-| `sharedLink` | Yes | `viewCollection`: a collection's shared link, which carries `source=sharedLink`. `viewPracticeSet` and the quiz signals: a practice set's shared link |
+| `sharedLink` | Yes | `viewCollection`: a collection's shared link, which carries `source=sharedLink`. `viewPracticeSet` and the quiz signals: a practice set's shared link, which is what any set's link that does not say `qrCode` reports |
 | `shortcut` | Yes | Open Random Verb run from the Shortcuts app or Siri (`OpenRandomVerbIntent`, offered as the Random Verb shortcut) |
 | `speedRound` | Yes | The quiz signals: the Speed Round, from the Quiz tab's Exercises section, without counts |
 | `spotlight` | Yes | A tap on a verb's Spotlight entry |
@@ -492,7 +492,7 @@ conjugar://<route>[/<target>][?<item>=<value>&…]
 | `info` | A `stableKey`, or a position in `Info.infos` | None | The Info tab, with the article pushed |
 | `quiz` | Any but `set`, `daily`, `challenge`, and `tab`, or none (`quiz/start` by convention) | `source` | The Quiz tab, starting a quiz over every verb at once, as the Quick Quiz control and the Start a Quiz shortcut expect, unless a quiz is under way, which the learner returns to. Results on screen give way to it. The link's `source` (or `deeplink`) goes to the quiz signals |
 | `quiz` | `tab` | None | The Quiz tab alone, starting nothing: the quiz under way, or the results of one just finished. The Live Activity's link, since the activity lingers on the Lock Screen after its round |
-| `quiz` | `set` | A custom quiz's stored form (`tenses`, and `verbs` or `infinitives`); `level`, while a part is left to it; `source`, `sharedLink` or `qrCode` | A practice set in a sheet over whatever tab is open, with Start (see [Practice sets](#practice-sets)). A link that names nothing this version knows shows "Practice Set Not Found" |
+| `quiz` | `set` | A custom quiz's stored form (`tenses`, and `verbs` or `infinitives`, at most 100); `level`, while a part is left to it; `source`, `qrCode`, or anything else read as `sharedLink` | A practice set in a sheet over whatever tab is open, with Start (see [Practice sets](#practice-sets)). A link that names nothing this version knows shows "Practice Set Not Found" |
 | `quiz` | `daily` | `source`; the reminder sends `reminder` | The Quiz tab, starting a daily session unless a quiz is under way. Results on screen give way to it (see [Daily Session and Streak](#daily-session-and-streak)) |
 | `quiz` | `challenge` | `date` (`yyyy-MM-dd`), `level`, `region` (`spain` or `latinAmerica`), `version` (`DailyChallenge.contentVersion`), `source`; shared text sends `challengeLink`, the quiz widget `challengeWidget` with no key and no version | The Quiz tab, starting that day's challenge unless a quiz is under way. A part left out or not understood is the learner's own: today, their level, their region. A challenge already taken opens the hub with a note giving its result; a day that has begun nowhere starts nothing, with a note; a link from another version notes that the questions may differ before it starts (see [Daily Challenge](#daily-challenge)) |
 | `game` | None, `boss`, or `end` | None | The game, full screen over any tab (see `docs/game.md`) |
@@ -855,9 +855,20 @@ each irregular verb's key conjugations that schedule. `LearnerVerbs` no longer h
 decoding ignores it. A stored record that fails to decode is not a first launch: the store copies
 it to `practiceRecordUnreadable` and starts empty, without migrating.
 
+**The store's other values** (the last result, the Speed Round's best, the level bests, the
+streak, the challenges' results, and the review card's dismissal) are each stored as JSON under
+its own key through one pair of helpers, `PracticeStore.load` and `store(_:at:)`. One that fails
+to decode is copied to its key with `Unreadable` appended (`PracticeStore.unreadableKey(for:)`)
+before the store starts without it, so that the next save does not destroy the only copy.
+`PracticeStoreStorageTests` pins today's stored string of each, so that a change of format fails
+a test rather than emptying a learner's record.
+
 **Reset Practice** sits at the foot of Settings' quiz card while the record holds anything or any
 verb counts as opened. An alert confirms it, and it sends `tapResetPractice`. The record is saved
-empty rather than removed, so the next launch does not migrate the old schedules again. It also
+empty rather than removed, so the next launch does not migrate the old schedules again. It erases
+the copies of unreadable values too, an older form of what the learner asked to erase, but the
+challenges' results' copy, since it keeps those results. A review card already on screen hides at
+once, and the Verbs tab's next appearance chooses again (`PracticeStore.resetCount`). It also
 calls `LearnerVerbStore.forgetOpenHistory()`, so the collections count no verb as looked up; My
 Verbs keeps its starred and recent verbs.
 
@@ -1370,11 +1381,17 @@ Image, made on the device).
 - **The link** is `conjugar://quiz/set?` followed by the custom quiz's stored form, then `level`
   and `source`. `PracticeSetTests` pins its form, since shared links outlive the version that made
   them.
-- **A shared My Verbs carries its verbs**, as `QuizVerbSet.list`, since the opener's My Verbs are
-  their own. It travels as `infinitives=tener,a%C3%B1adir` in place of `verbs`, so that an
-  infinitive is never read as a set's key, and holds at most `PracticeSet.maximumListCount` (100)
-  verbs, which keeps a projected code coarse enough to scan. An empty My Verbs leaves the verbs to
-  the level. The editor lists a kept list only while it is the choice, since nothing there builds
+- **A shared My Verbs carries its starred verbs alone**, as `QuizVerbSet.list`, since the
+  opener's My Verbs are their own, and a teacher who starred this week's verbs does not mean to
+  hand the class the verbs they opened lately, which My Verbs also lists. The share menu's header
+  says how many go ("Shares your 12 starred verbs"), and the set's summary names them "Starred
+  Verbs". It travels as `infinitives=tener,a%C3%B1adir` in place of `verbs`, so that an infinitive
+  is never read as a set's key. A link carries at most `PracticeSet.maximumListCount` (100), the
+  most recently starred first, and a QR code the first `maximumQRCodeListCount` (30)
+  (`PracticeSet.forQRCode`, which `deeplink(source: .qrCode)` applies itself). Thirty frequent verbs in
+  one tense make a code about 63 modules a side, and the densest thirty, with every tense, about
+  123. No starred verb
+  leaves the verbs to the level. The editor lists a kept list only while it is the choice, since nothing there builds
   one. A link naming `verbs=myVerbs` drops that part.
 - **The level travels only while a part is left to it**, so that every student is asked the same
   tenses and verbs whatever their own level. `QuizScope.level` asks at it without touching the
@@ -1388,10 +1405,15 @@ Image, made on the device).
   to the level. A list's verbs show as chips, as My Verbs' do.
 - **A link that names nothing** this version knows shows "Practice Set Not Found" with a line that
   the link may be cut short or need a newer app. Unknown keys, unknown infinitives, and an unknown
-  level are dropped and the rest kept.
+  level are dropped and the rest kept. A list longer than 100, which no sharer's link holds, keeps
+  its first 100. A set's `source` is `qrCode` when its link says so and `sharedLink` otherwise
+  (`PracticeSetRequest.source(of:)`), so that a link edited to say `source=tab` cannot report the
+  Quiz tab.
 - **The QR view** draws dark modules on white in both appearances, since some scanners misread a
   light-on-dark code, keeps the screen awake, and shows the set's tenses and verbs beneath the
-  code. Its link says `source=qrCode`; the shared text's says `sharedLink`.
+  code. Its link says `source=qrCode`; the shared text's says `sharedLink`. A list longer than the
+  code carries is named as the code carries it, with a line that the code holds the first 30 and
+  that the link sends them all. When no code can be made, the view says so and to share the link.
 
 **Signals.** `startQuiz`, `quitQuiz`, `completeQuiz`, and `abandonQuiz` carry `level` (a
 `QuizLevel` raw value, in place of the old `difficulty`) and `source`: `tab`, `myVerbs`, `list`,
@@ -1403,7 +1425,7 @@ opens, so `startQuiz` with `verbPage` counts the same taps. Ten More sends no si
 |---|---|---|
 | `startQuiz` | `collection` for a collection's quiz, a custom quiz or a practice set over one, or a model's practice: a fixed list's key, or `model` for any model; `customChoice` (`tenses`, `verbs`, or `both`) for a custom quiz or a practice set, which says what kind of choice and never which | As a session starts |
 | `tapSharePracticeSet` | `method` (`link` or `qrCode`) and `customChoice`, never which tenses or verbs | On Share Link or Show QR Code |
-| `viewPracticeSet` | `outcome` (`opened`, or `invalid` for a link that names nothing) and `source` | Once for each practice-set sheet a link opens |
+| `viewPracticeSet` | `outcome` (`opened`, or `invalid` for a link that names nothing) and `source` (`sharedLink` or `qrCode`) | Once for each practice-set sheet a link opens |
 | `tapKeepPracticeSet` | None | On Keep as My Custom Quiz |
 | `completeQuiz` | `duration` except for a record session; `questionCount` (10, 20, …, or 20, 40, … for Verb Essentials; below ten, or between the tens, for chosen verbs whose distinct questions run out, which says how small the scope is) except for a record session, a model's mixed practice, or the Speed Round; `streak` for a daily session | At each round's results, but for a record session only at its first |
 | `quitQuiz` | `duration` except for a record session; `questionNumber` except for a record session, a model's mixed practice, or the Speed Round | On Quit |

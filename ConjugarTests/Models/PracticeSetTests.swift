@@ -5,8 +5,9 @@
 //  Copyright © 2026 Josh Adams. All rights reserved.
 //
 //  A custom quiz shared as a link or a QR code: the link's form, every set's round trip, links
-//  that name nothing, My Verbs shared as a list, the level that travels, the scope a set's quiz
-//  asks, the share text, the QR code read back, and the route that opens a set.
+//  that name nothing, a long list cut to the cap, My Verbs shared as its starred verbs, the level
+//  that travels, the scope a set's quiz asks, the share text and the share menu's note, the QR
+//  code's thirty verbs and its densest case read back, and the route that opens a set.
 //
 
 import CoreImage
@@ -17,6 +18,13 @@ import UIKit
 
 @MainActor
 @Suite struct PracticeSetTests {
+  /// On 2026-11-29 the densest link, thirty of the infinitives longest in a link with every tense,
+  /// was 1,020 bytes, a code 123 modules a side with its quiet zone, and most of it the tenses.
+  /// Thirty frequent verbs in one tense made 63 modules a side, and the old cap's hundred longest
+  /// with every tense made 171 of the 177 a code can have.
+  private static let densestLinkBound = 1_100
+  private static let densestCodeWidthBound = 125
+
   private static let lists: [QuizVerbSet] = [
     .list(["tener", "añadir", "reír", "arrepentir"]),
     .list(["ir"])
@@ -31,6 +39,21 @@ import UIKit
     PracticeSet(custom: CustomQuiz(verbSet: lists[1]), level: .intermediate),
     PracticeSet(custom: CustomQuiz(verbSet: .collection(.model("31"))), level: .elementary)
   ]
+
+  /// A learner who opened `opened` and then starred `starred`, a second apart, in that order.
+  private func learnerVerbs(starring starred: [String] = [], opening opened: [String] = []) -> LearnerVerbStore {
+    let store = LearnerVerbStore(getterSetter: GetterSetterFake())
+    var second = 0.0
+    for infinitive in opened + starred {
+      second += 1
+      store.recordOpen(infinitive, at: Date(timeIntervalSinceReferenceDate: second))
+    }
+    for infinitive in starred {
+      second += 1
+      store.toggleStar(infinitive, at: Date(timeIntervalSinceReferenceDate: second))
+    }
+    return store
+  }
 
   private func url(_ string: String) -> URL {
     URL(string: string)!
@@ -99,33 +122,46 @@ import UIKit
     #expect(verbSet.title == "\(L.CustomQuiz.verbList) · \(L.BrowseVerbs.verbCount(count: 2))")
   }
 
-  @Test func sharingMyVerbsCarriesTheVerbs() {
-    let set = PracticeSet(sharing: CustomQuiz(tenses: [.imperativoPositivo], verbSet: .myVerbs), level: .beginner, myVerbs: ["hablar", "ir"])
-    #expect(set.custom.verbSet == .list(["hablar", "ir"]))
+  @Test func sharingMyVerbsCarriesTheStarredVerbs() {
+    let set = PracticeSet(sharing: CustomQuiz(tenses: [.imperativoPositivo], verbSet: .myVerbs), level: .beginner, learnerVerbs: learnerVerbs(starring: ["hablar", "ir"]))
+    #expect(set.custom.verbSet == .list(["ir", "hablar"]))
     #expect(set.level == nil)
   }
 
-  @Test func aSharedListIsCapped() {
-    let many = VerbMap.shared.entries.keys.sorted().prefix(150)
-    let set = PracticeSet(sharing: CustomQuiz(verbSet: .myVerbs), level: .beginner, myVerbs: Array(many))
-    guard case .list(let infinitives) = set.custom.verbSet else {
-      Issue.record("Expected a list")
-      return
-    }
-    #expect(infinitives.count == PracticeSet.maximumListCount)
-    #expect(infinitives == Array(many.prefix(PracticeSet.maximumListCount)))
+  /// My Verbs lists the verbs opened lately below the starred ones, and a teacher who starred this
+  /// week's verbs means to hand the class those alone.
+  @Test func aSharedMyVerbsHoldsNoVerbThatIsNotStarred() {
+    let store = learnerVerbs(starring: ["hablar", "ir"], opening: ["tener", "poner", "decir"])
+    #expect(store.myVerbs.count == 5)
+    let set = PracticeSet(sharing: CustomQuiz(verbSet: .myVerbs), level: .beginner, learnerVerbs: store)
+    #expect(set.custom.verbSet == .list(["ir", "hablar"]))
   }
 
-  @Test func sharingAnEmptyMyVerbsLeavesTheVerbsToTheLevel() {
-    let set = PracticeSet(sharing: CustomQuiz(tenses: [.imperativoPositivo], verbSet: .myVerbs), level: .intermediate, myVerbs: [])
+  @Test func aSharedListIsCappedAtTheLatestStars() {
+    let many = VerbMap.shared.entries.keys.sorted().prefix(150)
+    let set = PracticeSet(sharing: CustomQuiz(verbSet: .myVerbs), level: .beginner, learnerVerbs: learnerVerbs(starring: Array(many)))
+    #expect(set.custom.verbSet == .list(Array(many.reversed().prefix(PracticeSet.maximumListCount))))
+  }
+
+  @Test func sharingNoStarredVerbLeavesTheVerbsToTheLevel() {
+    let set = PracticeSet(sharing: CustomQuiz(tenses: [.imperativoPositivo], verbSet: .myVerbs), level: .intermediate, learnerVerbs: learnerVerbs(opening: ["tener"]))
     #expect(set.custom.verbSet == nil)
     #expect(set.level == .intermediate)
   }
 
+  /// No sharer's link holds more than the cap, but a link made by hand may, and Keep would store
+  /// it and the set's QR code could not be drawn.
+  @Test func aLinkOfFiveHundredVerbsYieldsTheCap() throws {
+    let many = Array(VerbMap.shared.entries.keys.sorted().prefix(500))
+    let link = try #require(PracticeSet(custom: CustomQuiz(verbSet: .list(many)), level: .beginner).deeplink(source: .sharedLink))
+    let set = try #require(PracticeSet(url: link))
+    #expect(set.custom.verbSet == .list(Array(many.prefix(PracticeSet.maximumListCount))))
+  }
+
   @Test func theLevelTravelsOnlyWhileAPartIsLeftToIt() {
-    let both = PracticeSet(sharing: CustomQuiz(tenses: [.condicional], verbSet: .all), level: .beginner, myVerbs: [])
-    let tenses = PracticeSet(sharing: CustomQuiz(tenses: [.condicional]), level: .beginner, myVerbs: [])
-    let verbSet = PracticeSet(sharing: CustomQuiz(verbSet: .all), level: .beginner, myVerbs: [])
+    let both = PracticeSet(sharing: CustomQuiz(tenses: [.condicional], verbSet: .all), level: .beginner, learnerVerbs: learnerVerbs())
+    let tenses = PracticeSet(sharing: CustomQuiz(tenses: [.condicional]), level: .beginner, learnerVerbs: learnerVerbs())
+    let verbSet = PracticeSet(sharing: CustomQuiz(verbSet: .all), level: .beginner, learnerVerbs: learnerVerbs())
     #expect(both.level == nil)
     #expect(tenses.level == .beginner)
     #expect(verbSet.level == .beginner)
@@ -202,13 +238,62 @@ import UIKit
     #expect(messages == [link])
   }
 
-  /// A hundred of the longest infinitives, the most a shared list carries, with every tense, still
-  /// fit a code.
-  @Test func theLongestListFitsACode() {
-    let longest = VerbMap.shared.entries.keys.sorted { $0.utf8.count > $1.utf8.count }.prefix(PracticeSet.maximumListCount)
+  /// A link carries a hundred verbs and a code thirty, the most a classroom can scan from the
+  /// back of the room.
+  @Test func aListOfFortyMakesALinkOfFortyAndACodeOfThirty() throws {
+    let forty = Array(VerbMap.shared.entries.keys.sorted().prefix(40))
+    let set = PracticeSet(custom: CustomQuiz(tenses: [.imperativoPositivo], verbSet: .list(forty)), level: nil)
+    let link = try #require(set.deeplink(source: .sharedLink))
+    let code = try #require(set.deeplink(source: .qrCode))
+    #expect(PracticeSet(url: link)?.custom.verbSet == .list(forty))
+    #expect(PracticeSet(url: code)?.custom.verbSet == .list(Array(forty.prefix(PracticeSet.maximumQRCodeListCount))))
+    #expect(set.listCount == 40)
+    #expect(set.forQRCode.listCount == PracticeSet.maximumQRCodeListCount)
+    #expect(set.forQRCode.deeplink(source: .qrCode) == code)
+  }
+
+  @Test func aListThatFitsACodeIsWhole() {
+    let set = PracticeSet(custom: CustomQuiz(verbSet: Self.lists[0]), level: .beginner)
+    #expect(set.forQRCode == set)
+    #expect(set.deeplink(source: .qrCode).flatMap(PracticeSet.init(url:))?.custom.verbSet == Self.lists[0])
+  }
+
+  @Test func theShareMenuSaysWhatAMyVerbsSetCarries() {
+    let myVerbs = CustomQuiz(verbSet: .myVerbs)
+    #expect(PracticeSet.starredVerbsNote(for: CustomQuiz(verbSet: .all), starredCount: 5) == nil)
+    #expect(PracticeSet.starredVerbsNote(for: myVerbs, starredCount: 0) == L.PracticeSet.sharesNoStarredVerbs)
+    #expect(PracticeSet.starredVerbsNote(for: myVerbs, starredCount: 12) == L.PracticeSet.sharesStarredVerbs(count: 12))
+    #expect(PracticeSet.starredVerbsNote(for: myVerbs, starredCount: 120) == L.PracticeSet.sharesLatestStarredVerbs(sharedCount: 100, starredCount: 120))
+  }
+
+  @Test func theSummarySaysTheVerbsAreStarredAndALinkDoesNot() throws {
+    let set = PracticeSet(sharing: CustomQuiz(tenses: [.imperativoPositivo], verbSet: .myVerbs), level: .beginner, learnerVerbs: learnerVerbs(starring: ["hablar", "ir"]))
+    #expect(set.verbsSummary(levelFallback: .beginner) == "\(L.PracticeSet.starredVerbs) · \(L.BrowseVerbs.verbCount(count: 2))")
+    let opened = try #require(set.deeplink(source: .sharedLink).flatMap(PracticeSet.init(url:)))
+    #expect(!opened.summary(levelFallback: .beginner).contains(L.PracticeSet.starredVerbs))
+  }
+
+  /// An infinitive's length in a link, where each accented letter and ñ takes six bytes.
+  private func linkLength(_ infinitive: String) -> Int {
+    infinitive.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)?.utf8.count ?? 0
+  }
+
+  /// The densest code a set can make: the infinitives longest in a link, as many as a code
+  /// carries, with every tense. It must read back as its own link, and its link must stay short
+  /// enough for a code a classroom can scan. The bounds leave room for a few longer infinitives,
+  /// and no more.
+  @Test func theLongestListFitsACode() throws {
+    let longest = VerbMap.shared.entries.keys.sorted { (linkLength($1), $0) < (linkLength($0), $1) }.prefix(PracticeSet.maximumListCount)
     let set = PracticeSet(custom: CustomQuiz(tenses: Set(CustomQuiz.choosableTenses), verbSet: .list(Array(longest))), level: nil)
-    let link = set.deeplink(source: .qrCode)?.absoluteString ?? ""
-    #expect(QRCode.image(for: link) != nil)
+    let link = try #require(set.deeplink(source: .qrCode)).absoluteString
+    #expect(link.utf8.count <= Self.densestLinkBound, "\(link.utf8.count) bytes")
+    let width = try #require(QRCode.image(for: link, moduleSize: 1)?.size.width)
+    #expect(width <= CGFloat(Self.densestCodeWidthBound), "\(width) modules with the quiet zone")
+    let image = try #require(QRCode.image(for: link))
+    let ciImage = try #require(CIImage(image: image))
+    let detector = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))
+    let messages = detector.features(in: ciImage).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+    #expect(messages == [link])
   }
 
   @Test func aKeptListIsKeptBetweenLaunches() {
@@ -259,7 +344,25 @@ extension AppRouterTests {
     router.handle(url: URL(string: "conjugar://quiz/set?tenses=aoristo")!)
     #expect(router.pendingPracticeSet != nil)
     #expect(router.pendingPracticeSet?.practiceSet == nil)
-    #expect(router.pendingPracticeSet?.source == .deeplink)
+    #expect(router.pendingPracticeSet?.source == .sharedLink)
+  }
+
+  /// A set reaches the learner as a link or a QR code, whatever its link says, so that a link
+  /// edited to say `source=tab` cannot report the Quiz tab.
+  @Test func aSetsLinkNamesOnlyALinkOrACode() {
+    let cases: [(String, AnalyticsSource)] = [
+      ("source=tab", .sharedLink),
+      ("source=widget", .sharedLink),
+      ("source=deeplink", .sharedLink),
+      ("source=sharedLink", .sharedLink),
+      ("source=qrCode", .qrCode),
+      ("level=beginner", .sharedLink)
+    ]
+    for (query, source) in cases {
+      let router = AppRouter()
+      router.handle(url: URL(string: "conjugar://quiz/set?tenses=preterito&\(query)")!)
+      #expect(router.pendingPracticeSet?.source == source, "\(query)")
+    }
   }
 
   @Test func aLaterLinkReplacesAPracticeSet() {

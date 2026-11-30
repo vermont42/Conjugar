@@ -86,8 +86,18 @@ nonisolated struct ChoiceQuestion: Decodable, Identifiable, Equatable, Sendable 
 
   /// The line the card shows once the learner has chosen, naming the tenses as the card does.
   @MainActor var reasonLine: String {
-    let rightName = rightSentence.displayTense?.sentenceDisplayName ?? ""
-    let otherName = otherSentence.displayTense?.sentenceDisplayName ?? ""
+    reasonLine(spanish: { $0 })
+  }
+
+  /// The reason as VoiceOver reads it, the tenses' names in a Spanish voice.
+  @MainActor var spokenReasonLine: AttributedString {
+    SpanishMarks.spoken(reasonLine(spanish: SpanishMarks.mark))
+  }
+
+  /// The reason with each tense's name passed through `spanish`.
+  @MainActor func reasonLine(spanish: (String) -> String) -> String {
+    let rightName = spanish(rightSentence.displayTense?.sentenceDisplayName ?? "")
+    let otherName = spanish(otherSentence.displayTense?.sentenceDisplayName ?? "")
     return choiceReason?.line(right: rightName, other: otherName) ?? ""
   }
 }

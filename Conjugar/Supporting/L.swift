@@ -857,6 +857,37 @@ nonisolated enum L {
       String(localized: "PracticeSet.qrCodeLabel")
     }
 
+    /// Under a QR code that carries only the first verbs of a longer list.
+    static func qrCodeHolds(heldCount: Int, totalCount: Int) -> String {
+      String(localized: "PracticeSet.qrCodeHolds \(heldCount) \(totalCount)")
+    }
+
+    static var qrCodeUnavailableTitle: String {
+      String(localized: "PracticeSet.qrCodeUnavailableTitle")
+    }
+
+    static var qrCodeUnavailableDescription: String {
+      String(localized: "PracticeSet.qrCodeUnavailableDescription")
+    }
+
+    /// The share menu's header for a custom quiz over My Verbs, which shares the starred verbs.
+    static func sharesStarredVerbs(count: Int) -> String {
+      String(localized: "PracticeSet.sharesStarredVerbs \(count)")
+    }
+
+    static func sharesLatestStarredVerbs(sharedCount: Int, starredCount: Int) -> String {
+      String(localized: "PracticeSet.sharesLatestStarredVerbs \(sharedCount) \(starredCount)")
+    }
+
+    static var sharesNoStarredVerbs: String {
+      String(localized: "PracticeSet.sharesNoStarredVerbs")
+    }
+
+    /// A shared My Verbs in the set's summary, before the count.
+    static var starredVerbs: String {
+      String(localized: "PracticeSet.starredVerbs")
+    }
+
     static var scanNote: String {
       String(localized: "PracticeSet.scanNote")
     }
@@ -925,6 +956,16 @@ nonisolated enum L {
   }
 
   enum ModelPractice {
+    /// What VoiceOver says of a Verb Models row whose practice shows.
+    static var expanded: String {
+      String(localized: "ModelPractice.expanded")
+    }
+
+    /// What VoiceOver says of a Verb Models row whose practice is hidden.
+    static var collapsed: String {
+      String(localized: "ModelPractice.collapsed")
+    }
+
     /// The hub row and the list it opens.
     static var title: String {
       String(localized: "ModelPractice.title")
@@ -1091,6 +1132,11 @@ nonisolated enum L {
       String(localized: "SpeedRound.best \(best)")
     }
 
+    /// What VoiceOver reads for the right answers so far: "Correct: 12".
+    static func correctSoFar(_ count: Int) -> String {
+      String(localized: "SpeedRound.correctSoFar \(count)")
+    }
+
     static var again: String {
       String(localized: "SpeedRound.again")
     }
@@ -1109,6 +1155,12 @@ nonisolated enum L {
     /// The best a ranked round did not beat.
     static func best(_ best: Int) -> String {
       String(localized: "PersonalBest.best \(best)")
+    }
+
+    /// The best a ranked round or a Speed Round did not beat, as VoiceOver announces it at the
+    /// end: "Your best: 85."
+    static func announceBest(_ best: Int) -> String {
+      String(localized: "PersonalBest.announceBest \(best)")
     }
 
     /// The Quiz tab's line under Start.
@@ -1610,16 +1662,8 @@ nonisolated enum L {
       String(localized: "Quiz.correctSpelled")
     }
 
-    static var tense: String {
-      String(localized: "Quiz.tense")
-    }
-
     static var start: String {
       String(localized: "Quiz.start")
-    }
-
-    static var restart: String {
-      String(localized: "Quiz.restart")
     }
 
     static var quit: String {
@@ -1651,32 +1695,22 @@ nonisolated enum L {
       String(localized: "Quiz.blank")
     }
 
-    static var verb: String {
-      String(localized: "Quiz.verb")
-    }
-
-    static var pronoun: String {
-      String(localized: "Quiz.pronoun")
-    }
-
-    static var lastAnswer: String {
-      String(localized: "Quiz.lastAnswer")
-    }
-
     static var correctAnswer: String {
       String(localized: "Quiz.correctAnswer")
     }
 
-    static var progress: String {
-      String(localized: "Quiz.progress")
-    }
-
-    static var elapsed: String {
-      String(localized: "Quiz.elapsed")
-    }
-
     static var score: String {
       String(localized: "Quiz.score")
+    }
+
+    /// What VoiceOver reads for a score, under a question and on the results: "Score: 85".
+    static func scoreSoFar(_ score: Int) -> String {
+      String(localized: "Quiz.scoreSoFar \(score)")
+    }
+
+    /// What VoiceOver reads for the clock under a question: "Time Elapsed: 1:05".
+    static func timeElapsed(_ time: String) -> String {
+      String(localized: "Quiz.timeElapsed \(time)")
     }
 
     /// The label of the start screen's picker.
@@ -1798,10 +1832,6 @@ nonisolated enum L {
       String(localized: "Results.exampleHint")
     }
 
-    static var time: String {
-      String(localized: "Results.time")
-    }
-
     /// The count of answers right on the first attempt: "Correct: 25 / 30".
     static var correct: String {
       String(localized: "Results.correct")
@@ -1828,6 +1858,51 @@ nonisolated enum L {
     /// Before the slip that a row's answer, right on the second attempt, followed.
     static var firstTry: String {
       String(localized: "Results.firstTry")
+    }
+
+    /// A row's label before the learner's answer.
+    static var yourAnswerLabel: String {
+      String(localized: "Results.yourAnswerLabel")
+    }
+
+    /// A row's label before the slip that its answer, right on the second attempt, followed.
+    static var firstTryLabel: String {
+      String(localized: "Results.firstTryLabel")
+    }
+
+    /// A row's label before the right answer, when the learner's was wrong.
+    static var correctAnswerLabel: String {
+      String(localized: "Results.correctAnswerLabel")
+    }
+
+    /// What VoiceOver reads of a row whose answer was right on the first attempt.
+    static var spokenCorrect: String {
+      String(localized: "Results.spokenCorrect")
+    }
+
+    /// What VoiceOver reads of a row whose answer was right on the second attempt.
+    static var spokenSecondTry: String {
+      String(localized: "Results.spokenSecondTry")
+    }
+
+    /// What VoiceOver reads of a row that a wrong answer brought back.
+    static var spokenAskedAgain: String {
+      String(localized: "Results.spokenAskedAgain")
+    }
+
+    /// What VoiceOver reads of a row's answer: "Your answer: hablo."
+    static func spokenYourAnswer(_ answer: String) -> String {
+      String(localized: "Results.spokenYourAnswer \(answer)")
+    }
+
+    /// What VoiceOver reads of a row's slip: "First try: habló."
+    static func spokenFirstTry(_ answer: String) -> String {
+      String(localized: "Results.spokenFirstTry \(answer)")
+    }
+
+    /// What VoiceOver reads of a wrong row's right answer: "Correct answer: hablo."
+    static func spokenCorrectAnswer(_ answer: String) -> String {
+      String(localized: "Results.spokenCorrectAnswer \(answer)")
     }
   }
 

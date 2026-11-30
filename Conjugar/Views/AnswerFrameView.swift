@@ -28,6 +28,12 @@ struct AnswerFrameView: View {
   var hint: String?
   let onSubmit: () -> Void
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  /// A sentence's field is one width whatever the answer, so that its width does not hint at the
+  /// answer's length, and grows with the text, so that a compound answer fits at accessibility
+  /// sizes.
+  @ScaledMetric(relativeTo: .title3) private var sentenceFieldWidth: CGFloat = 170
+  /// The sentence's width, which a scaled field may not exceed.
+  @State private var sentenceWidth = CGFloat.infinity
 
   var body: some View {
     Group {
@@ -74,7 +80,7 @@ struct AnswerFrameView: View {
               sentenceText(Text(spanish: leading).foregroundStyle(Color.customForeground))
             }
             field
-              .frame(width: Self.sentenceFieldWidth)
+              .frame(width: fittedSentenceFieldWidth)
             if !trailing.isEmpty {
               sentenceText(Text(spanish: trailing).foregroundStyle(Color.customForeground))
             }
@@ -83,9 +89,14 @@ struct AnswerFrameView: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { sentenceWidth = $0 }
   }
 
-  private static let sentenceFieldWidth: CGFloat = 170
+  /// The scaled width, less room for the punctuation that may sit on either side of the field
+  /// on its line.
+  private var fittedSentenceFieldWidth: CGFloat {
+    min(sentenceFieldWidth, max(sentenceWidth * 0.8, 120))
+  }
 
   private struct SentenceItem: Identifiable {
     let id: String

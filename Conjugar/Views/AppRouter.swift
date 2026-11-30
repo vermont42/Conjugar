@@ -131,7 +131,8 @@ final class AppRouter {
   /// daily challenge, and `quiz/tab`, the tab alone); and `game`. The scheme and the route are compared
   /// without regard to case, and a target is not.
   /// A link to a verb page, a search, or a quiz may name the surface it came from in `source`
-  /// (`?source=widget`); a link that names none reports `deeplink`. Unknown routes, unknown
+  /// (`?source=widget`); a link that names none reports `deeplink`. A practice set reports only
+  /// `qrCode` or `sharedLink` (`PracticeSetRequest.source(of:)`). Unknown routes, unknown
   /// verbs, and unknown collections are ignored, and change nothing. A link that resolves
   /// replaces a waiting practice set, unless it is one, and closes the game, unless it opens it.
   /// A link that arrives while a sheet's quiz is on screen waits until the sheet closes.
@@ -141,13 +142,12 @@ final class AppRouter {
       heldLinks.append(url)
       return
     }
-    let source = url.analyticsSource ?? .deeplink
     if route == URL.quizHost, url.deeplinkTarget == URL.practiceSetTarget {
-      pendingPracticeSet = PracticeSetRequest(practiceSet: PracticeSet(url: url), source: source)
+      pendingPracticeSet = PracticeSetRequest(practiceSet: PracticeSet(url: url), source: PracticeSetRequest.source(of: url))
       showGame = false
       return
     }
-    guard open(route: route, of: url, source: source) else { return }
+    guard open(route: route, of: url, source: url.analyticsSource ?? .deeplink) else { return }
     pendingPracticeSet = nil
     if route != URL.gameHost {
       showGame = false

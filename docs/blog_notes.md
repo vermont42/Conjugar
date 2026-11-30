@@ -13824,3 +13824,106 @@ counts. The "Choose Your Level" tip moved from Settings to the hub's level tile,
 Start, attached only while the hub is on screen so that it cannot float over the results. And Reset
 Practice's description stopped saying the record "is never sent". The record is not sent, but the
 progress of the achievements figured from it goes to Game Center, and the line now says so.
+
+## Thirty Verbs on a Projector, and a Copy of What Fails to Decode (2026-11-29)
+
+A practice set is a custom quiz shared as a link or a QR code, meant for a teacher with a projector
+and a class of phones. The review found that the code had a cap on the wrong side. A set the app
+shared held at most a hundred verbs, but a link opened from anywhere kept every infinitive it named;
+a probe opened one of five hundred, Keep stored them all, and the set's own QR screen then showed
+nothing, since no code holds that much. The comment on the cap said it kept a code "coarse enough
+to scan from the back of a classroom". The probe measured otherwise: a hundred long infinitives
+with every tense made a code 171 modules a side, six short of the largest a QR code can be.
+
+Josh had already ruled on both halves for Konjugieren, whose own session built them earlier the
+same day, so Conjugar follows its design. A link carries up to a hundred verbs and a code the first
+thirty, and the cut happens inside `deeplink(source: .qrCode)`, so no screen can draw a finer code
+by forgetting to ask. The QR screen says when it has cut, and to share the link to send them all.
+The densest code thirty verbs can now make, the infinitives longest once percent-encoded and every
+tense at once, is 123 modules a side, and most of its bytes are the tense names. A test bounds that
+and reads the code back with Core Image's detector.
+
+The other ruling was about what "My Verbs" means when it leaves the device. My Verbs lists the
+starred verbs and then up to twenty opened lately. A teacher who starred this week's verbs and then
+looked up a few others for their own reasons would have handed the class those too, under a menu
+that said only "My Verbs". Now a shared My Verbs is the starred verbs alone, and the share menu's
+header says how many go. The initializer takes the learner's verb store rather than a list, so the
+test can star two verbs, open three more, and see only the two leave.
+
+Two smaller holes went with it. A set's link named its own `source`, so a link edited to say
+`source=tab` reported the Quiz tab to the analytics. Now a set came by QR code or by link, and
+nothing else, and the allow-list that every test's analytics spy checks now admits only those two.
+And the store's small values (the last result, the bests, the streak, the challenges' results, the
+card's dismissal) each fell back to empty when they failed to decode, and the next write erased the
+only copy. The practice record already copied itself aside in that case. Now all of them do,
+through one pair of helpers, and a new suite pins the exact strings the store writes today, captured
+from the store itself by a probe that was then deleted. A change that stops one decoding fails a
+test instead of a learner's streak.
+
+Reset Practice had two loose ends of its own. It left the unreadable-record copy on the device, an
+older form of exactly what the learner had asked to erase, and a review card already on screen
+stayed there offering a verb whose schedule was gone. The reset now erases every copy except the
+challenges', whose results it keeps, and bumps a counter the card watches: the card hides at once
+and chooses again when the Verbs tab next appears.
+
+## Spanish in a Spanish Voice, and Keys an iPad Can See (2026-11-29)
+
+Phase 13 of the pedagogy fix plan was about the quiz for someone who listens rather than looks,
+and for an iPad held in an unusual way. Its best lesson came from the iPad. The quiz put its accent
+keys (á é í ó ú ü ñ) in the keyboard's toolbar when the width was compact and under the answer
+field when it was regular, and the comment beside the test said why: iPadOS's keyboard shows no
+toolbar items. That sentence is about a device, and the code tested a layout. A probe build with
+the old test put back showed what that costs. Test Me opens its quiz in a sheet, the sheet on an
+iPad reports a compact width, and so the keys went to a toolbar iPadOS never draws. A learner on an
+iPad had no way to type an accent in any quiz opened from a verb page. Now one small enum decides by
+the device, once, and the keys may narrow a little rather than overflow a narrow window.
+
+The VoiceOver work had a subtler shape. The app already tagged Spanish text so that VoiceOver reads
+"hablo" with Spanish phonetics, and the review found the places that had been missed: the question
+card, the results' rows, a diagnosis line, a choice's reason. The first two were easy, a built
+label each, which also turned a results row from six elements, two of them a symbol's name, into
+one sentence: "ser, presente de indicativo, yo. Right on the second try. Your answer: soy. First
+try: eres." The other two were harder, because their Spanish sits inside a translated English
+sentence: "In pensar, the stem's e becomes ie here." The fix builds the line through the same
+localized function with each Spanish argument wrapped in a pair of private-use characters, then
+tags whatever falls between them and drops the marks. The catalog did not change, and a Spanish
+translation can put its arguments in any order. One more wrinkle: an announcement is not a Text,
+and UIKit reads its own speech-language attribute rather than Foundation's language tag, so the
+announcements copy the tag across.
+
+The rest was housekeeping with a measurement behind each part. Chips, links, and the Example Use
+toggle reached 44-point targets without growing their visible capsules. The hub's Game Center
+buttons show only when signed in, so measuring them took a throwaway build with the fake signed
+in. Two catalog keys that the build had extracted from interpolations made only of placeholders
+are gone. The test meant to keep them gone first asked the app's bundle, and it passed even with a
+key put back, because the compiled catalog drops a string no one translated. It reads the source
+catalog now.
+
+Part of the phase is not done. The review suspected that refocusing the answer field pulls
+VoiceOver away from the correction it was just told to read, that the field's own speech cuts off
+"Almost!", and that a choice's reason is read twice. The plan said to listen before changing
+anything. The simulator has no VoiceOver, and this session could not drive the Simulator's window,
+so nobody listened. Only the Magic Tap's guard went in, because that one is a fact of the code: a
+Magic Tap on a verb page pushed over a held correction would have continued the quiz underneath.
+The other three wait for Josh's phone.
+
+## The Accent Keys in a Narrow iPad Window (2026-11-29)
+
+Phase 13 of the pedagogy fixes left one check undone: whether the quiz's accent keys fit under the
+answer field when Conjugar runs in a narrow window on an iPad. The session that wrote the fix could
+not drive the Simulator's window, because its process predated the macOS Screen Recording grant. A
+later session could.
+
+The plan said "one-third Split View", which is iPadOS 18's vocabulary. On iPadOS 26 the simulated
+iPad Pro 11 ran Conjugar in a resizable window, so the check became dragging the window's corner
+as far left as it would go. It stopped at 375 points, the width of a small iPhone. That is narrow
+enough to make the layout compact, with the tab bar at the bottom, but wide enough for the seven
+keys at their full 44 points. They sat under the field with 18 points to spare on each side, in a
+tab quiz and in a verb's Test Me sheet, and tapped keys typed their letters. The fix had let a key
+shrink to 36 points for a window under about 370. No window reaches that yet, so the shrink is a
+guard rather than a behavior anyone will see today.
+
+One tool lesson came out of it. Inside a window, AXe reports an element's frame relative to the
+window, but its tap goes to the screen. With the window centered, a tap aimed at ñ landed on é and
+one aimed at á landed on the wallpaper. The field still proved the keys worked, since é arrived,
+but the next session that tests a windowed app should tap by screen position.

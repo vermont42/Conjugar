@@ -43,8 +43,8 @@ decisions a phase builds.
 | 9 | Done | 2026-11-29 | `267c56c` | L17, L20, C3, C7, C8 | D19 |
 | 10 | Done | 2026-11-29 | `47bc547` | P1, P2, P3, P4, P6, and from S3 the three signal rules | D20, D21, D22 |
 | 11 | Awaiting Josh | 2026-11-29 | | P5, G1, G2, G3, G4, G5, and G4's three questions, answered and built | None; Josh reads the staged text |
-| 12 | Not started | | | C5, C12 | D23 |
-| 13 | Not started | | | C9, A1, A2, A3, A4 | None |
+| 12 | Awaiting Josh | 2026-11-29 | | C5, C12, and from S5 the store's one helper | D23 |
+| 13 | Awaiting Josh; A2's three listening checks open | 2026-11-29 | | C9, A1, A2 (the Magic Tap), A3, A4 | None |
 | 14 | Not started | | | S1, S3, S4, S6, S8 | None |
 | 15 | Not started | | | S2, S5, S7 | None |
 | 16 | Not started | | | T1 to T9 | None |
@@ -901,6 +901,11 @@ longer defaults its date, and `Quiz.askableCount(for:)` lost its `at:`.
 no code can be made. See [D23](#d23) for what a shared My Verbs carries and how many verbs a code
 holds.
 
+**Fixed on `master` (2026-11-29, Phase 12),** as suggested and as [D23](#d23) rules. Any `source`
+but `qrCode` on a set's link, none included, reports `sharedLink`. The worst case is now thirty of
+the infinitives longest in a link with every tense: 1,020 bytes, a code 123 modules a side with its
+quiet zone, which `theLongestListFitsACode` bounds and reads back.
+
 <a id="c6"></a>
 ### C6. A choice that asks nothing leaves Start live and silent (Run, Low)
 
@@ -978,6 +983,12 @@ Test Me, a collection's quiz, a model's practice, and a practice set without key
 **Fix.** Put the keys under the field on an iPad whatever the width. Check a sheet and a
 one-third Split View on "Conjugar iPad Pro 11".
 
+**Fixed on `master` (2026-11-29, Phase 13)** as suggested. `LetterKeysPlacement(idiom:)` decides
+by the device, once. The sheet's case was real: on the old code, Test Me's sheet on "Conjugar iPad
+Pro 11" showed no keys at all. A key may narrow to 36 points under the field of a narrow window.
+On the iPad the narrowest window is 375 points wide, which leaves the keys at 44, under the field,
+in the quiz and in Test Me's sheet, so the narrowing is a guard that no window yet reaches.
+
 <a id="c10"></a>
 ### C10. The Live Activity after a quiz ends (Read, Low)
 
@@ -1039,6 +1050,11 @@ screen stays after a reset, offering a verb whose schedule is gone.
 **Fix.** Back each up as the record is. Add a test that decodes a pinned string of today's format
 for each, so that a changed format fails a test and not a learner. Clear the backup on reset, and
 have the card choose again.
+
+**Fixed on `master` (2026-11-29, Phase 12),** for the Speed Round's best and the card's dismissal
+too, so six values and the record. Reset erases every copy but the challenges' results', since it
+keeps those results. The card hides at once after a reset and chooses again on the Verbs tab's next
+appearance.
 
 ## Privacy
 
@@ -1361,6 +1377,13 @@ and its announcements (`ChoiceQuestionView`, `L.Choice.announceRight` and `annou
 **Fix.** `Text(spanish:)` for the four, and attributed announcements with the Spanish runs
 tagged, as `QuizCorrectionView` tags an answer.
 
+**Fixed on `master` (2026-11-29, Phase 13)**, the four by a built label each. A diagnosis and a
+choice's reason tag their arguments through `SpanishMarks`, which builds the localized line with
+each Spanish argument marked, so a translation may reorder them. An announcement goes through
+`SpokenAnnouncement`, which sets UIKit's speech language on the Spanish runs. Left: the Spanish
+words written into the English templates themselves (como si, ojalá, creo que, cuando, si,
+pretérito), which no argument carries.
+
 <a id="a2"></a>
 ### A2. Refocusing the field probably takes VoiceOver off what it was told to read (Suspected, Medium)
 
@@ -1379,6 +1402,11 @@ The unchecked step for each is the order of events with VoiceOver running on a d
 
 **Fix.** Check by ear first. Then, under VoiceOver, delay or skip the refocus, post the
 announcements at high priority, and require `navigationPath.isEmpty` for the Magic Tap.
+
+**Partly fixed on `master` (2026-11-29, Phase 13).** The Magic Tap now requires
+`navigationPath.isEmpty` (`QuizView.magicTapContinues`), since that part is a fact of the code
+whatever VoiceOver does. The other three wait for an ear: the simulator has no VoiceOver, and the
+Mac would not grant the session the Simulator's window. See Phase 13's note.
 
 <a id="a3"></a>
 ### A3. Rows, targets, and one fixed width (Reviewer, Low)
@@ -1402,6 +1430,11 @@ announcements at high priority, and require `navigationPath.isEmpty` for the Mag
   refocusing, where Name the Form's incomplete answer does refocus. On an iPhone the keyboard and
   its letter keys would go. The notes say the software keyboard was mostly not tried.
 
+**Fixed on `master` (2026-11-29, Phase 13).** Each part as suggested. Return on an empty answer
+proved real: on the old code the field lost its focus. The chips' and the links' capsules keep
+their size, and their targets reach 44 points around them, with `FlowLayout`'s new `lineSpacing`
+keeping the rows nearly where they were. The hub's buttons are a regular bezel with padded labels.
+
 <a id="a4"></a>
 ### A4. Localization hygiene (Reviewer, Low)
 
@@ -1414,6 +1447,12 @@ announcements at high priority, and require `navigationPath.isEmpty` for the Mag
   "Score: 85" on the hub.
 - Accessors with no caller: `L.Quiz.tense`, `.restart`, `.verb`, `.pronoun`, `.lastAnswer`,
   `.progress`, and `.elapsed`, and `L.Results.time`. They predate this work.
+
+**Fixed on `master` (2026-11-29, Phase 13)**: the two keys, the
+appended punctuation the finding lists (the results' five colons and the two bests' periods), and
+the eight accessors with their catalog entries. The results'
+VoiceOver label now reads "Score: 85", as the hub does, through `L.Quiz.scoreSoFar`. The two
+bests still share their text, which is harmless.
 
 ## Smells, Duplication, and Elegance
 
@@ -1547,6 +1586,9 @@ cannot remove a key. Reset Practice itself is three calls and a signal in
 
 **Fix.** One `Current.resetPractice()`, and one small helper that stores a `Codable` under a key
 with [C12](#c12)'s backup.
+
+**Partly fixed on `master` (2026-11-29, Phase 12):** the helper, `PracticeStore.load` and
+`store(_:at:)`, through which all six values now go. `Current.resetPractice()` is left to Phase 15.
 
 <a id="s6"></a>
 ### S6. Work repeated on every answer and every frame (Reviewer; the timing Suspected, Low)
@@ -3614,6 +3656,61 @@ it from across a room.
 
 **How it differed:**
 
+- **The design is Konjugieren's.** Its own Phase 11 had built D23 the same day (`b30236f`), so
+  Conjugar's follows it: `PracticeSet.init(sharing:level:learnerVerbs:)` takes the
+  `LearnerVerbStore` and reads `starredVerbs`, the most recently starred first, so a test can show
+  that the verbs opened lately stay home; `forQRCode` cuts a list to `maximumQRCodeListCount` (30),
+  and `deeplink(source: .qrCode)` applies it, so no caller can draw a finer code; the share menu's
+  section header says what goes ("Shares your 40 starred verbs", the latest 100 of more, or that the
+  level chooses when nothing is starred); and the summary says "Starred Verbs · 40 verbs", which an
+  opened link does not carry. Konjugieren's code was read, not edited.
+- **What Konjugieren's had not:** a decoded list is cut to 100 in `PracticeSet.init?(url:)`; a set
+  reports only `qrCode` or `sharedLink` (`PracticeSetRequest.source(of:)`), and
+  `AnalyticsAllowList` now admits only those two on `viewPracticeSet`. A set's link with no `source`
+  used to report `deeplink`; it now reports `sharedLink`, which is what the staged bullet ("whether
+  the set came as a link or a QR code") already says, so no policy text changed. The QR screen shows
+  a `ContentUnavailableView` ("No QR Code", share the link) where it once showed nothing. Seven new
+  strings, English and Spanish.
+- **The measurement.** The densest code is thirty of the infinitives longest in a link with every
+  tense: 1,020 bytes and 123 modules a side, quiet zone included, most of it the tenses. The test's
+  bounds are 1,100 bytes and 125. A hundred such verbs had made 171 of the 177 a code can have.
+- **The stores.** `PracticeStore.load(_:from:)` reads any value as JSON and copies what fails to
+  decode to `<key>Unreadable` (`unreadableKey(for:)`, which also names `practiceRecordUnreadable`);
+  `store(_:at:)` writes. All six values go through them, the Speed Round's best and the card's
+  dismissal included, which the finding did not list. The best's text was already JSON; the
+  dismissal's was a `Double`'s text, which still decodes as a `Date`, and a test says so. Reset now
+  also clears the card's dismissal, which is moot once the record is empty, and writes an empty
+  string over a copy only where one exists, so a clean device gains no keys.
+- **The card after a reset.** `PracticeStore.resetCount`, observed, counts resets. The card hides
+  while it was chosen before the latest one, and `listAppeared()` chooses again. That needs no
+  `Current.resetPractice()`, which stays with S5 in Phase 15.
+- **The pins** are strings the store wrote, captured by a probe suite that was then deleted.
+  `PracticeStoreStorageTests` decodes each, checks the keys are the store's own, copies each of the
+  seven when malformed (the streak among them) and keeps the copy through every write, and shows a
+  reset erasing every copy but the challenges'.
+- **Tests.** Fourteen new: six in `PracticeSetTests` (starred verbs alone, five hundred cut to the
+  cap, forty making a link of forty and a code of thirty, a short list whole, the menu's note, the
+  summary), one in `AppRouterTests` (`aSetsLinkNamesOnlyALinkOrACode`), six in the new
+  `PracticeStoreStorageTests`, and one in `VerbBrowseReviewCardTests`. Three were renamed for what
+  they now test, and `aPracticeSetLinkThatNamesNothingShowsTheFailure` expects `sharedLink`. With
+  the fixes reverted together, nine tests failed with 36 issues; restored, all pass.
+- **The run.** 1,661 Swift Testing tests in 109 suites passed, in about 173 seconds, in English, with
+  the one known issue `theSpyFailsTheTestThatSendsAViolation` records on purpose. SwiftLint reports
+  0 violations in 376 files.
+- **In the simulator.** On "Conjugar iPhone 17", with forty verbs starred and three opened but not
+  starred, and a custom quiz of the pretérito over My Verbs: the share menu's header read "Shares
+  your 40 starred verbs"; the QR screen read "Starred Verbs · 30 verbs" and "This code holds the
+  first 30 of the set's 40 verbs. Share the link to send them all."; the code, decoded from the
+  screenshot, carried the thirty latest starred and `source=qrCode`. A set's link edited to
+  `source=tab` opened its sheet as any link does, its summary "Verb List · 15 verbs". On "Conjugar
+  iPad Pro 11", which runs in Spanish, the menu's header ("Comparte tus 40 verbos con estrella") and
+  the QR screen ("Verbos con estrella · 30 verbos", and the note) laid out cleanly. Both simulators'
+  learner records and custom quizzes were put back as they were, and the iPad was shut down. Not
+  seen on screen: a review card hiding after Reset Practice, which its test covers, and the "No QR
+  Code" view, which no set can now reach. Scanning from across a room is Josh's to try.
+- **Not mine, left alone:** "Conjugar iPhone 17"'s app container holds a few hundred
+  `PendingDeeplinkTests.<UUID>.plist` files that test runs leave in its preferences.
+
 ## Phase 13: VoiceOver, Targets, and the iPad's Keys
 
 **Findings:** [C9](#c9), [A1](#a1), [A2](#a2), [A3](#a3), [A4](#a4). **Depends on:** nothing.
@@ -3639,6 +3736,93 @@ says what was heard, on which device, for each part of A2.
 then answer one a letter off and listen for "Almost!".
 
 **How it differed:**
+
+- **A2 is not done, because nobody listened.** The simulator has no VoiceOver, and macOS would not
+  grant this session the Simulator's window (computer use lacked the Accessibility and Screen
+  Recording permissions), so neither the Accessibility Inspector nor a narrow window could be
+  driven. Only the Magic Tap's part, which is a fact of the code, was fixed:
+  `QuizView.magicTapContinues(isHeld:isOnQuiz:)` requires the stack to be empty. The other three
+  (the correction losing VoiceOver's cursor to the field, the field's speech cutting off "Almost!"
+  or a diagnosis, a choice's reason read twice) wait for Josh's ear on his phone, and their fixes
+  (skip or delay the refocus under VoiceOver, post at high priority, announce or focus the reason
+  but not both) are not built. `SpokenAnnouncement.post` takes a priority, so the second needs only
+  `.high` at the two call sites in `submit()`.
+- **The two Suspected parts were confirmed on the old code first**, with a probe build that put the
+  old size-class test and the old empty-answer guard back: on "Conjugar iPad Pro 11", Test Me's
+  sheet showed the field and no keys at all, and on "Conjugar iPhone 17", Return on an empty field
+  turned its border from yellow to grey. With the fixes, the sheet has its keys under the field, a
+  tapped á reaches the field, and Return leaves the field focused with the toolbar's keys in place.
+- **C9.** `LetterKeysPlacement(idiom:)`, in `SpanishLetterKeyRow.swift`, decides once by the
+  device; the toolbar item, the keys under the field, and `letterKeysPadding` all ask it. A key
+  may now narrow to 36 points, keeping its height of 44, so that seven keys fit under the field of
+  a window narrower than 370 points; at their ideal width nothing changed on either device.
+  **The narrow window, seen later the same day** by a session that had the Screen Recording grant.
+  iPadOS 26 on "Conjugar iPad Pro 11" has no one-third Split View as such; the app runs in a
+  resizable window, and dragging its corner as far left as it goes stops at 375 points (the
+  app's frame read 375 by 1210). The window was compact, with the tab bar at the bottom. In a tab
+  quiz the seven keys sat under the field at the full 44 points, from x 18.5 to 356.5, with none
+  clipped; tapped by mouse, é, ñ, and á reached the field as "éñá". Test Me's sheet on hablar, in
+  the same window, had its keys under the field at 44 too, and a tapped ú reached it. So no window
+  reaches the 36-point narrowing at present; it stays as a guard. One trap for the next session:
+  in a window AXe reports frames relative to the window but `tap_id.sh` taps the screen, so with
+  the window about 231 points in from the left a tap on ñ hit é and a tap on á hit the wallpaper.
+  Tap by the Simulator's screen position there instead. The window was widened back to full
+  screen and the iPad shut down. Captures: `docs/screenshots/20261129-161252-ipad-narrow-quiz-keys.png`
+  and `20261129-161308-ipad-narrow-testme-keys.png` (gitignored).
+- **A1.** The question card's verb, gloss, and tense are one element (`QuizView.spokenPrompt`,
+  "hablar, to speak, Presente de Indicativo"), and a row of the results is one element
+  (`ResultsView.spokenRow`). The Spanish inside a localized line needed more than `Text(spanish:)`:
+  `SpanishMarks` builds the line through the same `L` function with each Spanish argument wrapped
+  in private-use marks, then tags the marked runs and drops the marks, so the catalog is unchanged
+  and a translation may reorder its arguments. `AnswerDiagnosis.spokenLine`,
+  `Quiz.spokenSecondAttemptPrompt`, `ChoiceQuestion.spokenReasonLine`, and
+  `ChoiceQuestionView.announcement(for:isRight:)` use it. An announcement is an attributed string
+  handed to UIKit, which reads its own speech-language key rather than Foundation's
+  `languageIdentifier`, so `SpokenAnnouncement` copies the tag across. Left: the Spanish written
+  into the English templates (como si, ojalá, creo que, cuando, si, pretérito), which no argument
+  carries.
+- **A3.** The results' row is one element, its symbol hidden, with Example Use a second element
+  where a row offers it. The score strip reads "Score: 0" and "Time Elapsed: 1:05". The chips and
+  the correction's links keep their capsules and reach 44 points around them; `FlowLayout` gained
+  `lineSpacing`, set to 0 there, so their rows sit two to four points farther apart than before
+  rather than ten. Example Use is 44 points tall, which lengthens a row that offers it. The hub's two Game
+  Center buttons measured 28 points; a regular bezel measured 33, so they are regular with a
+  six-point label padding, and measured 44. That measurement needed a throwaway build with
+  `GameCenterFake` signed in, since the buttons show only then; the file was put back. The Verb
+  Models rows are a plain-style `Button` with the value Expanded or Collapsed (Desplegado,
+  Plegado). A sentence's field is `@ScaledMetric` 170 points, capped at 80 percent of the
+  sentence's width. Return on an empty answer keeps the keyboard (`keepKeyboardAfterReturn`,
+  shared with Name the Form's incomplete answer).
+- **A4.** The two keys are gone, and the results' asked-again line is an `HStack` rather than an
+  interpolated `Text`, so the build will not extract `"%@ %@"` again. The speed round's label uses
+  `SpeedRound.correctSoFar`. The colons are in `Results.yourAnswerLabel`, `firstTryLabel`, and
+  `correctAnswerLabel`, and the bests' period in `PersonalBest.announceBest`, which both rounds'
+  announcements use. The eight dead accessors and their catalog entries are deleted. Beyond the
+  finding, the results' score reads "Score: 85" through `L.Quiz.scoreSoFar`, as the hub writes it.
+  Other code-joined labels ("Correct: 8 / 10" and the hub's last result) were left.
+- **Tests.** Fourteen new: twelve in `VoiceOverLabelTests` (the card twice, three rows, two
+  diagnoses, a choice's reason and both announcements, UIKit's speech language and priority on an
+  announcement, the marks, the catalog read from source, and the Magic Tap) and two in the new
+  `LetterKeysPlacementTests`. With `SpanishMarks.spoken` tagging nothing, the announcement's speech
+  key dropped, and the placement always the toolbar, nine tests failed with ten issues. The catalog
+  test first asked the bundle, and passed with `"%@ %@"` put back, because the compiled catalog
+  leaves an untranslated key out; it reads the source catalog now, and failed with the key back.
+- **The run.** 1,675 Swift Testing tests in 110 suites passed, in about 167 seconds, in English, with
+  the one known issue `theSpyFailsTheTestThatSendsAViolation` records on purpose. An earlier full
+  run failed `QuizScopeTests.aMyVerbsQuizKeepsTheLevelsTenses`, the flake Phase 2's note records;
+  run alone it failed once in three. SwiftLint reports 0 violations in 377 files.
+- **In the simulator.** On "Conjugar iPhone 17": the card read "hablar, speak, imperativo
+  negativo"; a diagnosis's line and a held correction read as built, the correction's links
+  measured 44 with capsules unchanged; Name the Form's chips measured 44; the Verb Models rows
+  reported Collapsed, then Expanded; the hub's buttons measured 44 side by side; and a round of the
+  screenshot fixture, two answers right on a second try and the rest wrong, ended in rows reading
+  "ser, presente de indicativo, yo. Right on the second try. Your answer: soy. First try: eres."
+  `axe type` cannot type an accented letter, so the rest were answered "zz". Those rounds, and one
+  of the diagnoses fixture, are now in that simulator's practice record and last result. On
+  "Conjugar iPad Pro 11", in Spanish: the sheet's keys, and a tab quiz reading "estar, be,
+  condicional", "Puntuación: 0", and "Tiempo transcurrido". The iPad was shut down. Not seen: a
+  sentence's field at an accessibility size, and anything spoken. (The narrow window was seen
+  later; see C9 above.)
 
 ## Phase 14: One Shape for a Quiz's Modes
 

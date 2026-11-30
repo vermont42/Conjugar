@@ -31,19 +31,22 @@ struct ModelPracticeListView: View {
           let isExpanded = expandedModels.contains(group.classNumber)
 
           VStack(alignment: .leading, spacing: 0) {
-            ModelPracticeRowHeader(group: group, isKnown: group.isKnown(in: record), isExpanded: isExpanded)
-              .contentShape(Rectangle())
-              .accessibilityAddTraits(.isButton)
-              .accessibilityIdentifier("model_practice_model_\(group.classNumber)")
-              .onTapGesture {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                  if isExpanded {
-                    expandedModels.remove(group.classNumber)
-                  } else {
-                    expandedModels.insert(group.classNumber)
-                  }
+            // A button, which Full Keyboard Access reaches, saying whether its practice is open.
+            Button {
+              withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                if isExpanded {
+                  expandedModels.remove(group.classNumber)
+                } else {
+                  expandedModels.insert(group.classNumber)
                 }
               }
+            } label: {
+              ModelPracticeRowHeader(group: group, isKnown: group.isKnown(in: record), isExpanded: isExpanded)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? L.ModelPractice.expanded : L.ModelPractice.collapsed)
+            .accessibilityIdentifier("model_practice_model_\(group.classNumber)")
 
             if isExpanded {
               ModelPracticeCard(classNumber: group.classNumber, showsKnown: false)

@@ -119,8 +119,7 @@ struct QuizView: View {
             Button(L.Quiz.quit, role: .destructive) { quit() }
               .tint(.customRed)
           }
-          // iPadOS's keyboard shows no toolbar items, so an iPad has the keys under the field.
-          if !isLarge {
+          if Self.letterKeysPlacement == .keyboardToolbar {
             ToolbarItem(placement: .keyboard) {
               letterKeys
             }
@@ -202,8 +201,10 @@ struct QuizView: View {
     // A correction's links, and the links on the pages they open, push onto this stack.
     .pushesVerbPages(onto: $navigationPath)
     .environment(\.isBeneathQuiz, quiz.quizState == .inProgress)
+    // Only on the quiz itself: on a page pushed from a held correction, a Magic Tap would
+    // continue the quiz beneath it, restart its clock, and focus a field off screen.
     .accessibilityAction(.magicTap) {
-      if quiz.isHeld {
+      if Self.magicTapContinues(isHeld: quiz.isHeld, isOnQuiz: navigationPath.isEmpty) {
         continueAfterCorrection()
       }
     }
@@ -305,6 +306,8 @@ struct QuizView: View {
   private var isLarge: Bool {
     sizeClass == .regular
   }
+
+  private static let letterKeysPlacement = LetterKeysPlacement(idiom: UIDevice.current.userInterfaceIdiom)
 
   /// The practice hub: what a session is and how long it takes, the level, Start, what the record
   /// has due or missed, the last result, the exercises beside the quiz, and the leaderboard last. For Custom, what the quiz asks
@@ -462,10 +465,12 @@ struct QuizView: View {
     } label: {
       Label(L.GameCenter.viewLeaderboard, systemImage: "trophy")
         .font(isLarge ? .body : .subheadline)
+        // A regular bezel is 33 points tall, so the label's padding makes the 44-point target.
+        .padding(.vertical, 6)
     }
     .buttonStyle(.bordered)
     .tint(.customYellow)
-    .controlSize(isLarge ? .regular : .small)
+    .controlSize(.regular)
     .accessibilityHint(L.GameCenter.viewLeaderboardHint)
     .accessibilityIdentifier("quiz_leaderboard_button")
   }
@@ -477,10 +482,12 @@ struct QuizView: View {
     } label: {
       Label(L.GameCenter.viewAchievements, systemImage: "rosette")
         .font(isLarge ? .body : .subheadline)
+        // A regular bezel is 33 points tall, so the label's padding makes the 44-point target.
+        .padding(.vertical, 6)
     }
     .buttonStyle(.bordered)
     .tint(.customYellow)
-    .controlSize(isLarge ? .regular : .small)
+    .controlSize(.regular)
     .accessibilityHint(L.GameCenter.viewAchievementsHint)
     .accessibilityIdentifier("quiz_achievements_button")
   }
@@ -521,32 +528,39 @@ struct QuizView: View {
 
   /// The custom quiz as a practice set, for a teacher to hand a class.
   private var sharedPracticeSet: PracticeSet {
-    PracticeSet(sharing: customQuiz, level: Current.settings.quizLevel, myVerbs: myVerbs.map(\.infinitive))
+    PracticeSet(sharing: customQuiz, level: Current.settings.quizLevel, learnerVerbs: Current.learnerVerbs)
   }
 
+  /// A shared My Verbs carries the starred verbs alone, which the menu's header says.
   private var practiceSetShareMenu: some View {
     Menu {
-      Button {
-        sharedPracticeSet.signalShare(method: PracticeSet.linkMethod)
-        ShareSheet.present(
-          text: sharedPracticeSet.shareText(levelFallback: Current.settings.quizLevel),
-          title: L.PracticeSet.title,
-          icon: UIImage(named: Current.settings.appIcon.previewAssetName),
-          anchorLabel: L.Verb.share,
-          anchorRect: shareButtonFrame == .zero ? nil : shareButtonFrame
-        )
-      } label: {
-        Label(L.PracticeSet.shareLink, systemImage: "link")
-      }
-      .accessibilityIdentifier("practice_set_share_link")
+      Section {
+        Button {
+          sharedPracticeSet.signalShare(method: PracticeSet.linkMethod)
+          ShareSheet.present(
+            text: sharedPracticeSet.shareText(levelFallback: Current.settings.quizLevel),
+            title: L.PracticeSet.title,
+            icon: UIImage(named: Current.settings.appIcon.previewAssetName),
+            anchorLabel: L.Verb.share,
+            anchorRect: shareButtonFrame == .zero ? nil : shareButtonFrame
+          )
+        } label: {
+          Label(L.PracticeSet.shareLink, systemImage: "link")
+        }
+        .accessibilityIdentifier("practice_set_share_link")
 
-      Button {
-        sharedPracticeSet.signalShare(method: PracticeSet.qrCodeMethod)
-        isShowingQRCode = true
-      } label: {
-        Label(L.PracticeSet.showQRCode, systemImage: "qrcode")
+        Button {
+          sharedPracticeSet.signalShare(method: PracticeSet.qrCodeMethod)
+          isShowingQRCode = true
+        } label: {
+          Label(L.PracticeSet.showQRCode, systemImage: "qrcode")
+        }
+        .accessibilityIdentifier("practice_set_show_qr_code")
+      } header: {
+        if let note = PracticeSet.starredVerbsNote(for: customQuiz, starredCount: Current.learnerVerbs.starredVerbs.count) {
+          Text(note)
+        }
       }
-      .accessibilityIdentifier("practice_set_show_qr_code")
     } label: {
       Label(L.Verb.share, systemImage: "square.and.arrow.up")
         .font(isLarge ? .title3.bold() : .headline)
@@ -1126,7 +1140,7 @@ struct QuizView: View {
       }
       .id(QuizView.answerFieldID)
 
-      if isLarge {
+      if Self.letterKeysPlacement == .underField {
         letterKeys
       }
     }
@@ -1152,17 +1166,37 @@ struct QuizView: View {
       if let recognition = quiz.currentQuestion?.recognition {
         RecognitionPromptView(prompt: recognition.prompt, showsIrregularity: quiz.isHeld)
       } else {
-        Text(ReflexivePronoun.citationForm(of: quiz.verb))
-          .font(.largeTitle.bold())
-          .fontDesign(.serif)
-          .foregroundStyle(Color.customYellow)
-
         let gloss = VerbMap.shared.entry(for: quiz.verb)?.gloss ?? ""
-        if !gloss.isEmpty {
-          Text(gloss)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+        // The person asked is in the answer's frame, below, a Verb Essentials row names its own
+        // tense, and a choice's sentences name theirs.
+        let tenseName: String? = quiz.essentialsRows == nil && quiz.currentQuestion?.choice == nil
+          ? (quiz.currentQuestion?.sentence == nil ? quiz.tense.displayName : quiz.tense.sentenceDisplayName)
+          : nil
+        VStack(spacing: Layout.defaultSpacing) {
+          Text(ReflexivePronoun.citationForm(of: quiz.verb))
+            .font(.largeTitle.bold())
+            .fontDesign(.serif)
+            .foregroundStyle(Color.customYellow)
+
+          if !gloss.isEmpty {
+            Text(gloss)
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+
+          if let tenseName {
+            Text(verbatim: tenseName)
+              .font(.title3.weight(.semibold))
+              .fontDesign(.serif)
+              .foregroundStyle(Color.customForeground)
+              .multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
+        // One element, the verb and the tense read in Spanish.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(Self.spokenPrompt(citationForm: ReflexivePronoun.citationForm(of: quiz.verb), gloss: gloss, tenseName: tenseName)))
+        .accessibilityIdentifier("quiz_prompt")
       }
 
       // An item true in one region only says which, since the answer is that region's usage.
@@ -1172,20 +1206,28 @@ struct QuizView: View {
           .metadataPill(tint: .customBlue)
           .accessibilityIdentifier("choice_region")
       }
-
-      // The person asked is in the answer's frame, below, a Verb Essentials row names its own
-      // tense, and a choice's sentences name theirs.
-      if quiz.essentialsRows == nil, quiz.currentQuestion?.recognition == nil, quiz.currentQuestion?.choice == nil {
-        Text(verbatim: quiz.currentQuestion?.sentence == nil ? quiz.tense.displayName : quiz.tense.sentenceDisplayName)
-          .font(.title3.weight(.semibold))
-          .fontDesign(.serif)
-          .foregroundStyle(Color.customForeground)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-      }
     }
     .frame(maxWidth: .infinity)
     .card()
+  }
+
+  /// Whether a Magic Tap continues past a held correction: only while the quiz, not a page pushed
+  /// over it, is on screen.
+  static func magicTapContinues(isHeld: Bool, isOnQuiz: Bool) -> Bool {
+    isHeld && isOnQuiz
+  }
+
+  /// "hablar, to speak, Presente de Indicativo", the verb and the tense in a Spanish voice and the
+  /// gloss in the device's language.
+  static func spokenPrompt(citationForm: String, gloss: String, tenseName: String?) -> AttributedString {
+    var spoken = AttributedString(spanish: citationForm)
+    if !gloss.isEmpty {
+      spoken += AttributedString(", " + gloss)
+    }
+    if let tenseName {
+      spoken += AttributedString(", ") + AttributedString(spanish: tenseName)
+    }
+    return spoken
   }
 
   private static let answerFieldID = "answerField"
@@ -1235,7 +1277,7 @@ struct QuizView: View {
   /// Measured rather than a constant, since the overlap is the toolbar's business. Zero on an
   /// iPad, whose keys are in the content, and while the keyboard is down.
   private var letterKeysPadding: CGFloat {
-    guard !isLarge, isKeyboardShown else {
+    guard Self.letterKeysPlacement == .keyboardToolbar, isKeyboardShown else {
       return 0
     }
     let overlap = scrollViewBottom - letterKeysTop
@@ -1267,7 +1309,7 @@ struct QuizView: View {
       insertLetter(letter)
     }
     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
-      if !isLarge {
+      if Self.letterKeysPlacement == .keyboardToolbar {
         letterKeysTop = top
       }
     }
@@ -1323,6 +1365,7 @@ struct QuizView: View {
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
       .transition(.opacity.combined(with: .scale(scale: 0.9)))
+      .accessibilityLabel(Text(quiz.spokenSecondAttemptPrompt))
       .accessibilityIdentifier("quiz_almost")
   }
 
@@ -1385,7 +1428,7 @@ struct QuizView: View {
       }
       .foregroundStyle(Color.customGreen)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(L.Results.correct): \(quiz.correctCount)")
+      .accessibilityLabel(L.SpeedRound.correctSoFar(quiz.correctCount))
       .accessibilityIdentifier("speed_round_correct")
       Spacer()
       Label(timeLeft, systemImage: "timer")
@@ -1406,6 +1449,7 @@ struct QuizView: View {
     }
   }
 
+  /// The score and the clock, each read with its name, as the Speed Round's strip reads its own.
   private var scoreStrip: some View {
     HStack {
       Label {
@@ -1415,11 +1459,17 @@ struct QuizView: View {
       }
       .foregroundStyle(.secondary)
       .numeric()
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(L.Quiz.scoreSoFar(quiz.score))
+      .accessibilityIdentifier("quiz_score")
       Spacer()
       if Current.settings.quizClock == .show {
         Label(quiz.elapsedTime.timeString, systemImage: "clock")
           .foregroundStyle(.secondary)
           .numeric()
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(L.Quiz.timeElapsed(quiz.elapsedTime.timeString))
+          .accessibilityIdentifier("quiz_time_elapsed")
       }
     }
     .font(.footnote)
@@ -1472,18 +1522,17 @@ struct QuizView: View {
       guard let recognitionAnswer = recognitionAnswer(for: question) else {
         // Return with a part missing: the field keeps the keyboard, and VoiceOver says what to do.
         AccessibilityNotification.Announcement(L.Recognition.incomplete).post()
-        fieldFocused = false
-        Task { @MainActor in
-          try? await Task.sleep(for: .milliseconds(50))
-          if quiz.quizState == .inProgress {
-            fieldFocused = true
-          }
-        }
+        keepKeyboardAfterReturn()
         return
       }
       result = quiz.processRecognition(recognitionAnswer)
     } else {
-      guard !answer.allSatisfy(\.isWhitespace), quiz.acceptsTypedAnswer else { return }
+      guard quiz.acceptsTypedAnswer else { return }
+      guard !answer.allSatisfy(\.isWhitespace) else {
+        // Return on an empty field checks nothing, and the keyboard, with its letter keys, stays.
+        keepKeyboardAfterReturn()
+        return
+      }
       result = quiz.process(proposedAnswer: question.answer(filling: answer))
     }
     switch result {
@@ -1504,7 +1553,7 @@ struct QuizView: View {
       withAnimation(reduceMotion ? nil : .snappy) {
         showsRightAnswer = false
       }
-      AccessibilityNotification.Announcement(quiz.secondAttemptPrompt).post()
+      SpokenAnnouncement.post(quiz.spokenSecondAttemptPrompt)
       refocusAnswer(after: .milliseconds(50))
       return
     }
@@ -1545,6 +1594,17 @@ struct QuizView: View {
     }
   }
 
+  /// Return resigns the field, so a Return that checks nothing gives it the keyboard back.
+  private func keepKeyboardAfterReturn() {
+    fieldFocused = false
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(50))
+      if quiz.quizState == .inProgress {
+        fieldFocused = true
+      }
+    }
+  }
+
   /// A sentence chosen in a choice question: the sound and haptic of a typed answer, and the
   /// reason announced, since the card holds with it, right or wrong.
   private func choose(_ index: Int) {
@@ -1558,9 +1618,7 @@ struct QuizView: View {
     withAnimation(reduceMotion ? nil : .snappy) {
       showsRightAnswer = false
     }
-    let reason = choice.question.reasonLine
-    let rightSentence = choice.options.first(where: \.isRight)?.sentence ?? ""
-    AccessibilityNotification.Announcement(isRight ? L.Choice.announceRight(reason) : L.Choice.announceWrong(right: rightSentence, reason: reason)).post()
+    SpokenAnnouncement.post(ChoiceQuestionView.announcement(for: choice, isRight: isRight))
   }
 
   /// Return in the field, Continue, or a Magic Tap: the next question, or the results.
@@ -1585,14 +1643,14 @@ struct QuizView: View {
       if quiz.isNewSpeedRoundBest {
         announcement += " " + L.SpeedRound.newBest
       } else if let best = quiz.speedRoundPreviousBest {
-        announcement += " " + L.SpeedRound.best(best) + "."
+        announcement += " " + L.PersonalBest.announceBest(best)
       }
       AccessibilityNotification.Announcement(announcement).post()
     }
     if quiz.isNewLevelBest {
       AccessibilityNotification.Announcement(L.PersonalBest.newBest).post()
     } else if let best = quiz.levelPreviousBest {
-      AccessibilityNotification.Announcement(L.PersonalBest.best(best) + ".").post()
+      AccessibilityNotification.Announcement(L.PersonalBest.announceBest(best)).post()
     }
     if let line = quiz.dailyStreakStatus?.resultsLine, !line.isEmpty {
       AccessibilityNotification.Announcement(line).post()

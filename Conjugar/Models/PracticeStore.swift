@@ -34,6 +34,9 @@ final class PracticeStore {
   /// of that day and leaves its items due. Kept apart from the record, whose due dates Review and
   /// the daily session read.
   private var cardDismissal: Date?
+  /// How many times Reset Practice has run since launch, so that a review card chosen before a
+  /// reset is chosen again rather than offering a verb whose schedule is gone.
+  private(set) var resetCount = 0
   @ObservationIgnored private let getterSetter: GetterSetter
   /// The calendar the record's days and the streak's are counted in, which the reminders' plan
   /// shares. In the app it follows the device's, so that a change of time zone while the app is
@@ -54,7 +57,8 @@ final class PracticeStore {
   /// `getterSetter` must be the store that holds `LearnerVerbs`, since the first launch with a
   /// practice record migrates the review card's schedules from it. A stored record that fails to
   /// decode is not a first launch: it is copied to `PracticeRecord.unreadableKey`, and the store
-  /// starts empty rather than migrating again.
+  /// starts empty rather than migrating again. Every other stored value that fails to decode is
+  /// copied aside the same way (`unreadableKey(for:)`) before the store starts without it.
   init(getterSetter: GetterSetter, calendar: Calendar = .autoupdatingCurrent) {
     self.getterSetter = getterSetter
     self.calendar = calendar
@@ -69,23 +73,48 @@ final class PracticeStore {
       record = Self.migrated(from: getterSetter, calendar: calendar)
       save()
     }
-    lastResult = getterSetter.get(key: LastQuizResult.storageKey).flatMap(LastQuizResult.init(json:))
-    speedRoundBest = getterSetter.get(key: Self.speedRoundBestKey).flatMap { Int($0) }
-    levelBests = getterSetter.get(key: Self.levelBestsKey)
-      .flatMap { $0.data(using: .utf8) }
-      .flatMap { try? JSONDecoder().decode([String: Int].self, from: $0) } ?? [:]
-    dailyStreak = getterSetter.get(key: DailyStreak.storageKey).flatMap(DailyStreak.init(json:)) ?? DailyStreak()
-    challengeResults = getterSetter.get(key: DailyChallengeResult.storageKey)
-      .flatMap { $0.data(using: .utf8) }
-      .flatMap { try? JSONDecoder().decode([DailyChallengeResult].self, from: $0) } ?? []
-    cardDismissal = getterSetter.get(key: Self.cardDismissalKey)
-      .flatMap { Double($0) }
-      .map { Date(timeIntervalSinceReferenceDate: $0) }
+    lastResult = Self.load(LastQuizResult.storageKey, from: getterSetter)
+    speedRoundBest = Self.load(Self.speedRoundBestKey, from: getterSetter)
+    levelBests = Self.load(Self.levelBestsKey, from: getterSetter) ?? [:]
+    dailyStreak = Self.load(DailyStreak.storageKey, from: getterSetter) ?? DailyStreak()
+    challengeResults = Self.load(DailyChallengeResult.storageKey, from: getterSetter) ?? []
+    cardDismissal = Self.load(Self.cardDismissalKey, from: getterSetter)
   }
 
   static let speedRoundBestKey = "speedRoundBest"
   static let levelBestsKey = "levelBests"
   static let cardDismissalKey = "reviewCardDismissal"
+
+  /// Every key the store writes but the record's, each read and written as JSON through `load` and
+  /// `store`. The record has its own path, since its absence means a first launch.
+  static let valueKeys = [LastQuizResult.storageKey, speedRoundBestKey, levelBestsKey, DailyStreak.storageKey, DailyChallengeResult.storageKey, cardDismissalKey]
+
+  /// Where a stored value that fails to decode is copied before anything saves over it, so that a
+  /// build that cannot read a changed format does not cost the learner what a fixed build could
+  /// read. Only the latest failure is kept, since it holds everything done before it.
+  static func unreadableKey(for key: String) -> String {
+    "\(key)Unreadable"
+  }
+
+  /// The value stored as JSON under `key`, nil when nothing is, or when what is fails to decode,
+  /// which is first copied to `unreadableKey(for:)`. The empty string that a reset writes is
+  /// nothing.
+  private static func load<Value: Decodable>(_ key: String, from getterSetter: GetterSetter) -> Value? {
+    guard let stored = getterSetter.get(key: key), !stored.isEmpty else {
+      return nil
+    }
+    if let data = stored.data(using: .utf8), let value = try? JSONDecoder().decode(Value.self, from: data) {
+      return value
+    }
+    getterSetter.backUpUnreadable(stored, to: unreadableKey(for: key))
+    return nil
+  }
+
+  private func store(_ value: some Encodable, at key: String) {
+    if let data = try? JSONEncoder().encode(value), let json = String(data: data, encoding: .utf8) {
+      getterSetter.set(key: key, value: json)
+    }
+  }
 
   var isEmpty: Bool {
     record.isEmpty && lastResult == nil && speedRoundBest == nil && levelBests.isEmpty && dailyStreak.isEmpty
@@ -94,9 +123,7 @@ final class PracticeStore {
   /// A round's results, as they appear: after Ten More, the session's so far.
   func recordResult(_ result: LastQuizResult) {
     lastResult = result
-    if let json = result.json {
-      getterSetter.set(key: LastQuizResult.storageKey, value: json)
-    }
+    store(result, at: LastQuizResult.storageKey)
   }
 
   /// A finished Speed Round's right answers, kept when they beat the best. Returns whether they
@@ -107,7 +134,7 @@ final class PracticeStore {
       return false
     }
     speedRoundBest = correctCount
-    getterSetter.set(key: Self.speedRoundBestKey, value: "\(correctCount)")
+    store(correctCount, at: Self.speedRoundBestKey)
     return true
   }
 
@@ -123,9 +150,7 @@ final class PracticeStore {
       return false
     }
     levelBests[level.rawValue] = score
-    if let data = try? JSONEncoder().encode(levelBests), let json = String(data: data, encoding: .utf8) {
-      getterSetter.set(key: Self.levelBestsKey, value: json)
-    }
+    store(levelBests, at: Self.levelBestsKey)
     return true
   }
 
@@ -133,9 +158,7 @@ final class PracticeStore {
   @discardableResult
   func recordDailySession(at date: Date = .now) -> DailyStreak.Status {
     dailyStreak.recordSession(at: date, calendar: calendar)
-    if let json = dailyStreak.json {
-      getterSetter.set(key: DailyStreak.storageKey, value: json)
-    }
+    store(dailyStreak, at: DailyStreak.storageKey)
     return dailyStreak.status(at: date, calendar: calendar)
   }
 
@@ -157,9 +180,7 @@ final class PracticeStore {
       .sorted { ($0.element.key.day, $0.offset) < ($1.element.key.day, $1.offset) }
       .map(\.element)
     challengeResults = Array(results.suffix(DailyChallengeResult.keptCount))
-    if let data = try? JSONEncoder().encode(challengeResults), let json = String(data: data, encoding: .utf8) {
-      getterSetter.set(key: DailyChallengeResult.storageKey, value: json)
-    }
+    store(challengeResults, at: DailyChallengeResult.storageKey)
   }
 
   /// A quiz's final answer to a question, and how it was reached (`PracticeRecord.Answer`): a
@@ -242,24 +263,31 @@ final class PracticeStore {
   /// for Review and the daily session, and the card offers nothing more that day.
   func dismissCard(at date: Date = .now) {
     cardDismissal = date
-    getterSetter.set(key: Self.cardDismissalKey, value: "\(date.timeIntervalSinceReferenceDate)")
+    store(date, at: Self.cardDismissalKey)
   }
 
   /// Settings' Reset Practice, which forgets the last quiz's results, the Speed Round's best, the
-  /// level bests, and the daily streak too, and keeps the challenges' results. The record is saved empty rather than removed, so that
-  /// the next launch does not migrate the old schedules again. `GetterSetter` cannot remove a key,
-  /// so the last result, the bests, and the streak are saved as empty strings, which read as none.
+  /// level bests, the daily streak, and the review card's dismissal too, and keeps the challenges'
+  /// results. The record is saved empty rather than removed, so that the next launch does not
+  /// migrate the old schedules again. `GetterSetter` cannot remove a key, so the others, and every
+  /// copy of an unreadable value but the challenges', are saved as empty strings, which read as
+  /// none: a copy is an older form of what the learner asked to erase.
   func reset() {
     record.reset()
     save()
     lastResult = nil
-    getterSetter.set(key: LastQuizResult.storageKey, value: "")
     speedRoundBest = nil
-    getterSetter.set(key: Self.speedRoundBestKey, value: "")
     levelBests = [:]
-    getterSetter.set(key: Self.levelBestsKey, value: "")
     dailyStreak = DailyStreak()
-    getterSetter.set(key: DailyStreak.storageKey, value: "")
+    cardDismissal = nil
+    let erased = Self.valueKeys.filter { $0 != DailyChallengeResult.storageKey }
+    for key in erased {
+      getterSetter.set(key: key, value: "")
+    }
+    for key in erased + [PracticeRecord.storageKey] where getterSetter.get(key: Self.unreadableKey(for: key))?.isEmpty == false {
+      getterSetter.set(key: Self.unreadableKey(for: key), value: "")
+    }
+    resetCount += 1
   }
 
   private func save() {

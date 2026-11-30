@@ -11,8 +11,9 @@ import UIKit
 /// QR codes made on the device, so that a practice set needs no server.
 enum QRCode {
   /// Black modules on white, each `moduleSize` points square, with no smoothing between them.
-  /// Medium error correction survives a projector's glare and a phone held at an angle, and a
-  /// hundred-verb list still fits well inside its capacity.
+  /// Medium error correction survives a projector's glare and a phone held at an angle. A practice
+  /// set's code carries at most `PracticeSet.maximumQRCodeListCount` verbs, which keeps it coarse.
+  /// Nil when the text is more than a code holds.
   nonisolated static func image(for text: String, moduleSize: CGFloat = 10) -> UIImage? {
     let filter = CIFilter.qrCodeGenerator()
     filter.message = Data(text.utf8)

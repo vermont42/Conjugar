@@ -89,7 +89,7 @@ nonisolated enum AnalyticsAllowList {
     case .viewCollection:
       return [.collection: viewedCollections, .source: sources]
     case .viewPracticeSet:
-      return [.outcome: .oneOf(["invalid", "opened"]), .source: sources]
+      return [.outcome: .oneOf(["invalid", "opened"]), .source: .oneOf([AnalyticsSource.qrCode.rawValue, AnalyticsSource.sharedLink.rawValue])]
     case .viewVerbView:
       return [.source: sources]
     case .enterBossFight, .gameCenterAuthSucceeded, .startGame, .tapKeepPracticeSet, .tapPlayGame, .tapRateOrReview, .tapResetPractice, .tapRevealReviewCard, .tapSendTutorMessage, .tapShareVerb, .tapShowOnboarding, .tapTenseArticle, .viewInfoBrowseView, .viewInfoView, .viewMastery, .viewModelBrowseView, .viewModelView, .viewOnboardingView, .viewQuizView, .viewResultsView, .viewReviewCard, .viewSettingsView, .viewTutorView, .viewVerbBrowseView, .winBossFight:

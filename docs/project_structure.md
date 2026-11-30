@@ -148,7 +148,7 @@ Conjugar/
 │   │                           #   conjugations a lookup schedules, the irregular cells a review asks, which cells show a key and may
 │   │                           #   raise it (mayRaise, from the engine's marked letters), the record's tense keys and cells
 │   ├── PracticeStore.swift     # Current.practice: the practice record's answers, lookups, due and missed items, the review card's offer, reveal,
-│   │                           #   and day's dismissal, the last quiz's results, the Speed Round's best, each level's best ranked score, the daily streak, Reset Practice, and the migration of LearnerVerbs' old review schedules
+│   │                           #   and day's dismissal, the last quiz's results, the Speed Round's best, each level's best ranked score, the daily streak, the challenges' results, each stored as JSON with a copy of what fails to decode, Reset Practice, and the migration of LearnerVerbs' old review schedules
 │   ├── SpeedRound.swift        # The Speed Round: its constants, the mastered items it may ask, QuizScope.speedRound, and QuizDraw.speedRoundQuestions
 │   │                           #   (each item in turn, never twice running) with speedRoundCells (the irregular cells a mastered key conjugation asks)
 │   ├── DailyChallenge.swift    # The daily challenge: its key (day, level, region) and seed, the draw every device makes (no tú cell unlike its vos), the content version a link carries, the result and its shared text, QuizScope.challenge, and the link's request
@@ -177,7 +177,7 @@ Conjugar/
 │   ├── LastQuizResult.swift    # The last round's results that the Quiz tab's hub shows: a kind and subject (not a title), level, counts, score, date
 │   ├── QuizScope.swift         # What a quiz asks about: every verb, My Verbs, Test Me's one verb, a collection, a custom choice, or a practice set; its Kind (one case per quiz the app starts, a record session's, a model practice's, and a challenge's details as payloads, and runsInSheet), question count (a round of ten, or Test Me's three), source, title, a practice set's or challenge's level, the old mode flags as readers of the kind, isRanked (the allVerbs kind only), mixesChoiceQuestions, sendsQuestionCounts, shufflesQuestions, continues, startsLiveActivity, showsVerbLink, pool(level:), band(level:)
 │   ├── CustomQuiz.swift        # The Quiz tab's Custom choice: chosen tenses and a QuizVerbSet (all, a band, a collection, a shared list of infinitives, My Verbs), each the level's when unchosen; stored as tenses=…&verbs=… (or infinitives=…); QuizScope.custom
-│   ├── PracticeSet.swift       # A custom quiz shared as a link or a QR code: the conjugar://quiz/set link both ways, My Verbs shared as a list (at most 100), the level that travels, the scope its quiz asks, the share text; PracticeSetRequest
+│   ├── PracticeSet.swift       # A custom quiz shared as a link or a QR code: the conjugar://quiz/set link both ways, My Verbs shared as its starred verbs (at most 100 in a link, 30 in a code), the share menu's note, the level that travels, the scope its quiz asks, the share text; PracticeSetRequest and the source a set reports
 │   ├── QuizState.swift         # notStarted / inProgress / finished / quit
 │   ├── QuizLinkAction.swift    # What the Quiz tab does with a quiz/start, quiz/daily, or quiz/challenge request: return to the quiz under way, show a taken challenge's result, refuse a day after today, or start, popping the results and noting a link from another version
 │   ├── ConjugationResult.swift # What an answered question earned: totalMatch (10) / secondAttemptMatch (5) / noMatch
@@ -253,7 +253,7 @@ Conjugar/
 │   ├── HapticPlayerReal.swift  # UIKit feedback generators, held and re-prepare()d for low latency
 │   ├── EqualWidthRow.swift     # A Layout of equal-width children whose ideal width is honest, for ViewThatFits (the Quiz tab's
 │   │                           #   tiles and Settings' levels)
-│   ├── FlowLayout.swift        # A Layout that wraps its children into rows (the related-verb chips, the Quiz tab's My Verbs chips, centered; a sentence's words, centered vertically)
+│   ├── FlowLayout.swift        # A Layout that wraps its children into rows (the related-verb chips, the Quiz tab's My Verbs chips, centered; a sentence's words, centered vertically; a row spacing of its own for chips whose 44-point targets are taller than their capsules)
 │   ├── IntExtension.swift      # Int.timeString — elapsed seconds as h:mm:ss
 │   ├── KillSwitches.swift      # Compile-time screenshot kill switches: TipDisplay, OnboardingDisplay, TutorDisplay
 │   ├── Layout.swift            # Spacing/geometry constants (8/16/24 pt, readingWidth 680, cornerRadius 12)
@@ -274,7 +274,7 @@ Conjugar/
 │   ├── ReviewPrompter.swift    # Protocol for review-prompting behavior
 │   ├── ReviewPrompterReal.swift   # SKStoreReviewController prompting at usage intervals
 │   ├── ReviewPrompterStub.swift   # Canned no-op for tests
-│   ├── SpanishText.swift       # AttributedString(spanish:) and Text(spanish:): text that VoiceOver reads in a Spanish voice
+│   ├── SpanishText.swift       # AttributedString(spanish:) and Text(spanish:): text that VoiceOver reads in a Spanish voice; SpanishMarks, which tags the Spanish arguments of a localized line (a diagnosis, a choice's reason); SpokenAnnouncement, which posts an announcement with UIKit's speech language on its Spanish runs
 │   ├── RichText.swift          # Parses Info markup (^…^ ~…~ $…$ %…%) into RichTextBlock / TextSegment
 │   ├── SearchPrompt.swift      # longestFitting: the longest search prompt of a ladder that the UIKit field will not
 │   │                           #   truncate, from the measured field geometry; used by the Verbs tab
@@ -332,7 +332,7 @@ Conjugar/
     ├── SettingsView.swift      # Settings: pickers, app-icon picker, ratings, Game Center (Enable, or View Leaderboards and View Achievements once signed in), onboarding reshow, Play
     ├── TutorTestView.swift     # Batch tutor harness (~30 queries, ShareLink export); reached by triple-tapping the tutor title
     ├── TutorView.swift         # The conjugation-tutor chat screen
-    ├── SpanishLetterKeyRow.swift  # á é í ó ú ü ñ keys with an insert closure; replaces the Verbs sort picker while search is focused
+    ├── SpanishLetterKeyRow.swift  # á é í ó ú ü ñ keys with an insert closure; replaces the Verbs sort picker while search is focused; LetterKeysPlacement, the quiz's keys under the field on an iPad at any width and over the keyboard on an iPhone
     ├── VerbCollectionView.swift  # A featured collection's page; VerbCollectionBar (progress, Quiz, Share; also on every model's page);
     │                           #   the Models tab's VerbCollectionRowLabel (a row, or a card on iPad) and CollectionProgressBar
     ├── VerbEssentialsRowView.swift  # A Verb Essentials row other than the field's: its tense, its person (yo, or él for pidió), and the answered form with how it went, a given form, or a
@@ -450,6 +450,7 @@ ConjugarTests/
 │   │                                   #   conjugations a lookup schedules and a review asks
 │   ├── PracticeRecordTests.swift       # The practice record and its store: the ladder through answers and lookups, due and missed order, the
 │   │                                   #   review card's offer and caption, a relaunch, the migration, a reset that stays
+│   ├── PracticeStoreStorageTests.swift # What the practice store keeps: today's stored string of each value pinned, a value that fails to decode copied aside, a reset erasing the copies
 │   ├── QuizPracticeTests.swift         # Every answer recorded as given by every scope, a quit keeping them, and the default quiz's due items
 │   ├── PracticeAnswerTests.swift       # What an answer does to the record: each kind of answer, a re-ask and a repair leaving the miss, which
 │   │                                   #   cells raise a key, the cell missed asked again, the quiz's clock across days, an old record decoding
@@ -484,7 +485,7 @@ ConjugarTests/
 │   │                                   #   questions first; the ranked round half irregular, choice included, with no due item; the same second attempt unspent
 │   ├── QuizScopeTests.swift            # The scoped quiz: My Verbs and Test Me draws, defective verbs, region and vos, ranking, and every scope the app starts pinned for ranking, sheet, and Live Activity
 │   ├── CustomQuizTests.swift           # The custom quiz: the stored form and its keys, the scope, never ranked, a choice that asks nothing, and sessions over chosen tenses, verbs, or both
-│   ├── PracticeSetTests.swift          # Practice sets: the pinned link, every set's round trip, links that name nothing, My Verbs as a capped list, the level that travels, the scope and its session, the share text, the QR code read back; the quiz/set route (in AppRouterTests)
+│   ├── PracticeSetTests.swift          # Practice sets: the pinned link, every set's round trip, links that name nothing, a long link capped, My Verbs as its starred verbs, the level that travels, the scope and its session, the share text and menu note, the code's thirty verbs and its densest case read back; the quiz/set route and the source it reports (in AppRouterTests)
 │   ├── QuizGradingTests.swift          # Accepted answers (pronouns, spacing, each standard variant), the 2010 spelling, per-tense person rotation
 │   ├── QuizCorrectionTests.swift       # The held correction's state machine: hold, clock, Continue, the last question
 │   ├── QuizSecondAttemptTests.swift    # One more try: a slip waits with the clock running, half points on a right second attempt, a second slip to the correction
@@ -542,12 +543,13 @@ ConjugarTests/
     ├── ConjugationTextTests.swift      # The shared conjugation renderer
     ├── EtymologyTextTests.swift        # The etymology markup renderer
     ├── InfoTests.swift                 # The rich-text parser, the Info model, and every article link in en and es
+    ├── LetterKeysPlacementTests.swift  # The quiz's letter keys: under the field on an iPad, by device rather than width, and over the keyboard on an iPhone
     ├── SettingsViewTests.swift         # Settings-screen state
     ├── SymbolValidityTests.swift       # Every systemName: literal in all three targets resolves to a real SF Symbol
-    ├── VerbBrowseReviewCardTests.swift # The review card's model: chosen once per opening, Suppress Review Card, the reveal, the dismissal, each signal once
+    ├── VerbBrowseReviewCardTests.swift # The review card's model: chosen once per opening and after Reset Practice, Suppress Review Card, the reveal, the dismissal, each signal once
     ├── VerbBrowseSearchTests.swift     # The Verbs tab's search model: what shows, the selection across each change, Return, each report, before the index, a requested search, letter order
     ├── RowLabelTests.swift             # The rows' Spanish titles, a row's stripe or highlight, a collection's progress
-    └── VoiceOverLabelTests.swift       # What VoiceOver reads for the model pill (no ☛) and the review card, with the Spanish tagged Spanish
+    └── VoiceOverLabelTests.swift       # What VoiceOver reads for the model pill (no ☛), the review card, the question card, a results row, a diagnosis, a choice's reason and announcement, with the Spanish tagged Spanish; an announcement's UIKit speech language; no placeholder-only key in the catalog
 
 docs/                           # Claude's output that holds information and is not a plan: research, audits, playbooks,
 │                               #   reference guides, drafts. See CLAUDE.md § Prompts, Plans, and Documents

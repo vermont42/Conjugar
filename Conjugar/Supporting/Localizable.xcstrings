@@ -4,28 +4,6 @@
     "%@" : {
       "shouldTranslate" : false
     },
-    "%@ %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
-    "%@: %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@: %2$lld"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
     "Accessibility.speak" : {
       "localizations" : {
         "en" : {
@@ -4375,6 +4353,22 @@
         }
       }
     },
+    "ModelPractice.collapsed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plegado"
+          }
+        }
+      }
+    },
     "ModelPractice.descriptionAll" : {
       "localizations" : {
         "en" : {
@@ -4403,6 +4397,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lo esencial del verbo con los diez verbos más frecuentes de este modelo."
+          }
+        }
+      }
+    },
+    "ModelPractice.expanded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplegado"
           }
         }
       }
@@ -5239,6 +5249,22 @@
         }
       }
     },
+    "PersonalBest.announceBest %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your best: %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu récord: %lld."
+          }
+        }
+      }
+    },
     "PersonalBest.best %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5634,6 +5660,22 @@
         }
       }
     },
+    "PracticeSet.qrCodeHolds %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code holds the first %1$lld of the set’s %2$lld verbs. Share the link to send them all."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este código contiene los primeros %1$lld de los %2$lld verbos de la serie. Comparte el enlace para enviarlos todos."
+          }
+        }
+      }
+    },
     "PracticeSet.qrCodeLabel" : {
       "localizations" : {
         "en" : {
@@ -5646,6 +5688,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Código QR que abre esta serie de práctica"
+          }
+        }
+      }
+    },
+    "PracticeSet.qrCodeUnavailableDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This practice set is more than a QR code can hold. Share its link instead."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta serie de práctica no cabe en un código QR. Comparte su enlace."
+          }
+        }
+      }
+    },
+    "PracticeSet.qrCodeUnavailableTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No QR Code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin código QR"
           }
         }
       }
@@ -5714,6 +5788,78 @@
         }
       }
     },
+    "PracticeSet.sharesLatestStarredVerbs %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shares the latest %1$lld of your %2$lld starred verbs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte los %1$lld más recientes de tus %2$lld verbos con estrella"
+          }
+        }
+      }
+    },
+    "PracticeSet.sharesNoStarredVerbs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No verb is starred, so the level chooses the verbs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay verbos con estrella, así que el nivel elige los verbos"
+          }
+        }
+      }
+    },
+    "PracticeSet.sharesStarredVerbs %lld" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Shares your starred verb"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Shares your %lld starred verbs"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Comparte tu verbo con estrella"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Comparte tus %lld verbos con estrella"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "PracticeSet.shareText %@ %@ %@" : {
       "localizations" : {
         "en" : {
@@ -5742,6 +5888,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar código QR"
+          }
+        }
+      }
+    },
+    "PracticeSet.starredVerbs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starred Verbs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbos con estrella"
           }
         }
       }
@@ -5986,22 +6148,6 @@
         }
       }
     },
-    "Quiz.elapsed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elapsed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcurrido"
-          }
-        }
-      }
-    },
     "Quiz.exercises" : {
       "localizations" : {
         "en" : {
@@ -6062,22 +6208,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Incorrecto."
-          }
-        }
-      }
-    },
-    "Quiz.lastAnswer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last Answer"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Respuesta Anterior"
           }
         }
       }
@@ -6250,38 +6380,6 @@
         }
       }
     },
-    "Quiz.progress" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Progress"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Progreso"
-          }
-        }
-      }
-    },
-    "Quiz.pronoun" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pronoun"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pronombre"
-          }
-        }
-      }
-    },
     "Quiz.questionsLabel" : {
       "localizations" : {
         "en" : {
@@ -6314,22 +6412,6 @@
         }
       }
     },
-    "Quiz.restart" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restart"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reiniciar"
-          }
-        }
-      }
-    },
     "Quiz.scope" : {
       "localizations" : {
         "en" : {
@@ -6358,6 +6440,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Puntuación"
+          }
+        }
+      }
+    },
+    "Quiz.scoreSoFar %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Score: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puntuación: %lld"
           }
         }
       }
@@ -6410,18 +6508,18 @@
         }
       }
     },
-    "Quiz.tense" : {
+    "Quiz.timeElapsed %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tense"
+            "value" : "Time Elapsed: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiempo"
+            "value" : "Tiempo transcurrido: %@"
           }
         }
       }
@@ -6438,22 +6536,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inténtalo una vez más."
-          }
-        }
-      }
-    },
-    "Quiz.verb" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verb"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbo"
           }
         }
       }
@@ -6938,6 +7020,22 @@
         }
       }
     },
+    "Results.correctAnswerLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct Answer:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta Correcta:"
+          }
+        }
+      }
+    },
     "Results.exampleHint" : {
       "localizations" : {
         "en" : {
@@ -6970,6 +7068,22 @@
         }
       }
     },
+    "Results.firstTryLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First Try:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primer intento:"
+          }
+        }
+      }
+    },
     "Results.secondTry" : {
       "localizations" : {
         "en" : {
@@ -6982,6 +7096,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Segundo intento"
+          }
+        }
+      }
+    },
+    "Results.spokenAskedAgain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asked again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta repetida."
+          }
+        }
+      }
+    },
+    "Results.spokenCorrect" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correcto."
+          }
+        }
+      }
+    },
+    "Results.spokenCorrectAnswer %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct answer: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta correcta: %@."
+          }
+        }
+      }
+    },
+    "Results.spokenFirstTry %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First try: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primer intento: %@."
+          }
+        }
+      }
+    },
+    "Results.spokenSecondTry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right on the second try."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correcto al segundo intento."
+          }
+        }
+      }
+    },
+    "Results.spokenYourAnswer %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu respuesta: %@."
           }
         }
       }
@@ -7018,22 +7228,6 @@
         }
       }
     },
-    "Results.time" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo"
-          }
-        }
-      }
-    },
     "Results.title" : {
       "localizations" : {
         "en" : {
@@ -7046,6 +7240,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resultados"
+          }
+        }
+      }
+    },
+    "Results.yourAnswerLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Answer:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu Respuesta:"
           }
         }
       }
@@ -7990,6 +8200,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu récord: %lld"
+          }
+        }
+      }
+    },
+    "SpeedRound.correctSoFar %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correctas: %lld"
           }
         }
       }

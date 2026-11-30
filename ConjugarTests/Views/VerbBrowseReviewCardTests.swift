@@ -2,8 +2,9 @@
 //  VerbBrowseReviewCardTests.swift
 //  ConjugarTests
 //
-//  The review card above the verb list: its choice once per opening, Suppress Review Card, the
-//  reveal and the dismissal it records, and the signals it sends once each.
+//  The review card above the verb list: its choice once per opening and again after Reset
+//  Practice, Suppress Review Card, the reveal and the dismissal it records, and the signals it
+//  sends once each.
 //  `LookupAndRevealTests` covers how far a reveal moves an item and what a dismissal leaves due.
 //  Copyright © 2026 Josh Adams. All rights reserved.
 //
@@ -63,6 +64,26 @@ struct VerbBrowseReviewCardTests {
     model.listAppeared()
     #expect(model.card?.offer.entry.infinitive == "tener")
     #expect(model.card?.isRevealed == true)
+  }
+
+  /// A card chosen before Reset Practice would offer a verb whose schedule is gone, so it hides at
+  /// once, and the list's next appearance chooses from the empty record.
+  @Test func aResetHidesTheCardAndTheListChoosesAgain() {
+    let model = makeCard()
+    model.listAppeared()
+    #expect(model.shownCard?.offer.entry.infinitive == "tener")
+
+    practice.reset()
+    #expect(model.shownCard == nil)
+    model.listAppeared()
+    #expect(model.card == nil)
+
+    practice.recordLookup("ir", restarts: true, at: daysAgo(5))
+    model.listAppeared()
+    #expect(model.shownCard == nil, "Only the first appearance after a reset chooses again.")
+    model.appEnteredBackground()
+    model.appBecameActive()
+    #expect(model.shownCard?.offer.entry.infinitive == "ir")
   }
 
   @Test func aReturnFromTheBackgroundChoosesAgain() {
