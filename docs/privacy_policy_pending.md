@@ -1531,7 +1531,7 @@ bullet in section 2. The published policy says identifiers are "salted and hashe
 salted. Conjuguer's pedagogy fix plan found it, in its own app and in both siblings. **Josh chose to
 reword the line rather than set a salt for Konjugieren and Conjuguer (2026-11-29)**, since a salt
 set now would change every install's hash and the dashboard would count each as new once. This
-section stages the same wording here, for Josh to confirm. The servers' second hashing is
+section stages the same wording here, which Josh confirmed (2026-11-29). The servers' second hashing is
 unchanged, so the bullet after it and the paragraph about reconstructing identifiers stand.
 
 ### English

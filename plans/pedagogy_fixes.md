@@ -53,7 +53,7 @@ decisions a phase builds.
 | 14 | Done | 2026-11-29 | `26c6948` | S1, S3, S4, S6, S8 | None |
 | 15 | Done | 2026-11-29 | `1ede9a9` | S2, S5, S7 | None |
 | 16 | Done | 2026-11-29 | `3805d63` | T1 to T9 | None |
-| Closing | Done | 2026-11-29 | `ba59384` | The audit; the custom quiz's launch trap; the salt's line, staged | None; Josh confirms the salt's line |
+| Closing | Done | 2026-11-29 | `ba59384` | The audit; the custom quiz's launch trap; the salt's line, staged | None; Josh confirmed the salt's line (2026-11-29) |
 
 ## Verdict
 
@@ -4295,7 +4295,7 @@ reads the wall clock for a date it compares, and no suite shares a generator bet
   - **The salt** (Conjuguer's P7): real here. `privacy_policy3.txt` says identifiers are "salted
     and hashed" and `AnalyticsReal` sets no salt. Josh chose for both siblings to reword the line
     rather than set a salt, so `privacy_policy_pending.md` § Hashed, not salted stages the same
-    wording in both languages, **for Josh to confirm**. The SDK's defaults, which section 4 lists
+    wording in both languages. **Josh confirmed it as staged (2026-11-29).** The SDK's defaults, which section 4 lists
     more briefly than 2.14.1 sends them, are `docs/release.md` step 14.
   - **A QR code's densest list** (Konjugieren's Phase 11): `PracticeSetTests` already ranks
     infinitives by their percent-encoded length. **A collection keyed by a verb** (Konjugieren's
