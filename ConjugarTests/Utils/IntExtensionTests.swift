@@ -11,7 +11,7 @@ import Testing
 
 @MainActor
 struct IntExtensionTests {
-  @Test(arguments: [(42, "42"), (142, "2:22"), (3601, "1:00:01")])
+  @Test(arguments: [(0, "0:00"), (5, "0:05"), (42, "0:42"), (59, "0:59"), (60, "1:00"), (142, "2:22"), (3601, "1:00:01")])
   func timeString(seconds: Int, expected: String) {
     #expect(seconds.timeString == expected)
   }

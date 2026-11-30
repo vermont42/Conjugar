@@ -253,17 +253,17 @@ class Quiz {
     }
   }
 
-  /// How many of a Review's or My Mistakes' items the settings let a session ask, which the Quiz
-  /// tab shows before it starts.
-  func askableCount(for session: QuizRecordSession) -> Int {
-    session.items(from: practice, at: now()).filter { sessionAsks($0, allows: settingsAllow) }.count
+  /// How many of a Review's or My Mistakes' items the settings let a session ask at `date`, which
+  /// the Quiz tab shows before it starts.
+  func askableCount(for session: QuizRecordSession, at date: Date? = nil) -> Int {
+    session.items(from: practice, at: date ?? now()).filter { sessionAsks($0, allows: settingsAllow) }.count
   }
 
-  /// Whole days until an item a Review could ask falls due, 1 for tomorrow, which the Review row
-  /// says while nothing is due. Nil when nothing it could ask waits, such as a vosotros pattern
-  /// missed in Spain by a learner now in Latin America.
-  func daysUntilNextReview() -> Int? {
-    practice.daysUntilNextDue(at: now()) { [self] item in sessionAsks(item, allows: settingsAllow) }
+  /// Whole days from `date` until an item a Review could ask falls due, 1 for tomorrow, which the
+  /// Review row says while nothing is due. Nil when nothing it could ask waits, such as a vosotros
+  /// pattern missed in Spain by a learner now in Latin America.
+  func daysUntilNextReview(at date: Date? = nil) -> Int? {
+    practice.daysUntilNextDue(at: date ?? now()) { [self] item in sessionAsks(item, allows: settingsAllow) }
   }
 
   /// Whether a Review or My Mistakes session would ask the item, as `QuizDraw.sessionQuestions`
@@ -1274,14 +1274,9 @@ class Quiz {
       totalQuestions: questionCount,
       score: score,
       correctCount: correctCount,
-      elapsedTime: settings.quizClock == .show ? Quiz.formatMinutesSeconds(elapsedTime) : nil,
+      elapsedTime: settings.quizClock == .show ? elapsedTime.timeString : nil,
       isFinished: isFinished
     )
-  }
-
-  /// Seconds → "m:ss", minutes kept below one, so that a countdown reads 1:00, then 0:59.
-  static func formatMinutesSeconds(_ seconds: Int) -> String {
-    String(format: "%d:%02d", seconds / 60, seconds % 60)
   }
 
   /// How often the timer refreshes the clock: often enough that a second shown is never much late.

@@ -13,7 +13,6 @@ struct PracticeSetView: View {
   let request: PracticeSetRequest
   @Environment(\.dismiss) private var dismiss
   @Environment(\.horizontalSizeClass) private var sizeClass
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isQuizzing = false
   @State private var hasSignaledView = false
 
@@ -73,10 +72,7 @@ struct PracticeSetView: View {
       VStack(spacing: isLarge ? Layout.tripleDefaultSpacing * 2 : Layout.tripleDefaultSpacing) {
         VStack(spacing: Layout.defaultSpacing) {
           Image(systemName: "graduationcap.fill")
-            .font(.system(size: isLarge ? 140 : 80, weight: .semibold))
-            .foregroundStyle(
-              LinearGradient(colors: [.customYellow, .customYellow.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-            )
+            .heroSymbol(size: isLarge ? 140 : 80)
             .accessibilityHidden(true)
 
           Text(L.PracticeSet.title)
@@ -122,56 +118,24 @@ struct PracticeSetView: View {
         keepButton(practiceSet)
       }
       .padding(Layout.doubleDefaultSpacing)
-      .frame(maxWidth: isLarge ? Layout.readingWidth : 560)
-      .frame(maxWidth: .infinity)
+      .readingWidth(isLarge ? Layout.readingWidth : 560)
     }
   }
 
   /// Start, disabled and still for a set that asks nothing.
-  @ViewBuilder
   private func startButton(isEnabled: Bool) -> some View {
-    let base = Button(L.Quiz.start) { isQuizzing = true }
+    Button(L.Quiz.start) { isQuizzing = true }
       .buttonStyle(PrimaryButtonStyle())
       .disabled(!isEnabled)
       .opacity(isEnabled ? 1 : 0.4)
       .accessibilityHint(isEnabled ? L.PracticeSet.startHint : L.CustomQuiz.nothingToAsk)
       .accessibilityIdentifier("practice_set_start_button")
-
-    if reduceMotion || !isEnabled {
-      base
-    } else {
-      base.phaseAnimator([1.0, 1.1]) { content, scale in
-        content.scaleEffect(scale)
-      } animation: { _ in
-        .easeInOut(duration: 0.9)
-      }
-    }
+      .breathing(isEnabled)
   }
 
-  private static let chipLimit = 12
-
   private func verbChips(_ infinitives: [String]) -> some View {
-    let shown = infinitives.prefix(Self.chipLimit)
-    let hiddenCount = infinitives.count - shown.count
-    return FlowLayout(spacing: Layout.defaultSpacing, centersRows: true) {
-      ForEach(Array(shown), id: \.self) { infinitive in
-        Text(spanish: VerbMap.shared.entry(for: infinitive)?.citationForm ?? infinitive)
-          .font(isLarge ? .title3 : .subheadline)
-          .fontDesign(.serif)
-          .foregroundStyle(Color.customYellow)
-          .padding(.horizontal, 10)
-          .padding(.vertical, 6)
-          .background(Color.customYellow.opacity(0.08), in: Capsule())
-      }
-      if hiddenCount > 0 {
-        Text(L.Quiz.moreVerbs(count: hiddenCount))
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-          .padding(.vertical, 6)
-      }
-    }
-    .frame(maxWidth: .infinity)
-    .accessibilityIdentifier("practice_set_verbs")
+    VerbChips(citationForms: infinitives.map { VerbMap.shared.entry(for: $0)?.citationForm ?? $0 }, isLarge: isLarge)
+      .accessibilityIdentifier("practice_set_verbs")
   }
 
   /// Keeping replaces the learner's own custom quiz, which the footer says. A kept set asks the

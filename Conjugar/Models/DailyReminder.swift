@@ -136,4 +136,13 @@ extension World {
   func rescheduleReminders(now: Date = .now) {
     DailyReminderPlan.reschedule(with: reminderScheduler, settings: settings, practice: practice, now: now)
   }
+
+  /// Settings' Reset Practice: the practice record and what `PracticeStore.reset()` forgets with
+  /// it, the first opens that the review card's schedules start from, and the reminders, whose
+  /// text and days counted on the record.
+  func resetPractice(now: Date = .now) {
+    practice.reset()
+    learnerVerbs.forgetOpenHistory()
+    rescheduleReminders(now: now)
+  }
 }

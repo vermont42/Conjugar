@@ -177,6 +177,9 @@ Conjugar/
 │   │                           #   Mastery page counts it (a level's patterns, or core verbs fully mastered at Advanced), and the report to Game Center
 │   ├── Mastery.swift           # The Mastery page's model: MasteryState (mastered at the third box, learning, not yet practiced), each level's
 │   │                           #   regular patterns as endings-by-persons grids, the 50 most frequent irregular verbs' key conjugations the level asks, counts
+│   ├── QuizHubModel.swift      # The Quiz tab hub's rows at one date, from the practice store, the settings, and the quiz: each row's line and Action (start a scope,
+│   │                           #   share a taken challenge, open Mastery or Verb Models), the level's best, the last result and its days; QuizRecordSession's row text
+│   ├── QuizCountLine.swift     # "Correct: 8 / 10 · Second Try: 1", which the results and the hub's last result both begin with
 │   ├── LastQuizResult.swift    # The last round's results that the Quiz tab's hub shows: a kind and subject (not a title), level, counts, score, date; Kind.title(subject:), the name a running quiz shows too
 │   ├── QuizScope.swift         # What a quiz asks about: its Kind (one case per quiz the app starts, each mode's state as its payload: a collection, a custom choice, a practice set, a record session, a model practice, a challenge; runsInSheet), verbs, question count (a round of ten, or Test Me's three), source, title; custom, collection, and level read from the kind; every rule a switch over the kind with no default (isRanked, sendsQuestionCounts, sendsDuration, reportsEveryRound, shufflesQuestions, continues, anotherRound, reasksMisses, startsLiveActivity, countsTowardLevelTip, showsVerbLink, headsQuestionsWithName, asksByLevel); its name and a last result's subject; pool(level:), band(level:)
 │   ├── CustomQuiz.swift        # The Quiz tab's Custom choice: chosen tenses and a QuizVerbSet (all, a band, a collection, a shared list of infinitives, My Verbs), each the level's when unchosen; stored as tenses=…&verbs=… (or infinitives=…); QuizScope.custom
@@ -258,7 +261,7 @@ Conjugar/
 │   ├── EqualWidthRow.swift     # A Layout of equal-width children whose ideal width is honest, for ViewThatFits (the Quiz tab's
 │   │                           #   tiles and Settings' levels)
 │   ├── FlowLayout.swift        # A Layout that wraps its children into rows (the related-verb chips, the Quiz tab's My Verbs chips, centered; a sentence's words, centered vertically; a row spacing of its own for chips whose 44-point targets are taller than their capsules)
-│   ├── IntExtension.swift      # Int.timeString — elapsed seconds as h:mm:ss
+│   ├── IntExtension.swift      # Int.timeString — seconds as m:ss, or h:mm:ss past an hour: the quiz's clock, the Speed Round's countdown, the results, the Live Activity
 │   ├── KillSwitches.swift      # Compile-time screenshot kill switches: TipDisplay, OnboardingDisplay, TutorDisplay
 │   ├── Layout.swift            # Spacing/geometry constants (8/16/24 pt, readingWidth 680, cornerRadius 12)
 │   ├── LiveActivities.swift    # Protocol: start / update / end the quiz Live Activity, driven from Quiz.swift via Current
@@ -271,7 +274,8 @@ Conjugar/
 │   ├── ReminderSchedulerSpy.swift   # Records the reminders scheduled, and grants or refuses permission, under unit and UI tests
 │   ├── ReminderNotificationDelegate.swift  # Opens a tapped reminder's link through AppRouter; shows nothing while the app is open
 │   ├── Modifiers.swift         # The design system: card(), metadataPill(), linguistic(), numeric(), speakOnTapFlash(),
-│   │                           #   copyOnLongPress() (a Copy context menu and VoiceOver action), serifTitle(), Color.zebraStripe and listRow, PrimaryButtonStyle,
+│   │                           #   copyOnLongPress() (a Copy context menu and VoiceOver action), serifTitle(), goldCapsule(), hubTile(), breathing(), heroSymbol(size:),
+│   │                           #   Color.zebraStripe and listRow, PrimaryButtonStyle,
 │   │                           #   WrappingTitle and wrappingTitleBar (a screen title in the content, where it wraps; the bar inline)
 │   ├── QRCode.swift            # A QR code made on the device with Core Image, black on white, for a practice set
 │   ├── RatingsFetcher.swift    # Fetches App Store ratings from the iTunes API for the Settings screen
@@ -318,8 +322,14 @@ Conjugar/
     ├── MyVerbsList.swift       # The verb list's My Verbs: Starred, then Recent with Clear, swipes to remove, the alerts that ask first, and the empty state
     ├── ModelView.swift         # Model detail: header pills, the pronoun-by-tense grid, the model's collection bar, its practice card, and the verbs using the model, by frequency or alphabetically
     ├── OnboardingView.swift    # The paged first-launch welcome tour (welcome, four content sheets, tutor, game preview)
-    ├── QuizSheet.swift         # A quiz in a sheet with a Quiz of its own over a QuizScope: Test Me, a collection's Quiz, a model's practice, and a practice set's Start; holds links in AppRouter while up, and quits its quiz if it goes away mid-question
-    ├── QuizView.swift          # The Quiz tab's start screen, the practice hub (scope symbol, All Verbs / My Verbs / Custom picker, the questions, minutes, and level-menu tiles or the custom summary, chips, Start, the From Your Practice rows for Review, My Mistakes, Mastery, and Last Quiz, the Exercises rows for Verb Essentials, Verb Models, Name the Form, Complete the Sentence, and Speed Round, the level's personal best under Start, small View Leaderboard and View Achievements buttons) and gameplay: prompt, framed answer field, a Verb Essentials verb's rows around the field, Name the Form's prompt, chips, and Check, a sentence's English and Draft pill, a choice in the field's place with its region pill, held correction, a re-ask's pill, score, the time while the quiz clock shows it, Ten More; pushes a correction's links; a sheet mode for QuizSheet
+    ├── QuizSheet.swift         # The quiz's other host: a sheet with a Quiz of its own over a QuizScope (Test Me, a collection's Quiz, a model's practice, and a practice set's Start), its own stack, the questions, then the results in place; holds links in AppRouter while up, and quits its quiz if it goes away mid-question
+    ├── QuizTab.swift           # The Quiz tab's host: its stack, the hub or the questions, the pushed results, the quiz links (QuizLinkAction) and the challenge's notes, the Game Center prompt, the hub's date moved on at midnight, a Speed Round's time-up
+    ├── QuizHubView.swift       # The practice hub (scope symbol, All Verbs / My Verbs / Custom picker, the questions, minutes, and level-menu tiles or the custom summary and its Share, chips, Start, the level's best, the From Your Practice and Exercises rows drawn from QuizHubModel, Last Quiz, View Leaderboard and View Achievements); TabQuizScope
+    ├── QuizView.swift          # A running quiz's questions, in either host: prompt, framed answer field, a Verb Essentials verb's rows around the field, Name the Form's prompt, chips, and Check, a sentence's English and Draft pill, a choice in the field's place with its region pill, held correction, a re-ask's pill, score, the time while the quiz clock shows it, Quit; pushes a correction's links onto the host's stack; QuizRun, a start's and a finish's sounds, announcements, and signals
+    ├── QuizAnswerDraft.swift   # What is typed for the question on screen: the text, its selection (a letter key's insert), and Name the Form's tense and person (recognitionAnswer(for:))
+    ├── AnswerFocus.swift       # Gives the quiz's answer field the keyboard after a delay, if the question still wants it, cancelling the request still waiting
+    ├── QuizContinueButton.swift # Continue under a held correction or a choice's sentences, with the id the quiz scrolls to
+    ├── VerbChips.swift         # A quiz's verbs as gold chips, twelve and "+N more": My Verbs on the hub, a practice set's list
     ├── CustomQuizView.swift    # The Custom segment's editor of tenses and verbs, its Models list, and the summary card on the start screen and a practice set's sheet
     ├── PracticeSetView.swift   # A shared practice set's sheet (Start, disabled with a line for a set that asks nothing; Keep as My Custom Quiz; "Practice Set Not Found") and its full-screen QR code
     ├── QuizCorrectionView.swift # A wrong answer's held correction: the two answers with their differing letters marked (a Name the Form answer's wrong parts, and
@@ -462,6 +472,10 @@ ConjugarTests/
 │   │                                   #   stops at the second box, a dismissal hides the card for the day and leaves its items due
 │   ├── QuizRecordSessionTests.swift    # Review and My Mistakes: items beyond the level, a verb's key conjugations together, rounds of ten then the rest,
 │   │                                   #   a mistake leaving once right and not returning in Ten More, the region, no score and no counts
+│   ├── QuizHubModelTests.swift         # The hub's rows at an injected date: Review and My Mistakes off at 0 and Review's next due day, the Speed Round locked
+│   │                                   #   below five, a taken challenge offering Share and the next day's starting, the lists, the last result's days
+│   ├── QuizCountLineTests.swift        # The count line's second try, only when there was one
+│   ├── ResetPracticeTests.swift        # World.resetPractice(now:): the record, the first opens, and the reminders rescheduled
 │   ├── QuizHubTests.swift              # The last quiz's results: the stored form, each scope's kind and title, a relaunch, Reset, and
 │   │                                   #   what a finished round, Ten More, a quit, a Review, a verb page, and a collection keep
 │   ├── AchievementTests.swift          # Achievements: each ID pinned, the points, the verbs, an empty record, each level's patterns earning its own and
@@ -534,7 +548,7 @@ ConjugarTests/
 │   ├── GameCenterFakeTests.swift       # The Game Center double's behavior
 │   ├── GameCenterPromptTests.swift     # Pins the Game Center opt-in gating
 │   ├── GetterSetterRealTests.swift     # UserDefaults-backed storage
-│   ├── IntExtensionTests.swift         # Int.timeString formatting
+│   ├── IntExtensionTests.swift         # Int.timeString: m:ss under an hour, minutes kept below one, h:mm:ss past it
 │   ├── RatingsFetcherTests.swift       # iTunes-API parsing, through a stub session handed to the fetcher
 │   ├── ReminderSchedulerRealTests.swift  # Two plans in quick succession leave the second's reminders, through a center the test orders
 │   ├── ReviewPrompterRealTests.swift   # Review-prompt interval logic
@@ -547,6 +561,7 @@ ConjugarTests/
     ├── ConjugationTextTests.swift      # The shared conjugation renderer
     ├── EtymologyTextTests.swift        # The etymology markup renderer
     ├── InfoTests.swift                 # The rich-text parser, the Info model, and every article link in en and es
+    ├── QuizAnswerDraftTests.swift      # A letter key at the end, at the cursor, or over a selection; when a Name the Form answer is complete
     ├── LetterKeysPlacementTests.swift  # The quiz's letter keys: under the field on an iPad, by device rather than width, and over the keyboard on an iPhone
     ├── SettingsViewTests.swift         # Settings-screen state
     ├── SymbolValidityTests.swift       # Every systemName: literal in all three targets resolves to a real SF Symbol

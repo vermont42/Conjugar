@@ -1251,7 +1251,8 @@ and clears them, before any view can start a quiz of its own.
 **Test Me** is the clipboard (`pencil.and.list.clipboard`) first in a verb page's navigation bar,
 before the star and Share, read by VoiceOver as "Test Me on This Verb". It opens `QuizSheet`
 (`Views/QuizSheet.swift`), which owns a `Quiz` of its own, so a quiz in progress in the tab carries
-on, and shows `QuizView(quiz:sheetScope:)`. In sheet mode the view starts the quiz as it appears
+on. The sheet is one of the quiz's two hosts, the tab's `QuizTab` the other; each shows `QuizView`,
+the questions, only while its quiz is in progress. The sheet starts the quiz as it appears
 (something must be on screen for `onAppear` to fire, hence a `Color.clear` before the start), shows
 the results in place of the question with a Done button, closes on Quit, and cannot be swiped away
 mid-quiz. A link waits until the sheet closes (see [Deeplinks](#deeplinks)), and should the sheet
@@ -1268,7 +1269,7 @@ challenge's result (`showChallengeResult`); a challenge of a day that has begun 
 starts nothing and says so (`challengeNotYet`); otherwise the quiz starts, popping the results first when
 they are up, since they are pushed with `navigationDestination(isPresented:)`, apart from the tab's
 path, and would stay over the new quiz. A challenge whose link came from another content version
-starts only after a note says so (`notesAnotherVersion`). `QuizView` shows the three notes as one
+starts only after a note says so (`notesAnotherVersion`). `QuizTab` shows the three notes as one
 alert over `ChallengeNote`.
 
 **The model keeps its own order.** `Quiz.process(proposedAnswer:)` takes an answer only while
@@ -1308,6 +1309,12 @@ has From Your Practice (the Daily Session, the Daily Challenge, Review, My Mista
 once a round has finished, Last Quiz) and Exercises (Verb Essentials, Verb Models, Name the Form,
 Complete the Sentence, and the Speed Round), each a `QuizPracticeRow`, and last, while signed in to
 Game Center, small View Leaderboard and View Achievements buttons in a centered `FlowLayout`. The
+hub is `QuizHubView` (`Views/QuizHubView.swift`), and its rows come from `QuizHubModel`
+(`Models/QuizHubModel.swift`), which computes each row's line and what a tap does from the practice
+store, the settings, and one date: Review and My Mistakes do nothing at 0, the Speed Round is locked
+below five mastered items, and a taken challenge offers Share. `QuizTab` moves that date on as the
+hub appears, as the app returns, and at midnight (`NSCalendarDayChanged`), and the challenge's row
+reads today's challenge again at the tap. The
 level tile is a menu of the four levels with a
 chevron, setting the same `Settings.quizLevel` as Settings, where each level is a tile with a gauge
 (`gauge.with.dots.needle.0percent` to `100percent`) whose needle rises with the level, since a
@@ -1330,7 +1337,7 @@ current language: "All Verbs · Elementary · today", then "Correct: 7 / 10 · S
 `lastQuizResult`, sent nowhere; the row is absent until a round has finished, and Reset Practice
 forgets it. `ChangeLevelTip` ("Choose Your Level") points at the hub's level tile once a first
 round's results have appeared, attached only while the hub is on screen and nothing covers it
-(`QuizView.isHubOnScreen`, `isHubCovered`), since a popover tip on a view that outlives the screen
+(`QuizHubView.isOnScreen`, `QuizTab.isHubCovered`), since a popover tip on a view that outlives the screen
 would float over the results or another tab when the quiz finishing met its rule. A level chosen in
 either place retires it. **The Game Center opt-in** (`GameCenterPrompt`) waits for the hub too: a
 quiz under way, its results, a link's note, or a quiz link not yet handled makes it
@@ -1866,7 +1873,8 @@ answers and the time left, as m:ss, whatever the clock setting, red at ten secon
 deadline is its start plus sixty seconds, both read from the quiz's injectable `now`, and the minute
 runs while the app is away. A timer in the run loop's common modes, so that it fires while a finger
 holds the scroll view, only refreshes the display through `Quiz.refreshClock()`, which `QuizView`
-also calls as the app becomes active and tests call after setting `now`. Once the deadline has
+also calls as the app becomes active. The tab's host, not the questions' view, watches
+`isSpeedRoundTimeUp`, since the questions leave the screen as the quiz finishes and tests call after setting `now`. Once the deadline has
 passed, however long ago, the question on screen, unanswered, and the rest of the batch are
 dropped, and the round finishes (`Quiz.isSpeedRoundTimeUp`, which the view follows to show the
 results). Only the strip follows the seconds. `Quiz.start` refuses a round below
@@ -1946,7 +1954,7 @@ fetch, removal, and adds after the call before it finishes, through `ReminderCen
 is `ReminderCenterReal`), so that an older plan never lands after a newer one; a call superseded
 before its turn does nothing. Settings checks permission again each time the app returns to it. A tapped reminder carries
 `conjugar://quiz/daily?source=reminder`, which `ReminderNotificationDelegate` (set by `AppDelegate`)
-hands to `AppRouter`; `QuizView` starts the session unless a quiz is under way. A reminder due while
+hands to `AppRouter`; `QuizTab` starts the session unless a quiz is under way. A reminder due while
 the app is open shows nothing.
 
 **Analytics.** The quiz signals carry `source` `daily` or `reminder`. A daily session's
@@ -2053,7 +2061,7 @@ move a challenge between two builds is the verb list, the engine, or the draw's 
 carries `version`, `DailyChallenge.contentVersion`: eight hex digits folding each level's tenses,
 persons, and weights, the core and uncommanded verbs, every verb's infinitive, class, and compound in
 frequency order, and the challenge of `referenceDay` at every level and region. It costs about half
-a second cold in a debug build, so `QuizView` warms it off the main thread when the tab appears.
+a second cold in a debug build, so `QuizTab` warms it off the main thread when the tab appears.
 `DailyChallengeTests.oneChallengesDrawIsPinned` pins two challenges drawn over a made-up list of 22
 verbs (`draw(for:verbs:)`, through `QuizDraw.round(cells:verbs:admitting:using:)`), so a verb import
 leaves it alone and a change to the draw fails it. `DailyChallenge.questions(for:)` caches each
@@ -2099,7 +2107,7 @@ https://apps.apple.com/app/conjugar/id1236500467
 The Spanish says "Conjugar · Desafío diario", "24 de noviembre de 2026 · Elemental", "Acepta este
 desafío en Conjugar:", and "Descarga Conjugar en el App Store:".
 
-**The link.** `AppRouter` sets `pendingChallenge`, a `DailyChallengeRequest`, which `QuizView`
+**The link.** `AppRouter` sets `pendingChallenge`, a `DailyChallengeRequest`, which `QuizTab`
 resolves against today and the settings, then starts unless a quiz is under way; results on screen
 give way to it. A link to a challenge already taken opens the hub with a note giving its result and
 Share Result, since the hub's row shows only today's at the learner's level. A link opens once its
@@ -2274,19 +2282,22 @@ once. Three of the Verbs tab's four waits use it:
 | Focus after a pop | `VerbBrowseView.showSearch(focused:)`: `Task.yield()`, then `waitUntilIdle()` | Focus requested while a pop animates sets the focus state without making the field first responder, so typing goes nowhere. The yield lets the pop begin, so that the wait has a transition to see. | Remove both. From a verb page, press ⌘F and type about 1.5 seconds later, a dozen times on each simulator. With the wait the field took the text 12 times in 12; without wait or yield, 5 in 6. |
 
 **The Quiz tab's focus delays** wait for the answer field to be on screen before giving it the
-keyboard. `QuizView.refocusAnswer(after:)` clears `fieldFocused`, sleeps, clears it again, sleeps
-50 ms, and sets it, because a field whose keyboard came back without the focus state's knowing reads
+keyboard. Every one goes through `AnswerFocus` (`Views/AnswerFocus.swift`), which clears
+`fieldFocused`, sleeps, and sets it if the question still wants it, and cancels the request still
+waiting when a new one comes. `QuizView.refocusAnswer(after:)` also clears it again and sleeps 50 ms
+more (`settles`), because a field whose keyboard came back without the focus state's knowing reads
 false, and setting it true then does nothing.
 
 | Wait | Where | What it works around | How to tell it is no longer needed |
 |---|---|---|---|
-| 450 ms after a pop | `refocusAnswer(after:)` when the path empties under a held correction; `continueSession()` and `startFromResults(scope:)` after the results pop | A field focused before the pop ends never takes the keyboard. | Set `fieldFocused` at once. Back from a correction's model link, and Ten More from the results, on the iPhone simulator: if the field has the keyboard and Return works, the delay can go. |
+| 450 ms after a pop (`AnswerFocus.popDelay`) | `refocusAnswer(after:)` when the path empties under a held correction; the first focus of a round that `continueSession()` or `startFromResults(scope:)` starts from the results (`QuizView.firstFocusDelay`) | A field focused before the pop ends never takes the keyboard. | Set `fieldFocused` at once. Back from a correction's model link, and Ten More from the results, on the iPhone simulator: if the field has the keyboard and Return works, the delay can go. |
 | 50 ms after a slip or a held correction | `refocusAnswer(after:)` from `submit()` and `onChange(of: quiz.isHeld)` | Return resigns the field while the focus state still reads true, so setting it true again changes nothing. | Set it at once after a slip. If the field keeps the keyboard and its focused border, the clear-and-set can go. |
 | 50 ms after a choice, and after an incomplete Name the Form | `onChange(of: quiz.currentQuestion?.choice != nil)` and `submit()` | The field returns after a choice question and must be on screen to take the keyboard; Return with a part missing resigns it. | As above, with a choice question followed by a typed one, and Return in Name the Form with the tense unchosen. |
 
 One more wait is a hop, not a timer: a linked quiz starts as the tab appears, before the field
 exists, so `QuizView`'s `onAppear` clears the focus and sets it again in a new task, or the letter
-keys never join the keyboard.
+keys never join the keyboard. Since a host shows `QuizView` only while its quiz runs, that
+`onAppear` is also each round's first focus.
 
 These are not workarounds and are not listed: the four-second note after the mail link
 (`FailedSearchHelp`), the 300 ms flash of a spoken form (`speakOnTapFlash()`), the tutor's

@@ -345,7 +345,7 @@ in the app target.**
 
 1. **Verbs** — `VerbBrowseView` → `VerbView` (the displayed label is *Verbs* / *Verbos*, but the code says *browse* throughout: `VerbBrowseView`, the `L.BrowseVerbs` scope and its catalog keys, the `.viewVerbBrowseView` analytics case, the `browse_verb_count` anchor, and `tap_tab.sh browse`)
 2. **Models** — `ModelBrowseView` → `ModelView` (→ `VerbView`)
-3. **Quiz** — `QuizView` → `ResultsView`
+3. **Quiz** — `QuizTab`: `QuizHubView`, then `QuizView` while a quiz runs → `ResultsView` (a sheet's quiz runs in `QuizSheet`, the other host)
 4. **Info** — `InfoBrowseView` → `InfoView` (and → `TutorView`, the conjugation tutor, from a section at the top of the list)
 5. **Settings** — `SettingsView`
 

@@ -8,886 +8,53 @@
 import SwiftUI
 import TipKit
 
+/// A quiz's questions while it runs, one at a time: the card, the answer field or the choices, a
+/// held correction, and the score and clock. Its host, the Quiz tab (`QuizTab`) or a sheet
+/// (`QuizSheet`), shows it only while the quiz is in progress, so each start, Ten More, and
+/// Another Round begins with a fresh view and an empty draft. The host owns the stack that a
+/// correction's links push onto, and decides what a finish shows.
 struct QuizView: View {
-  /// Nil for the Quiz tab. A scope makes this Test Me's sheet (`QuizSheet`), which starts that
-  /// quiz as it appears, shows the results in place, and closes when the learner is done.
-  private let sheetScope: QuizScope?
-  @State private var quiz: Quiz
-  /// What the tab's picker offers. The choice is not stored, so the tab opens on All Verbs.
-  @State private var tabScope = TabQuizScope.allVerbs
-  @State private var answer = ""
-  @State private var answerSelection: TextSelection?
-  /// A Name the Form question's chosen tense and person, cleared for each question.
-  @State private var recognitionTense: DisplayTense?
-  @State private var recognitionPerson: DisplayPersonNumber?
+  let quiz: Quiz
+  /// The host's stack, which a held correction's links push onto, the quiz waiting beneath them.
+  @Binding var navigationPath: NavigationPath
+  /// How long the field waits for the keyboard as the view appears: after a page pops, long
+  /// enough for the pop to end.
+  var firstFocusDelay: Duration?
+  /// The round ended, its applause and announcements made. The tab pushes the results; the sheet
+  /// shows them in place.
+  let onFinish: () -> Void
+  /// The quiz was quit. The sheet closes.
+  var onQuit: () -> Void = {}
+
+  @State private var draft = QuizAnswerDraft()
   /// The haptic for the last answer: a light tap for a slip, which waits for one more attempt.
   @State private var lastFeedback: SensoryFeedback?
   /// Whether the check for the last answer, which was right, shows under the next question.
   @State private var showsRightAnswer = false
   @State private var answerToken = 0
-  @State private var showingResults = false
-  @State private var showingGameCenterPrompt = false
-  /// The Game Center opt-in waits for the hub (`GameCenterPrompt.waitForHub`).
-  @State private var isGameCenterPromptWaiting = false
-  /// Whether the hub is on screen, uncovered by a pushed page or another tab. A popover tip
-  /// attached to a view that outlives the screen would float over whatever replaced it, pointing
-  /// at nothing, when its rule is met there, as `ChangeLevelTip`'s is at a round's results.
-  @State private var isHubOnScreen = false
-  private let changeLevelTip = ChangeLevelTip()
-  @State private var isShowingQRCode = false
-  /// The Share menu's frame in window coordinates, which an iPad's share popover anchors to.
-  @State private var shareButtonFrame = CGRect.zero
-  /// The challenge row's frame, which the popover of a taken challenge's share anchors to.
-  @State private var challengeRowFrame = CGRect.zero
-  /// What a challenge's link needs said before, or in place of, a challenge.
-  @State private var challengeNote: ChallengeNote?
+  @State private var focus = AnswerFocus()
   @FocusState private var fieldFocused: Bool
-  /// The top of the letter keys over the keyboard, and the bottom of the in-progress scroll view,
-  /// in global coordinates. See `letterKeysPadding`.
+  /// The top of the letter keys over the keyboard, and the bottom of the scroll view, in global
+  /// coordinates. See `letterKeysPadding`.
   @State private var letterKeysTop = CGFloat.infinity
   @State private var scrollViewBottom: CGFloat = 0
   /// Between the keyboard's did-show and will-hide, when the letter keys sit over it. Before that,
   /// the keyboard toolbar lays them out at the top of the screen, which no padding should follow.
   @State private var isKeyboardShown = false
-  /// Whether the sheet's quiz found nothing to ask, which the sheet then says.
-  @State private var sheetHasNothingToAsk = false
   @AccessibilityFocusState private var correctionHasAccessibilityFocus: Bool
   @AccessibilityFocusState private var choiceReasonHasAccessibilityFocus: Bool
-  /// Pages opened from a held correction, pushed over the quiz, which waits beneath them.
-  @State private var navigationPath = NavigationPath()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
-  @Environment(\.horizontalSizeClass) private var sizeClass
-  @Environment(\.dismiss) private var dismiss
-  @Environment(AppRouter.self) private var router
 
-  init(quiz: Quiz = Current.quiz, sheetScope: QuizScope? = nil) {
-    _quiz = State(initialValue: quiz)
-    self.sheetScope = sheetScope
-  }
-
-  var body: some View {
-    NavigationStack(path: $navigationPath) {
-      Group {
-        switch quiz.quizState {
-        case .notStarted, .finished, .quit:
-          if sheetScope == nil {
-            startScreen
-          } else if quiz.quizState == .finished {
-            ResultsView(quiz: quiz, onTenMore: continueSession, onAnotherRound: anotherRound)
-          } else if sheetHasNothingToAsk {
-            ContentUnavailableView(L.CustomQuiz.nothingToAsk, systemImage: "questionmark.square.dashed")
-              .accessibilityIdentifier("quiz_sheet_nothing_to_ask")
-          } else {
-            // Something must be on screen for `onAppear` to start the sheet's quiz.
-            Color.clear
-          }
-        case .inProgress:
-          inProgress
-        }
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(Color.customBackground.ignoresSafeArea())
-      .navigationTitle(sheetTitle ?? L.Quiz.localizedTitle)
-      // Inline while a quiz runs: a large title would cost the answer field 54 points of height
-      // above the keyboard, and a session's name would not fit it at large text sizes.
-      .navigationBarTitleDisplayMode(sheetScope == nil && quiz.quizState != .inProgress ? .automatic : .inline)
-      .navigationDestination(isPresented: $showingResults) {
-        ResultsView(quiz: quiz, onTenMore: continueSession, onAnotherRound: anotherRound)
-      }
-      .navigationDestination(for: QuizCorrectionModel.self) { destination in
-        ModelView(model: destination.model, source: .quizCorrection)
-      }
-      .navigationDestination(for: ModelPracticeDestination.self) { _ in
-        ModelPracticeListView()
-      }
-      .navigationDestination(for: MasteryDestination.self) { _ in
-        MasteryView()
-      }
-      .navigationDestination(for: CustomQuizDestination.self) { destination in
-        switch destination {
-        case .editor:
-          CustomQuizEditor()
-        case .models:
-          CustomQuizModelList()
-        }
-      }
-      .verbPageDestinations()
-      .toolbar {
-        if quiz.quizState == .inProgress {
-          ToolbarItem(placement: .cancellationAction) {
-            Button(L.Quiz.quit, role: .destructive) { quit() }
-              .tint(.customRed)
-          }
-          if Self.letterKeysPlacement == .keyboardToolbar {
-            ToolbarItem(placement: .keyboard) {
-              letterKeys
-            }
-          }
-        } else if sheetScope != nil {
-          ToolbarItem(placement: .confirmationAction) {
-            Button(L.Quiz.done) { dismiss() }
-          }
-        }
-      }
-      .onAppear {
-        if let sheetScope {
-          if quiz.quizState == .notStarted {
-            sheetHasNothingToAsk = !startQuiz(scope: sheetScope)
-          }
-          return
-        }
-        Current.analytics.signal(name: .viewQuizView)
-        maybePromptGameCenter()
-        // Name the Form finds a prompt's verbs in the map, and a challenge's link carries the
-        // content version, which draws a challenge at every level. Each takes a moment.
-        Task.detached(priority: .utility) {
-          _ = ConjugationMap.bundled
-          _ = DailyChallenge.contentVersion
-        }
-      }
-      // The tab's view handles the quiz links, never a sheet's. See `QuizLinkAction`.
-      .onChange(of: router.pendingQuizStart, initial: true) { _, linkSource in
-        guard let linkSource, sheetScope == nil else { return }
-        router.pendingQuizStart = nil
-        handleQuizLink(.start(source: linkSource))
-      }
-      // A tapped reminder's daily session.
-      .onChange(of: router.pendingDailySession, initial: true) { _, linkSource in
-        guard let linkSource, sheetScope == nil else { return }
-        router.pendingDailySession = nil
-        handleQuizLink(.daily(source: linkSource))
-      }
-      // A shared link's or the quiz widget's challenge.
-      .onChange(of: router.pendingChallenge, initial: true) { _, request in
-        guard let request, sheetScope == nil else { return }
-        router.pendingChallenge = nil
-        let key = request.key(now: .now, level: Current.settings.quizLevel, region: Current.settings.region)
-        handleQuizLink(.challenge(key, source: request.source, isFromAnotherVersion: request.isFromAnotherVersion()))
-      }
-      .alert(L.DailyChallenge.title, isPresented: isShowingChallengeNote, presenting: challengeNote) { note in
-        switch note {
-        case .anotherVersion(let scope, let popsResults):
-          Button(L.DailyChallenge.takeIt) {
-            start(scope, popsResults: popsResults)
-          }
-          Button(L.DailyChallenge.notNow, role: .cancel) {}
-        case .notYet:
-          Button(L.Quiz.done, role: .cancel) {}
-        case .taken(let result):
-          Button(L.DailyChallenge.share) {
-            result.share(anchorRect: challengeRowFrame)
-          }
-          Button(L.Quiz.done, role: .cancel) {}
-        }
-      } message: { note in
-        Text(note.message)
-      }
-      .onChange(of: isHubCovered) { _, isCovered in
-        guard !isCovered, isGameCenterPromptWaiting, sheetScope == nil else { return }
-        isGameCenterPromptWaiting = false
-        maybePromptGameCenter()
-      }
-      .alert(L.Quiz.gameCenter, isPresented: $showingGameCenterPrompt) {
-        Button(L.Quiz.no, role: .destructive) {
-          Current.soundPlayer.play(Sound.randomSadTrombone, shouldDebounce: true)
-          Current.settings.userRejectedGameCenter = true
-        }
-        Button(L.Quiz.yes) { authenticateGameCenter() }
-      } message: {
-        Text(L.Quiz.gameCenterMessage)
-      }
-    }
-    // A correction's links, and the links on the pages they open, push onto this stack.
-    .pushesVerbPages(onto: $navigationPath)
-    .environment(\.isBeneathQuiz, quiz.quizState == .inProgress)
-    // Only on the quiz itself: on a page pushed from a held correction, a Magic Tap would
-    // continue the quiz beneath it, restart its clock, and focus a field off screen.
-    .accessibilityAction(.magicTap) {
-      if Self.magicTapContinues(isHeld: quiz.isHeld, isOnQuiz: navigationPath.isEmpty) {
-        continueAfterCorrection()
-      }
-    }
-    // A Speed Round's minute ends the round, whatever the learner is typing.
-    .onChange(of: quiz.isSpeedRoundTimeUp) { _, isTimeUp in
-      guard isTimeUp, quiz.quizState == .finished else {
-        return
-      }
-      answer = ""
-      answerSelection = nil
-      finish()
-    }
-    // The clock is read from the time, not counted by a timer that a suspended app never fires,
-    // so a Speed Round whose minute ran out while the app was away ends as it returns.
-    .onChange(of: scenePhase) { _, phase in
-      if phase == .active {
-        quiz.refreshClock()
-      }
-    }
-    // Back from a page opened from the correction, the keyboard returns, so Return continues.
-    .onChange(of: navigationPath.isEmpty) { _, isEmpty in
-      if isEmpty, quiz.isHeld {
-        refocusAnswer(after: .milliseconds(450))
-      }
-    }
-  }
-
-  /// The sheet's title: a collection's name, or the verb Test Me asks about. Nil on the tab.
-  private var sheetTitle: String? {
-    sheetScope?.title ?? sheetScope?.verbs?.first.map { ReflexivePronoun.citationForm(of: $0) }
-  }
-
-  /// A Review's, My Mistakes', or Verb Essentials' name while it runs on the tab, since its
-  /// questions look like any quiz's. It heads the content rather than the bar, whose inline title
-  /// beside Quit has no room for "Complete the Sentence" at large text sizes, and in Spanish, beside
-  /// "Abandonar", little room for anything.
+  /// A Review's, My Mistakes', or Verb Essentials' name, since its questions look like any quiz's.
+  /// It heads the content rather than the bar, whose inline title beside Quit has no room for
+  /// "Complete the Sentence" at large text sizes, and in Spanish, beside "Abandonar", little room
+  /// for anything. No kind that runs in a sheet heads its questions, since the sheet's bar names it.
   private var sessionTitle: String? {
-    guard sheetScope == nil, quiz.quizState == .inProgress, quiz.scope.headsQuestionsWithName else {
-      return nil
-    }
-    return quiz.scope.name
-  }
-
-  private var myVerbs: [VerbMapEntry] {
-    Current.learnerVerbs.myVerbs
-  }
-
-  /// The scope the picker's choice starts.
-  private var chosenScope: QuizScope {
-    switch tabScope {
-    case .allVerbs:
-      return .allVerbs
-    case .myVerbs:
-      return .myVerbs(myVerbs.map(\.infinitive))
-    case .custom:
-      return .custom(customQuiz, myVerbs: myVerbs.map(\.infinitive))
-    }
-  }
-
-  private var customQuiz: CustomQuiz {
-    Current.settings.customQuiz
-  }
-
-  /// A custom quiz kept from an earlier launch may name My Verbs after they have been cleared.
-  private var customQuizLacksMyVerbs: Bool {
-    customQuiz.verbSet == .myVerbs && myVerbs.isEmpty
-  }
-
-  private var canStart: Bool {
-    switch tabScope {
-    case .allVerbs:
-      return true
-    case .myVerbs:
-      return !myVerbs.isEmpty
-    case .custom:
-      return !customQuiz.isEmpty && !customQuizLacksMyVerbs && quiz.hasQuestion(in: chosenScope)
-    }
-  }
-
-  /// An iPad's start screen has room for a bigger composition.
-  private var isLarge: Bool {
-    sizeClass == .regular
+    quiz.scope.headsQuestionsWithName ? quiz.scope.name : nil
   }
 
   private static let letterKeysPlacement = LetterKeysPlacement(idiom: UIDevice.current.userInterfaceIdiom)
-
-  /// The practice hub: what a session is and how long it takes, the level, Start, what the record
-  /// has due or missed, the last result, the exercises beside the quiz, and the leaderboard last. For Custom, what the quiz asks
-  /// and the way to change it take the facts' place; for My Verbs, its verbs follow them.
-  private var startScreen: some View {
-    GeometryReader { geometry in
-      ScrollView {
-        VStack(spacing: isLarge ? Layout.tripleDefaultSpacing * 2 : Layout.doubleDefaultSpacing) {
-          scopeHero
-
-          VStack(spacing: Layout.doubleDefaultSpacing) {
-            Picker(L.Quiz.scope, selection: $tabScope.animation(.snappy)) {
-              ForEach(TabQuizScope.allCases, id: \.self) { scope in
-                Text(scope.displayName)
-                  .tag(scope)
-              }
-            }
-            .pickerStyle(.segmented)
-            .controlSize(isLarge ? .large : .regular)
-            .accessibilityIdentifier("quiz_scope_picker")
-
-            if tabScope == .custom {
-              customQuizSummary
-            } else {
-              factTiles
-            }
-
-            if tabScope == .myVerbs, !myVerbs.isEmpty {
-              myVerbChips
-            }
-
-            startButton
-              // `PrimaryButtonStyle` fixes its own font, so a scale is the way to enlarge it.
-              .scaleEffect(isLarge ? 1.4 : 1)
-              .padding(.vertical, isLarge ? Layout.defaultSpacing : 0)
-              .disabled(!canStart)
-              .opacity(canStart ? 1 : 0.4)
-
-            if tabScope == .allVerbs, let best = Current.practice.levelBest(at: Current.settings.quizLevel) {
-              Label(L.PersonalBest.hubLine(best), systemImage: "star.fill")
-                .font(isLarge ? .body : .subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("quiz_level_best")
-            }
-          }
-
-          practiceSection
-
-          exercisesSection
-
-          if Current.gameCenter.isAuthenticated {
-            // A flow, since the two labels need more than an iPhone's line at large sizes.
-            FlowLayout(spacing: Layout.defaultSpacing, centersRows: true) {
-              leaderboardButton
-              achievementsButton
-            }
-          }
-        }
-        .padding(.horizontal, Layout.doubleDefaultSpacing)
-        .padding(.vertical, Layout.doubleDefaultSpacing)
-        .frame(maxWidth: isLarge ? Layout.readingWidth : 560)
-        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-    }
-    .onAppear { isHubOnScreen = true }
-    .onDisappear { isHubOnScreen = false }
-  }
-
-  /// How many questions, how long they take, and the level, which a tap changes here rather than
-  /// in Settings. The minutes are a fixed estimate, since showing the learner's own times would
-  /// undo the hidden clock.
-  ///
-  /// A level's name is one word and cannot wrap, so when it would not fit a third of the row, the
-  /// level takes a row of its own under the other two, and at the largest sizes each tile does.
-  /// `EqualWidthRow` makes that measurement honest.
-  private var factTiles: some View {
-    let settings = Current.settings
-    return ViewThatFits(in: .horizontal) {
-      EqualWidthRow(spacing: Layout.defaultSpacing) {
-        questionsTile
-        minutesTile
-        levelMenu
-      }
-      VStack(spacing: Layout.defaultSpacing) {
-        EqualWidthRow(spacing: Layout.defaultSpacing) {
-          questionsTile
-          minutesTile
-        }
-        levelMenu
-      }
-      VStack(spacing: Layout.defaultSpacing) {
-        questionsTile
-        minutesTile
-        levelMenu
-      }
-    }
-    // The tiles' natural heights, which `EqualWidthRow` evens out within a row.
-    .fixedSize(horizontal: false, vertical: true)
-    .sensoryFeedback(.selection, trigger: settings.quizLevel)
-    .onChange(of: settings.quizLevel) {
-      ChangeLevelTip().invalidate(reason: .actionPerformed)
-    }
-    .transition(.opacity)
-  }
-
-  private var questionsTile: some View {
-    QuizFactTile(systemImage: "list.number", value: "\(QuizScope.roundLength)", label: L.Quiz.questionsLabel, isLarge: isLarge)
-  }
-
-  private var minutesTile: some View {
-    QuizFactTile(
-      systemImage: "timer",
-      value: L.Quiz.sessionMinutes,
-      label: L.Quiz.minutesLabel,
-      accessibilityLabel: L.Quiz.sessionLength,
-      isLarge: isLarge
-    )
-  }
-
-  private var levelMenu: some View {
-    let settings = Current.settings
-    return Menu {
-      Picker(L.Settings.level, selection: Binding(get: { settings.quizLevel }, set: { settings.quizLevel = $0 })) {
-        ForEach(QuizLevel.allCases, id: \.self) { level in
-          Label(level.localizedName, systemImage: level.systemImage)
-            .tag(level)
-        }
-      }
-    } label: {
-      QuizFactTile(
-        systemImage: settings.quizLevel.systemImage,
-        value: settings.quizLevel.localizedName,
-        label: L.Settings.level,
-        showsMenuIndicator: true,
-        isLarge: isLarge
-      )
-    }
-    .buttonStyle(.plain)
-    .accessibilityHint(L.Quiz.levelMenuHint)
-    .accessibilityIdentifier("quiz_level_menu")
-    .popoverTip(isHubOnScreen && !isHubCovered ? changeLevelTip : nil)
-  }
-
-  /// A modest control below everything else, since the leaderboard is beside the point of
-  /// practice, though one tap away.
-  private var leaderboardButton: some View {
-    Button {
-      let level = Current.settings.quizLevel
-      Current.gameCenter.showLeaderboard(level: level)
-      Current.analytics.signal(name: .tapViewLeaderboard, parameters: [
-        ParameterKey.level.rawValue: level.rawValue,
-        ParameterKey.source.rawValue: AnalyticsSource.tab.rawValue
-      ])
-    } label: {
-      Label(L.GameCenter.viewLeaderboard, systemImage: "trophy")
-        .font(isLarge ? .body : .subheadline)
-        // A regular bezel is 33 points tall, so the label's padding makes the 44-point target.
-        .padding(.vertical, 6)
-    }
-    .buttonStyle(.bordered)
-    .tint(.customYellow)
-    .controlSize(.regular)
-    .accessibilityHint(L.GameCenter.viewLeaderboardHint)
-    .accessibilityIdentifier("quiz_leaderboard_button")
-  }
-
-  private var achievementsButton: some View {
-    Button {
-      Current.gameCenter.showAchievements()
-      Current.analytics.signal(name: .tapViewAchievements, parameters: [ParameterKey.source.rawValue: AnalyticsSource.tab.rawValue])
-    } label: {
-      Label(L.GameCenter.viewAchievements, systemImage: "rosette")
-        .font(isLarge ? .body : .subheadline)
-        // A regular bezel is 33 points tall, so the label's padding makes the 44-point target.
-        .padding(.vertical, 6)
-    }
-    .buttonStyle(.bordered)
-    .tint(.customYellow)
-    .controlSize(.regular)
-    .accessibilityHint(L.GameCenter.viewAchievementsHint)
-    .accessibilityIdentifier("quiz_achievements_button")
-  }
-
-  /// What a custom quiz will ask, and the way to change it, one tap from Start.
-  private var customQuizSummary: some View {
-    VStack(spacing: Layout.doubleDefaultSpacing) {
-      if !customQuiz.isEmpty {
-        CustomQuizSummaryCard(custom: customQuiz, level: Current.settings.quizLevel, isLarge: isLarge)
-          .accessibilityIdentifier("custom_quiz_summary")
-      }
-
-      HStack(spacing: Layout.defaultSpacing) {
-        NavigationLink(value: CustomQuizDestination.editor) {
-          Label(customQuiz.isEmpty ? L.CustomQuiz.choose : L.CustomQuiz.change, systemImage: "slider.horizontal.3")
-            .font(isLarge ? .title3.bold() : .headline)
-            .padding(.horizontal, Layout.defaultSpacing)
-            .padding(.vertical, 4)
-            .frame(maxHeight: .infinity)
-        }
-        .buttonStyle(.bordered)
-        .tint(.customYellow)
-        .accessibilityHint(L.CustomQuiz.chooseHint)
-        .accessibilityIdentifier("custom_quiz_choose_button")
-
-        if canStart {
-          practiceSetShareMenu
-        }
-      }
-      // Equal heights, since a Menu's bordered label sits a little taller than a NavigationLink's.
-      .fixedSize(horizontal: false, vertical: true)
-    }
-    .transition(.opacity)
-    .fullScreenCover(isPresented: $isShowingQRCode) {
-      PracticeSetQRView(practiceSet: sharedPracticeSet)
-    }
-  }
-
-  /// The custom quiz as a practice set, for a teacher to hand a class.
-  private var sharedPracticeSet: PracticeSet {
-    PracticeSet(sharing: customQuiz, level: Current.settings.quizLevel, learnerVerbs: Current.learnerVerbs)
-  }
-
-  /// A shared My Verbs carries the starred verbs alone, which the menu's header says.
-  private var practiceSetShareMenu: some View {
-    Menu {
-      Section {
-        Button {
-          sharedPracticeSet.signalShare(method: PracticeSet.linkMethod)
-          ShareSheet.present(
-            text: sharedPracticeSet.shareText(levelFallback: Current.settings.quizLevel),
-            title: L.PracticeSet.title,
-            icon: UIImage(named: Current.settings.appIcon.previewAssetName),
-            anchorLabel: L.Verb.share,
-            anchorRect: shareButtonFrame == .zero ? nil : shareButtonFrame
-          )
-        } label: {
-          Label(L.PracticeSet.shareLink, systemImage: "link")
-        }
-        .accessibilityIdentifier("practice_set_share_link")
-
-        Button {
-          sharedPracticeSet.signalShare(method: PracticeSet.qrCodeMethod)
-          isShowingQRCode = true
-        } label: {
-          Label(L.PracticeSet.showQRCode, systemImage: "qrcode")
-        }
-        .accessibilityIdentifier("practice_set_show_qr_code")
-      } header: {
-        if let note = PracticeSet.starredVerbsNote(for: customQuiz, starredCount: Current.learnerVerbs.starredVerbs.count) {
-          Text(note)
-        }
-      }
-    } label: {
-      Label(L.Verb.share, systemImage: "square.and.arrow.up")
-        .font(isLarge ? .title3.bold() : .headline)
-        .padding(.horizontal, Layout.defaultSpacing)
-        .padding(.vertical, 4)
-        .frame(maxHeight: .infinity)
-    }
-    .buttonStyle(.bordered)
-    .tint(.customYellow)
-    .onGeometryChange(for: CGRect.self) { proxy in
-      proxy.frame(in: .global)
-    } action: { frame in
-      shareButtonFrame = frame
-    }
-    .accessibilityHint(L.PracticeSet.shareHint)
-    .accessibilityIdentifier("custom_quiz_share_button")
-  }
-
-  /// The scope's symbol, its name, and a line saying what the quiz will ask about.
-  private var scopeHero: some View {
-    VStack(spacing: Layout.defaultSpacing) {
-      Image(systemName: heroSymbol)
-        .font(.system(size: isLarge ? 180 : 64, weight: .semibold))
-        .foregroundStyle(
-          LinearGradient(colors: [.customYellow, .customYellow.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-        )
-        .contentTransition(.symbolEffect(.replace))
-        .symbolEffect(.bounce, value: reduceMotion ? TabQuizScope.allVerbs : tabScope)
-        .frame(height: isLarge ? 220 : 76)
-        .accessibilityHidden(true)
-
-      Text(heroTitle)
-        .font(isLarge ? .largeTitle.bold() : .title.bold())
-        .fontDesign(.serif)
-        .foregroundStyle(Color.customForeground)
-        .contentTransition(.opacity)
-
-      Text(heroDescription)
-        .font(isLarge ? .title3 : .subheadline)
-        .foregroundStyle(.secondary)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityIdentifier("quiz_scope_note")
-    }
-    .accessibilityElement(children: .combine)
-  }
-
-  private var heroSymbol: String {
-    switch tabScope {
-    case .allVerbs:
-      return "books.vertical.fill"
-    case .myVerbs:
-      return myVerbs.isEmpty ? "star" : "star.fill"
-    case .custom:
-      return "slider.horizontal.3"
-    }
-  }
-
-  private var heroTitle: String {
-    switch tabScope {
-    case .allVerbs:
-      return L.BrowseVerbs.verbCount(count: VerbMap.shared.entries.count)
-    case .myVerbs:
-      return L.MyVerbs.title
-    case .custom:
-      return L.CustomQuiz.title
-    }
-  }
-
-  private var heroDescription: String {
-    switch tabScope {
-    case .allVerbs:
-      return L.Quiz.briefing
-    case .myVerbs:
-      return myVerbs.isEmpty ? L.Quiz.myVerbsEmpty : L.Quiz.myVerbsCount(count: myVerbs.count)
-    case .custom:
-      if customQuiz.isEmpty {
-        return L.CustomQuiz.emptyDescription
-      }
-      if customQuizLacksMyVerbs {
-        return L.Quiz.myVerbsEmpty
-      }
-      return quiz.hasQuestion(in: chosenScope) ? L.CustomQuiz.description : L.CustomQuiz.nothingToAsk
-    }
-  }
-
-  /// The daily session with its streak, Review and Practice My Mistakes, on every segment, each
-  /// saying why it is empty when it is, the Mastery page, and the last round's results once a quiz
-  /// has finished.
-  private var practiceSection: some View {
-    VStack(alignment: .leading, spacing: Layout.defaultSpacing) {
-      Text(L.PracticeSession.heading)
-        .font(isLarge ? .title3.bold() : .headline)
-        .foregroundStyle(Color.customForeground)
-        .accessibilityAddTraits(.isHeader)
-
-      let streak = Current.practice.streakStatus()
-      QuizPracticeRow(
-        title: L.DailySession.title,
-        detail: streak.hubDetail,
-        systemImage: streak.length > 0 ? "flame.fill" : "calendar",
-        hint: L.DailySession.startHint,
-        identifier: "quiz_daily",
-        isLarge: isLarge,
-        start: { startQuiz(scope: .daily()) }
-      )
-
-      challengeRow
-
-      ForEach(QuizRecordSession.allCases, id: \.self) { session in
-        let count = quiz.askableCount(for: session)
-        QuizPracticeRow(
-          title: session.title,
-          detail: session.detail(count: count, daysUntilNextDue: quiz.daysUntilNextReview()),
-          systemImage: session.systemImage,
-          hint: session.hint,
-          identifier: session.identifier,
-          isLarge: isLarge,
-          start: count > 0 ? { startQuiz(scope: .recordSession(session)) } : nil
-        )
-      }
-
-      let mastery = Mastery.current()
-      QuizPracticeRow(
-        title: L.Mastery.title,
-        detail: L.Mastery.hubSummary(
-          masteredPatterns: mastery.masteredPatternCount,
-          patterns: mastery.patternCount,
-          masteredVerbs: mastery.masteredVerbCount,
-          verbs: mastery.verbCount
-        ),
-        systemImage: "circle.grid.3x3.fill",
-        hint: L.Mastery.hubHint,
-        identifier: "quiz_mastery",
-        isLarge: isLarge,
-        opensList: true,
-        start: { navigationPath.append(MasteryDestination()) }
-      )
-
-      if let lastResult = Current.practice.lastResult {
-        LastQuizResultRow(result: lastResult, isLarge: isLarge)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  /// Today's challenge at the learner's level and region, which starts it, or, once it is taken,
-  /// shows its result and shares it.
-  private var challengeRow: some View {
-    let key = todaysChallengeKey
-    let result = Current.practice.challengeResult(for: key)
-    return QuizPracticeRow(
-      title: L.DailyChallenge.title,
-      detail: result.map { L.DailyChallenge.doneToday($0.pointsLine) } ?? L.DailyChallenge.description,
-      systemImage: result == nil ? "flag.2.crossed" : "flag.2.crossed.fill",
-      hint: result == nil ? L.DailyChallenge.startHint : L.DailyChallenge.shareHint,
-      identifier: result == nil ? "quiz_challenge" : "quiz_challenge_share",
-      isLarge: isLarge,
-      outcomes: result?.outcomes,
-      accessibilityDetail: result.map { L.DailyChallenge.doneToday($0.spokenSummary) },
-      trailingSystemImage: result == nil ? nil : "arrowshape.turn.up.right.circle.fill",
-      start: {
-        // The key of the tap, not of the render, so that a hub left open across midnight starts
-        // today's challenge rather than yesterday's.
-        let key = todaysChallengeKey
-        if let result = Current.practice.challengeResult(for: key) {
-          result.share(anchorRect: challengeRowFrame)
-        } else {
-          startQuiz(scope: .challenge(key))
-        }
-      }
-    )
-    .onGeometryChange(for: CGRect.self) { proxy in
-      proxy.frame(in: .global)
-    } action: { frame in
-      challengeRowFrame = frame
-    }
-  }
-
-  private var todaysChallengeKey: DailyChallenge.Key {
-    DailyChallenge.Key(date: .now, level: Current.settings.quizLevel, region: Current.settings.region)
-  }
-
-  /// A quiz link's request, as `QuizLinkAction` decides it.
-  private func handleQuizLink(_ request: QuizLinkAction.Request) {
-    var isChallengeTaken = false
-    if case .challenge(let key, _, _) = request {
-      isChallengeTaken = Current.practice.challengeResult(for: key) != nil
-    }
-    let action = QuizLinkAction.action(
-      for: request,
-      isQuizInProgress: quiz.quizState == .inProgress,
-      isShowingResults: showingResults,
-      isChallengeTaken: isChallengeTaken
-    )
-    switch action {
-    case .returnToQuiz:
-      break
-    case .showChallengeResult(let key):
-      showingResults = false
-      navigationPath = NavigationPath()
-      challengeNote = Current.practice.challengeResult(for: key).map(ChallengeNote.taken)
-    case .challengeNotYet(let key):
-      challengeNote = .notYet(key)
-    case .start(let scope, let popsResults, let notesAnotherVersion):
-      if notesAnotherVersion {
-        challengeNote = .anotherVersion(scope, popsResults: popsResults)
-      } else {
-        start(scope, popsResults: popsResults)
-      }
-    }
-  }
-
-  private func start(_ scope: QuizScope, popsResults: Bool) {
-    if popsResults {
-      startFromResults(scope: scope)
-    } else {
-      startQuiz(scope: scope)
-    }
-  }
-
-  private var isShowingChallengeNote: Binding<Bool> {
-    Binding {
-      challengeNote != nil
-    } set: { isShown in
-      if !isShown {
-        challengeNote = nil
-      }
-    }
-  }
-
-  /// Ways to practice beside the quiz, at the learner's level.
-  private var exercisesSection: some View {
-    VStack(alignment: .leading, spacing: Layout.defaultSpacing) {
-      Text(L.Quiz.exercises)
-        .font(isLarge ? .title3.bold() : .headline)
-        .foregroundStyle(Color.customForeground)
-        .accessibilityAddTraits(.isHeader)
-
-      QuizPracticeRow(
-        title: L.VerbEssentials.title,
-        detail: L.VerbEssentials.description,
-        systemImage: "square.stack.3d.up.fill",
-        hint: L.VerbEssentials.startHint,
-        identifier: "quiz_verb_essentials",
-        isLarge: isLarge,
-        start: { startQuiz(scope: .verbEssentials()) }
-      )
-
-      QuizPracticeRow(
-        title: L.ModelPractice.title,
-        detail: L.ModelPractice.hubDescription,
-        systemImage: "square.grid.3x3.square",
-        hint: L.ModelPractice.hubHint,
-        identifier: "quiz_model_practice",
-        isLarge: isLarge,
-        opensList: true,
-        start: { navigationPath.append(ModelPracticeDestination()) }
-      )
-
-      QuizPracticeRow(
-        title: L.Recognition.title,
-        detail: L.Recognition.description,
-        systemImage: "text.magnifyingglass",
-        hint: L.Recognition.startHint,
-        identifier: "quiz_recognition",
-        isLarge: isLarge,
-        start: { startQuiz(scope: .recognition()) }
-      )
-
-      let hasSentences = !GapSentences.askable(at: Current.settings.quizLevel).isEmpty
-      QuizPracticeRow(
-        title: L.Sentences.title,
-        detail: hasSentences ? L.Sentences.description : L.Sentences.noneAtLevel,
-        systemImage: "character.cursor.ibeam",
-        hint: L.Sentences.startHint,
-        identifier: "quiz_sentences",
-        isLarge: isLarge,
-        start: hasSentences ? { startQuiz(scope: .sentences()) } : nil
-      )
-
-      let masteredCount = quiz.speedRoundItems().count
-      let opensSpeedRound = masteredCount >= SpeedRound.minimumMasteredCount
-      QuizPracticeRow(
-        title: L.SpeedRound.title,
-        detail: opensSpeedRound
-          ? Current.practice.speedRoundBest.map { L.SpeedRound.descriptionWithBest($0) } ?? L.SpeedRound.description
-          : L.SpeedRound.locked(needed: SpeedRound.minimumMasteredCount, mastered: masteredCount),
-        systemImage: "bolt.fill",
-        hint: L.SpeedRound.startHint,
-        identifier: "quiz_speed_round",
-        isLarge: isLarge,
-        start: opensSpeedRound ? { startQuiz(scope: .speedRound()) } : nil
-      )
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private static let chipLimit = 12
-
-  /// The verbs a My Verbs quiz will ask about, so the learner sees the list before starting.
-  private var myVerbChips: some View {
-    let shown = myVerbs.prefix(Self.chipLimit)
-    let hiddenCount = myVerbs.count - shown.count
-    return FlowLayout(spacing: Layout.defaultSpacing, centersRows: true) {
-      ForEach(Array(shown), id: \.infinitive) { entry in
-        Text(spanish: entry.citationForm)
-          .font(isLarge ? .title3 : .subheadline)
-          .fontDesign(.serif)
-          .foregroundStyle(Color.customYellow)
-          .padding(.horizontal, 10)
-          .padding(.vertical, 6)
-          .background(Color.customYellow.opacity(0.08), in: Capsule())
-      }
-      if hiddenCount > 0 {
-        Text(L.Quiz.moreVerbs(count: hiddenCount))
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-          .padding(.vertical, 6)
-      }
-    }
-    .frame(maxWidth: .infinity)
-    .transition(.opacity.combined(with: .move(edge: .bottom)))
-    .accessibilityIdentifier("quiz_my_verbs_chips")
-  }
-
-  /// The primary Start CTA has a subtle "breathing" pulse: the button gently
-  /// scales 1.0 ↔ 1.1 to draw the eye without jarring >1.5× jumps. Suppressed
-  /// under Reduce Motion.
-  @ViewBuilder
-  private var startButton: some View {
-    let base = Button(L.Quiz.start) { startQuiz(scope: chosenScope) }
-      .buttonStyle(PrimaryButtonStyle())
-      .accessibilityIdentifier("quiz_start_button")  // screenshot-driver anchor
-
-    if reduceMotion {
-      base
-    } else {
-      base.phaseAnimator([1.0, 1.1]) { content, scale in
-        content.scaleEffect(scale)
-      } animation: { _ in
-        .easeInOut(duration: 0.9)
-      }
-    }
-  }
 
   /// Scrolls rather than compresses: with the keyboard up at a large Dynamic Type size,
   /// a plain VStack squeezed the question card until the tense name truncated (e.g.
@@ -895,7 +62,7 @@ struct QuizView: View {
   /// SwiftUI's own keyboard avoidance can leave the field half-covered at accessibility
   /// sizes, so the field is scrolled into view whenever the keyboard or question changes, and
   /// `letterKeysPadding` makes "into view" mean above the letter keys on an iPhone.
-  private var inProgress: some View {
+  var body: some View {
     ScrollViewReader { proxy in
       ScrollView {
         VStack(spacing: Layout.doubleDefaultSpacing) {
@@ -940,8 +107,8 @@ struct QuizView: View {
           if let recognition = quiz.currentQuestion?.recognition {
             RecognitionChoicesView(
               recognition: recognition,
-              tense: $recognitionTense,
-              personNumber: $recognitionPerson,
+              tense: $draft.recognitionTense,
+              personNumber: $draft.recognitionPerson,
               isLocked: quiz.isHeld
             )
           }
@@ -973,14 +140,15 @@ struct QuizView: View {
           }
 
           if let question = quiz.currentQuestion, question.recognition != nil, !quiz.isHeld {
+            let isComplete = draft.recognitionAnswer(for: question) != nil
             Button {
               submit()
             } label: {
               Label(L.Recognition.check, systemImage: "checkmark")
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(recognitionAnswer(for: question) == nil)
-            .opacity(recognitionAnswer(for: question) == nil ? 0.4 : 1)
+            .disabled(!isComplete)
+            .opacity(isComplete ? 1 : 0.4)
             .accessibilityHint(L.Recognition.checkHint)
             .accessibilityIdentifier("recognition_check_button")
             .id(QuizView.checkButtonID)
@@ -997,8 +165,7 @@ struct QuizView: View {
           statusStrip
         }
         .padding()
-        .frame(maxWidth: Layout.readingWidth)
-        .frame(maxWidth: .infinity)
+        .readingWidth()
       }
       .scrollDismissesKeyboard(.never)
       .scrollBounceBehavior(.basedOnSize)
@@ -1018,8 +185,8 @@ struct QuizView: View {
         }
       }
       .onChange(of: quiz.currentQuestionIndex) {
-        recognitionTense = nil
-        recognitionPerson = nil
+        draft.recognitionTense = nil
+        draft.recognitionPerson = nil
         revealAnswerField(proxy)
         // A re-ask's later blanks in Verb Essentials are not announced again.
         if quiz.currentQuestion?.isReask == true, !quiz.isMidStep {
@@ -1028,7 +195,7 @@ struct QuizView: View {
       }
       // Name the Form's chips push its field low: a choice brings the field and Check back into
       // sight, as a second attempt's line does its line.
-      .onChange(of: recognitionTense) {
+      .onChange(of: draft.recognitionTense) {
         revealCheckButton(proxy)
       }
       // The field returns after a choice, and takes the keyboard once it is on screen.
@@ -1036,15 +203,9 @@ struct QuizView: View {
         guard !isChoice, quiz.quizState == .inProgress else {
           return
         }
-        fieldFocused = false
-        Task { @MainActor in
-          try? await Task.sleep(for: .milliseconds(50))
-          if quiz.quizState == .inProgress {
-            fieldFocused = true
-          }
-        }
+        focus.request($fieldFocused, after: AnswerFocus.settleDelay) { quiz.quizState == .inProgress }
       }
-      .onChange(of: recognitionPerson) {
+      .onChange(of: draft.recognitionPerson) {
         revealCheckButton(proxy)
       }
       .onChange(of: quiz.isAwaitingSecondAttempt) { _, isAwaiting in
@@ -1066,7 +227,7 @@ struct QuizView: View {
           refocusAnswer(after: .milliseconds(50))
         }
         withAnimation(reduceMotion ? nil : .snappy) {
-          proxy.scrollTo(QuizCorrectionView.continueButtonID, anchor: .bottom)
+          proxy.scrollTo(QuizContinueButton.id, anchor: .bottom)
         }
       }
     }
@@ -1074,15 +235,43 @@ struct QuizView: View {
     // own frame, and measuring that fed the padding back into itself.
     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { scrollViewBottom = $0 }
     // A link's quiz starts as the tab appears, before the field exists, so the field takes the
-    // keyboard again once it is on screen, or the letter keys never join the keyboard.
+    // keyboard once it is on screen, or the letter keys never join the keyboard.
     .onAppear {
-      fieldFocused = false
-      Task { @MainActor in
-        fieldFocused = true
-      }
+      focus.request($fieldFocused, after: firstFocusDelay) { quiz.quizState == .inProgress }
     }
     .sensoryFeedback(trigger: answerToken) { _, _ in
       lastFeedback
+    }
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) {
+        Button(L.Quiz.quit, role: .destructive) { quit() }
+          .tint(.customRed)
+      }
+      if Self.letterKeysPlacement == .keyboardToolbar {
+        ToolbarItem(placement: .keyboard) {
+          letterKeys
+        }
+      }
+    }
+    // Only on the quiz itself: on a page pushed from a held correction, a Magic Tap would
+    // continue the quiz beneath it, restart its clock, and focus a field off screen.
+    .accessibilityAction(.magicTap) {
+      if Self.magicTapContinues(isHeld: quiz.isHeld, isOnQuiz: navigationPath.isEmpty) {
+        continueAfterCorrection()
+      }
+    }
+    // The clock is read from the time, not counted by a timer that a suspended app never fires,
+    // so a Speed Round whose minute ran out while the app was away ends as it returns.
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active {
+        quiz.refreshClock()
+      }
+    }
+    // Back from a page opened from the correction, the keyboard returns, so Return continues.
+    .onChange(of: navigationPath.isEmpty) { _, isEmpty in
+      if isEmpty, quiz.isHeld {
+        refocusAnswer(after: AnswerFocus.popDelay)
+      }
     }
   }
 
@@ -1230,7 +419,7 @@ struct QuizView: View {
   private static let checkButtonID = "recognitionCheckButton"
 
   private func revealCheckButton(_ proxy: ScrollViewProxy) {
-    guard recognitionTense != nil else {
+    guard draft.recognitionTense != nil else {
       return
     }
     withAnimation(reduceMotion ? nil : .snappy) {
@@ -1254,7 +443,7 @@ struct QuizView: View {
   private func revealWhatComesNext(_ proxy: ScrollViewProxy) {
     if quiz.isHeld, quiz.correction != nil, quiz.currentQuestion?.choice == nil {
       withAnimation(reduceMotion ? nil : .snappy) {
-        proxy.scrollTo(QuizCorrectionView.continueButtonID, anchor: .bottom)
+        proxy.scrollTo(QuizContinueButton.id, anchor: .bottom)
       }
     } else if quiz.isAwaitingSecondAttempt {
       withAnimation(reduceMotion ? nil : .snappy) {
@@ -1282,8 +471,8 @@ struct QuizView: View {
   private func answerField(spokenPrefix: String?) -> some View {
     AnswerFrameView(
       frame: quiz.currentQuestion?.frame ?? AnswerFrame(segments: [.blank]),
-      text: $answer,
-      selection: $answerSelection,
+      text: $draft.text,
+      selection: $draft.selection,
       isFocused: $fieldFocused,
       identifier: "input_quiz_conjugation",  // screenshot-driver anchor
       spokenPrefix: spokenPrefix,
@@ -1301,31 +490,13 @@ struct QuizView: View {
 
   private var letterKeys: some View {
     SpanishLetterKeyRow { letter in
-      insertLetter(letter)
+      draft.insert(letter)
     }
     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
       if Self.letterKeysPlacement == .keyboardToolbar {
         letterKeysTop = top
       }
     }
-  }
-
-  /// Replaces the field's selection, or inserts at its cursor, and leaves the cursor after the
-  /// letter. With no selection known, the letter goes at the end.
-  private func insertLetter(_ letter: String) {
-    var text = answer
-    guard
-      case .selection(let range) = answerSelection?.indices,
-      range.lowerBound >= text.startIndex,
-      range.upperBound <= text.endIndex
-    else {
-      answer.append(letter)
-      return
-    }
-    let offset = text.distance(from: text.startIndex, to: range.lowerBound) + letter.count
-    text.replaceSubrange(range, with: letter)
-    answer = text
-    answerSelection = TextSelection(insertionPoint: text.index(text.startIndex, offsetBy: offset))
   }
 
   /// The check for a right answer, under the next question, with the current spelling of an
@@ -1374,28 +545,12 @@ struct QuizView: View {
   }
 
   /// Gives the answer field the keyboard while the question waits, on a held correction so
-  /// that Return continues, or after a slip so that the learner can edit it. Return resigns the
-  /// field while the focus state can still read true. Back from a linked page gives the field its
-  /// keyboard again without telling the focus state, which reads false, so setting it true then
-  /// does nothing and the field's border stays unfocused. Either way, the state is cleared and
-  /// set again once the field is back on screen.
+  /// that Return continues, or after a slip so that the learner can edit it, and only while the
+  /// quiz rather than a page pushed over it is on screen.
   private func refocusAnswer(after delay: Duration) {
-    fieldFocused = false
-    Task { @MainActor in
-      try? await Task.sleep(for: delay)
-      guard navigationPath.isEmpty, isWaitingOnQuestion else {
-        return
-      }
-      fieldFocused = false
-      try? await Task.sleep(for: .milliseconds(50))
-      if navigationPath.isEmpty, isWaitingOnQuestion {
-        fieldFocused = true
-      }
+    focus.request($fieldFocused, after: delay, settles: true) { [quiz, path = $navigationPath] in
+      path.wrappedValue.isEmpty && quiz.quizState == .inProgress && (quiz.isHeld || quiz.isAwaitingSecondAttempt)
     }
-  }
-
-  private var isWaitingOnQuestion: Bool {
-    quiz.quizState == .inProgress && (quiz.isHeld || quiz.isAwaitingSecondAttempt)
   }
 
   @ViewBuilder
@@ -1414,7 +569,7 @@ struct QuizView: View {
   /// The right answers so far and the time left, which shows whatever the clock setting, since
   /// this is the one place the clock counts. The last seconds turn red.
   private var speedRoundStrip: some View {
-    let timeLeft = Quiz.formatMinutesSeconds(quiz.speedRoundSecondsLeft)
+    let timeLeft = quiz.speedRoundSecondsLeft.timeString
     return HStack {
       Label {
         Text(verbatim: "\(quiz.correctCount)")
@@ -1471,50 +626,11 @@ struct QuizView: View {
     .labelStyle(.titleAndIcon)
   }
 
-  /// Returns false, starting nothing, when the scope has nothing to ask.
-  @discardableResult
-  private func startQuiz(scope: QuizScope) -> Bool {
-    TryQuizTip().invalidate(reason: .actionPerformed)
-    guard quiz.start(scope: scope) else {
-      return false
-    }
-    Current.soundPlayer.play(.gun, shouldDebounce: false)
-    answer = ""
-    recognitionTense = nil
-    recognitionPerson = nil
-    lastFeedback = nil
-    showsRightAnswer = false
-    navigationPath = NavigationPath()
-    fieldFocused = true
-    quiz.reportStart(to: Current.analytics)
-    return true
-  }
-
-  /// The Name the Form answer the screen holds, or nil until the infinitive, the tense, and,
-  /// unless the tense has none, the person are all given.
-  private func recognitionAnswer(for question: QuizQuestion) -> RecognitionAnswer? {
-    guard
-      let recognition = question.recognition,
-      !answer.allSatisfy(\.isWhitespace),
-      let recognitionTense,
-      let choice = recognition.choice(for: recognitionTense)
-    else {
-      return nil
-    }
-    if choice.personNumbers.isEmpty {
-      return RecognitionAnswer(infinitive: answer, tense: recognitionTense, personNumber: .none)
-    }
-    guard let recognitionPerson, choice.personNumbers.contains(recognitionPerson) else {
-      return nil
-    }
-    return RecognitionAnswer(infinitive: answer, tense: recognitionTense, personNumber: recognitionPerson)
-  }
-
   private func submit() {
     guard let question = quiz.currentQuestion else { return }
     let result: ConjugationResult?
     if question.recognition != nil {
-      guard let recognitionAnswer = recognitionAnswer(for: question) else {
+      guard let recognitionAnswer = draft.recognitionAnswer(for: question) else {
         // Return with a part missing: the field keeps the keyboard, and VoiceOver says what to do.
         AccessibilityNotification.Announcement(L.Recognition.incomplete).post()
         keepKeyboardAfterReturn()
@@ -1523,12 +639,12 @@ struct QuizView: View {
       result = quiz.processRecognition(recognitionAnswer)
     } else {
       guard quiz.acceptsTypedAnswer else { return }
-      guard !answer.allSatisfy(\.isWhitespace) else {
+      guard !draft.isBlank else {
         // Return on an empty field checks nothing, and the keyboard, with its letter keys, stays.
         keepKeyboardAfterReturn()
         return
       }
-      result = quiz.process(proposedAnswer: question.answer(filling: answer))
+      result = quiz.process(proposedAnswer: question.answer(filling: draft.text))
     }
     switch result {
     case .totalMatch, .secondAttemptMatch:
@@ -1543,8 +659,8 @@ struct QuizView: View {
     }
     answerToken += 1
     guard let result else {
-      // A slip or a diagnosed error: the field keeps it to edit, and Return, which resigned the field, must find it
-      // focused again.
+      // A slip or a diagnosed error: the field keeps it to edit, and Return, which resigned the
+      // field, must find it focused again.
       withAnimation(reduceMotion ? nil : .snappy) {
         showsRightAnswer = false
       }
@@ -1558,16 +674,11 @@ struct QuizView: View {
       withAnimation(reduceMotion ? nil : .snappy) {
         showsRightAnswer = false
       }
-      answer = ""
-      answerSelection = nil
+      draft.clearText()
       if let miss = quiz.speedRoundMiss {
         AccessibilityNotification.Announcement(SpeedRoundMissLine.spokenLine(for: miss)).post()
       }
-      if quiz.quizState == .finished {
-        finish()
-      } else {
-        fieldFocused = true
-      }
+      advance()
       return
     }
     guard result != .noMatch else {
@@ -1580,24 +691,24 @@ struct QuizView: View {
     withAnimation(.snappy) {
       showsRightAnswer = true
     }
-    answer = ""
-    answerSelection = nil
+    draft.clearText()
+    advance()
+  }
+
+  /// After an answer that moves the quiz on: the results once the round is over, or else the
+  /// field, for the next question.
+  private func advance() {
     if quiz.quizState == .finished {
-      finish()
+      focus.release($fieldFocused)
+      onFinish()
     } else {
-      fieldFocused = true
+      focus.focus($fieldFocused)
     }
   }
 
   /// Return resigns the field, so a Return that checks nothing gives it the keyboard back.
   private func keepKeyboardAfterReturn() {
-    fieldFocused = false
-    Task { @MainActor in
-      try? await Task.sleep(for: .milliseconds(50))
-      if quiz.quizState == .inProgress {
-        fieldFocused = true
-      }
-    }
+    focus.request($fieldFocused, after: AnswerFocus.settleDelay) { [quiz] in quiz.quizState == .inProgress }
   }
 
   /// A sentence chosen in a choice question: the sound and haptic of a typed answer, and the
@@ -1622,16 +733,37 @@ struct QuizView: View {
     guard quiz.continueAfterCorrection() else {
       return
     }
-    answer = ""
-    answerSelection = nil
-    if quiz.quizState == .finished {
-      finish()
-    } else {
-      fieldFocused = true
-    }
+    draft.clearText()
+    advance()
   }
 
-  private func finish() {
+  private func quit() {
+    guard quiz.quit(reportingTo: Current.analytics) else {
+      return
+    }
+    Current.soundPlayer.play(Sound.randomSadTrombone, shouldDebounce: true)
+    focus.release($fieldFocused)
+    onQuit()
+  }
+}
+
+/// What both hosts do as a quiz starts and finishes, apart from what each shows.
+enum QuizRun {
+  /// Starts `scope`, with the starting gun and `startQuiz`. Returns false, starting nothing, when
+  /// the scope has nothing to ask.
+  @discardableResult
+  static func start(_ quiz: Quiz, scope: QuizScope) -> Bool {
+    TryQuizTip().invalidate(reason: .actionPerformed)
+    guard quiz.start(scope: scope) else {
+      return false
+    }
+    Current.soundPlayer.play(.gun, shouldDebounce: false)
+    quiz.reportStart(to: Current.analytics)
+    return true
+  }
+
+  /// A finished round's applause, its announcements, and `completeQuiz`.
+  static func finish(_ quiz: Quiz) {
     Current.soundPlayer.play(Sound.randomApplause, shouldDebounce: false)
     if quiz.scope.isSpeedRound {
       var announcement = L.SpeedRound.announceTimeUp(quiz.correctCount)
@@ -1651,101 +783,6 @@ struct QuizView: View {
       AccessibilityNotification.Announcement(line).post()
     }
     quiz.reportCompletion(to: Current.analytics)
-    // The sheet shows the results in place of the question; the tab pushes them.
-    fieldFocused = false
-    if sheetScope == nil {
-      showingResults = true
-    }
-  }
-
-  private func quit() {
-    guard quiz.quit(reportingTo: Current.analytics) else {
-      return
-    }
-    Current.soundPlayer.play(Sound.randomSadTrombone, shouldDebounce: true)
-    fieldFocused = false
-    lastFeedback = nil
-    showsRightAnswer = false
-    if sheetScope != nil {
-      dismiss()
-    }
-  }
-
-  /// Ten More, from the results: the session's next round, typed into at once.
-  private func continueSession() {
-    guard quiz.continueSession() else {
-      return
-    }
-    answer = ""
-    answerSelection = nil
-    recognitionTense = nil
-    recognitionPerson = nil
-    lastFeedback = nil
-    showsRightAnswer = false
-    showingResults = false
-    // The tab pops its results, and a field focused before the pop ends never takes the keyboard.
-    fieldFocused = false
-    Task { @MainActor in
-      try? await Task.sleep(for: .milliseconds(450))
-      if quiz.quizState == .inProgress {
-        fieldFocused = true
-      }
-    }
-  }
-
-  /// Another Round, from a Speed Round's results, a fresh minute, or Another Session, from a daily
-  /// session's while a repair waits for its second.
-  private func anotherRound() {
-    guard let scope = quiz.scope.anotherRound else {
-      return
-    }
-    startFromResults(scope: scope)
-  }
-
-  /// A new session from the results, typed into at once.
-  private func startFromResults(scope: QuizScope) {
-    showingResults = false
-    startQuiz(scope: scope)
-    // The tab pops its results, and a field focused before the pop ends never takes the keyboard.
-    fieldFocused = false
-    Task { @MainActor in
-      try? await Task.sleep(for: .milliseconds(450))
-      if quiz.quizState == .inProgress {
-        fieldFocused = true
-      }
-    }
-  }
-
-  /// Whether something other than the hub is on the tab, or a link is about to start a quiz:
-  /// either order of `onAppear` and a link's `onChange` then finds the hub covered.
-  private var isHubCovered: Bool {
-    quiz.quizState == .inProgress || showingResults || challengeNote != nil
-      || router.pendingQuizStart != nil || router.pendingDailySession != nil || router.pendingChallenge != nil
-  }
-
-  private func maybePromptGameCenter() {
-    switch GameCenterPrompt.decision(
-      isAuthenticated: Current.gameCenter.isAuthenticated,
-      userRejected: Current.settings.userRejectedGameCenter,
-      didShowDialog: Current.settings.didShowGameCenterDialog,
-      isHubCovered: isHubCovered
-    ) {
-    case .doNothing:
-      break
-    case .waitForHub:
-      isGameCenterPromptWaiting = true
-    case .showDialog:
-      Current.settings.didShowGameCenterDialog = true
-      showingGameCenterPrompt = true
-    case .authenticate:
-      authenticateGameCenter()
-    }
-  }
-
-  private func authenticateGameCenter() {
-    // Fire-and-forget: GameKit's authenticateHandler presents its own login sheet
-    // against the live window and publishes `isAuthenticated` when it settles.
-    Current.gameCenter.authenticate()
   }
 }
 
@@ -1797,304 +834,5 @@ private struct SpeedRoundMissLine: View {
     )
     spanish.languageIdentifier = "es"
     return AttributedString(L.SpeedRound.answerWas + " ") + spanish
-  }
-}
-
-/// One fact about the quiz about to start: a yellow symbol, a value, and what the value is.
-private struct QuizFactTile: View {
-  let systemImage: String
-  let value: String
-  let label: String
-  /// What VoiceOver reads in place of the value and label, such as words for "2–3".
-  var accessibilityLabel: String?
-  /// The level's tile is a menu, and its chevron says so.
-  var showsMenuIndicator = false
-  var isLarge = false
-
-  var body: some View {
-    let tile = VStack(spacing: 6) {
-      Image(systemName: systemImage)
-        .font(isLarge ? .system(size: 48) : .title)
-        .foregroundStyle(Color.customYellow)
-        .contentTransition(.symbolEffect(.replace))
-        .frame(height: isLarge ? 64 : 36)
-        .accessibilityHidden(true)
-      HStack(spacing: 3) {
-        // No `minimumScaleFactor`: the level's tile is a menu's label, which ignores it, so a name
-        // too long for its tile truncated at full size. `factTiles` gives it more width instead.
-        Text(verbatim: value)
-          .lineLimit(1)
-        if showsMenuIndicator {
-          Image(systemName: "chevron.up.chevron.down")
-            .font(isLarge ? .subheadline.bold() : .caption2.bold())
-            .foregroundStyle(Color.customYellow)
-            .accessibilityHidden(true)
-        }
-      }
-      .font(isLarge ? .title2.bold() : .headline)
-      .foregroundStyle(Color.customForeground)
-      Text(label)
-        .font(isLarge ? .subheadline : .caption)
-        // Fixed, since `.secondary` inside a menu's label would take the app's tint.
-        .foregroundStyle(Color.secondary)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 0)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .padding(.vertical, Layout.doubleDefaultSpacing)
-    .padding(.horizontal, Layout.defaultSpacing)
-    .background(Color.customYellow.opacity(0.06), in: RoundedRectangle(cornerRadius: Layout.cornerRadius))
-    .overlay {
-      RoundedRectangle(cornerRadius: Layout.cornerRadius)
-        .strokeBorder(Color.customYellow.opacity(0.25), lineWidth: 1)
-    }
-    .contentShape(RoundedRectangle(cornerRadius: Layout.cornerRadius))
-    .accessibilityElement(children: .combine)
-
-    if let accessibilityLabel {
-      tile.accessibilityLabel(accessibilityLabel)
-    } else {
-      tile
-    }
-  }
-}
-
-/// The last round's results, kept on the device: what was quizzed, at which level, when, and how
-/// it went.
-private struct LastQuizResultRow: View {
-  let result: LastQuizResult
-  var isLarge = false
-
-  var body: some View {
-    HStack(spacing: Layout.doubleDefaultSpacing) {
-      Image(systemName: "flag.checkered")
-        .font(isLarge ? .system(size: 36) : .title2)
-        .foregroundStyle(Color.customYellow)
-        .frame(width: isLarge ? 52 : 36)
-        .accessibilityHidden(true)
-
-      VStack(alignment: .leading, spacing: 4) {
-        Text(L.Quiz.lastQuiz)
-          .font(isLarge ? .title3.bold() : .headline)
-          .foregroundStyle(Color.customForeground)
-        subjectLine
-          .font(isLarge ? .body : .subheadline)
-          .foregroundStyle(Color.customForeground)
-          .fixedSize(horizontal: false, vertical: true)
-        Text(verbatim: resultLine)
-          .font((isLarge ? Font.body : .subheadline).monospacedDigit())
-          .foregroundStyle(Color.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-    .padding(Layout.doubleDefaultSpacing)
-    .background(Color.customYellow.opacity(0.06), in: RoundedRectangle(cornerRadius: Layout.cornerRadius))
-    .overlay {
-      RoundedRectangle(cornerRadius: Layout.cornerRadius)
-        .strokeBorder(Color.customYellow.opacity(0.25), lineWidth: 1)
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("quiz_last_result")
-  }
-
-  /// "All Verbs · Elementary · today", a verb page's infinitive read in Spanish.
-  private var subjectLine: Text {
-    var line = AttributedString(result.title)
-    if result.kind == .verbPage {
-      line.languageIdentifier = "es"
-    }
-    for part in [result.level?.localizedName, relativeDay].compactMap({ $0 }) {
-      line += AttributedString(" · \(part)")
-    }
-    return Text(line)
-  }
-
-  /// "Correct: 8 / 10 · Second Try: 1 · Score: 85", the second part only when there was one.
-  private var resultLine: String {
-    var parts = ["\(L.Results.correct): \(result.correctCount) / \(result.questionCount)"]
-    if result.secondAttemptCount > 0 {
-      parts.append("\(L.Results.secondTry): \(result.secondAttemptCount)")
-    }
-    // A Speed Round counts right answers and scores no points.
-    if result.kind != .speedRound {
-      parts.append("\(L.Quiz.score): \(result.score)")
-    }
-    return parts.joined(separator: " · ")
-  }
-
-  private var relativeDay: String? {
-    guard let days = CalendarDay.daysBetween(result.date, and: .now, in: .current) else {
-      return nil
-    }
-    let formatter = RelativeDateTimeFormatter()
-    formatter.dateTimeStyle = .named
-    formatter.unitsStyle = .full
-    // The app's language, which can differ from the region's.
-    formatter.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
-    // A clock set back would otherwise make the last quiz tomorrow's.
-    return formatter.localizedString(from: DateComponents(day: -max(days, 0)))
-  }
-}
-
-/// A way to practice from the record: a symbol, a name, and how many questions wait or why none
-/// do. With questions, the row is a button that starts the session; without, it only explains.
-private struct QuizPracticeRow: View {
-  let title: String
-  let detail: String
-  let systemImage: String
-  let hint: String
-  let identifier: String
-  var isLarge = false
-  /// Whether the row pushes a list rather than starting a session, which its chevron says.
-  var opensList = false
-  /// A taken challenge's dots, under the detail.
-  var outcomes: [DailyChallenge.Outcome]?
-  /// What VoiceOver reads in place of the detail and the dots.
-  var accessibilityDetail: String?
-  /// The symbol at the row's end in place of the play symbol.
-  var trailingSystemImage: String?
-  let start: (() -> Void)?
-
-  var body: some View {
-    if let start {
-      Button(action: start) {
-        content
-      }
-      .buttonStyle(.plain)
-      .accessibilityHint(hint)
-      .accessibilityIdentifier(identifier)
-    } else {
-      content
-        .accessibilityIdentifier(identifier)
-    }
-  }
-
-  private var content: some View {
-    HStack(spacing: Layout.doubleDefaultSpacing) {
-      Image(systemName: systemImage)
-        .font(isLarge ? .system(size: 36) : .title2)
-        .foregroundStyle(Color.customYellow)
-        .frame(width: isLarge ? 52 : 36)
-        .accessibilityHidden(true)
-
-      VStack(alignment: .leading, spacing: 4) {
-        Text(title)
-          .font(isLarge ? .title3.bold() : .headline)
-          .foregroundStyle(Color.customForeground)
-        Text(detail)
-          .font(isLarge ? .body : .subheadline)
-          // Fixed, since `.secondary` inside a button would take the button's tint.
-          .foregroundStyle(Color.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-          .accessibilityLabel(accessibilityDetail ?? detail)
-        if let outcomes {
-          ChallengeDots(outcomes: outcomes, size: isLarge ? 16 : 12)
-            .padding(.top, 2)
-            .accessibilityHidden(true)
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      if opensList {
-        Image(systemName: "chevron.right")
-          .font(isLarge ? .title2 : .body)
-          .foregroundStyle(Color.secondary)
-          .accessibilityHidden(true)
-      } else if start != nil {
-        Image(systemName: trailingSystemImage ?? "play.circle.fill")
-          .font(isLarge ? .system(size: 36) : .title2)
-          .foregroundStyle(Color.customYellow)
-          .accessibilityHidden(true)
-      }
-    }
-    .padding(Layout.doubleDefaultSpacing)
-    .background(Color.customYellow.opacity(0.06), in: RoundedRectangle(cornerRadius: Layout.cornerRadius))
-    .overlay {
-      RoundedRectangle(cornerRadius: Layout.cornerRadius)
-        .strokeBorder(Color.customYellow.opacity(0.25), lineWidth: 1)
-    }
-    .contentShape(RoundedRectangle(cornerRadius: Layout.cornerRadius))
-    .accessibilityElement(children: .combine)
-  }
-}
-
-/// What a record session's row on the Quiz tab says and shows.
-private extension QuizRecordSession {
-  func detail(count: Int, daysUntilNextDue: Int?) -> String {
-    switch self {
-    case .review:
-      if count > 0 {
-        return L.PracticeSession.reviewCount(count: count)
-      }
-      return daysUntilNextDue.map { L.PracticeSession.reviewNextDue(days: $0) } ?? L.PracticeSession.reviewEmpty
-    case .mistakes:
-      return count > 0 ? L.PracticeSession.mistakesCount(count: count) : L.PracticeSession.mistakesEmpty
-    }
-  }
-
-  var hint: String {
-    switch self {
-    case .review:
-      return L.PracticeSession.reviewHint
-    case .mistakes:
-      return L.PracticeSession.mistakesHint
-    }
-  }
-
-  var systemImage: String {
-    switch self {
-    case .review:
-      return "clock.arrow.circlepath"
-    case .mistakes:
-      return "arrow.uturn.backward.circle"
-    }
-  }
-
-  var identifier: String {
-    switch self {
-    case .review:
-      return "quiz_review"
-    case .mistakes:
-      return "quiz_mistakes"
-    }
-  }
-}
-
-/// What the Quiz tab's picker offers. A quiz over one verb starts from that verb's page instead.
-enum TabQuizScope: CaseIterable {
-  case allVerbs
-  case myVerbs
-  case custom
-
-  var displayName: String {
-    switch self {
-    case .allVerbs:
-      return L.Quiz.allVerbs
-    case .myVerbs:
-      return L.MyVerbs.title
-    case .custom:
-      return L.CustomQuiz.segment
-    }
-  }
-}
-
-/// What the Quiz tab says about a challenge's link: that it came from another version, before the
-/// challenge starts; that its day has not begun here; or that it was taken, with its result.
-private enum ChallengeNote {
-  case anotherVersion(QuizScope, popsResults: Bool)
-  case notYet(DailyChallenge.Key)
-  case taken(DailyChallengeResult)
-
-  var message: String {
-    switch self {
-    case .anotherVersion:
-      return L.DailyChallenge.anotherVersion
-    case .notYet(let key):
-      return L.DailyChallenge.notYet(date: key.longDate())
-    case .taken(let result):
-      return L.DailyChallenge.taken(date: result.key.longDate(), level: result.key.level.localizedName, result: result.pointsLine)
-    }
   }
 }

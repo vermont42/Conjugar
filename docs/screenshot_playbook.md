@@ -301,7 +301,7 @@ session doesn't have to re-derive it:
 
 | Surface | Reachable during a sweep? | Why |
 |---|---|---|
-| The in-app "upload your scores to Game Center?" alert (`QuizView.onAppear` → `maybePromptGameCenter()`) | **Yes — this is the one that bites.** | Fires on a fresh install and opaques the AXTree, so `quiz_start_button` is absent and screens 5 and 8 both fail. Suppressed by seeding `didShowGameCenterDialog` + `userRejectedGameCenter` (workaround #15). |
+| The in-app "upload your scores to Game Center?" alert (`QuizTab.onAppear` → `maybePromptGameCenter()`) | **Yes — this is the one that bites.** | Fires on a fresh install and opaques the AXTree, so `quiz_start_button` is absent and screens 5 and 8 both fail. Suppressed by seeding `didShowGameCenterDialog` + `userRejectedGameCenter` (workaround #15). |
 | GameKit's own login sheet / "Welcome back" banner | No | GameKit only presents these once something sets `GKLocalPlayer.local.authenticateHandler`, which happens exclusively inside `GameCenterReal.authenticate()`. That is called from just two places — the alert's **Yes** button and Settings' **Enable Game Center** button — and the driver taps neither. **Nothing authenticates at launch**, so the handler is never installed. |
 | Settings' "Enable Game Center" section (screen 9) | Yes, and that's fine | With auth never established, `isGameCenterUIHidden` is false and the section renders. It's an honest depiction of a real feature and sits well below the Region picker the spec puts at top. |
 
@@ -685,7 +685,7 @@ Compact reference. The driver's inline comments hold the full WHY for each — c
     *Symptom:* iPad shots carry the live clock and a system-language date. *Fix:* `simctl status_bar override --time "9:41" …` (persists across install, cleared on reboot) for the clock/battery/signal, plus a per-language **system-language change + reboot** to localize the iPad date. `--time` rejects `"9:41 AM"`/ISO strings — pass a bare `"9:41"`.
 
 15. **Game Center prompt on the Quiz tab** (`take_screenshots.sh::seed_defaults`)
-    *Symptom:* `QuizView.onAppear` calls `maybePromptGameCenter()`, which raises an alert
+    *Symptom:* `QuizTab.onAppear` calls `maybePromptGameCenter()`, which raises an alert
     ("Would you like Conjugar to upload your future scores to Game Center?") on a fresh
     install. It opaques the AXTree, so `quiz_start_button` is simply **not present** and
     screens 5 and 8 both fail at `tap_id`. Conjuguer has no equivalent prompt, so its
@@ -1060,7 +1060,7 @@ identifiers are invisible to users, and the fixture is `#if DEBUG`.
       tense headings are hardcoded Spanish. Spec needs `purpose_and_use` and
       `presente_de_indicativo`.
 - [x] `info_row_<stableKey>` on `InfoBrowseView`'s row `NavigationLink`.
-- [x] `quiz_start_button` on `QuizView`'s `startButton`.
+- [x] `quiz_start_button` on `QuizHubView`'s Start.
 - [x] `input_quiz_conjugation` on `QuizView`'s answer `TextField`.
 - [x] `results_score` on `ResultsView`'s score `Text`.
 - [x] `Quiz.screenshotFixture` + `fixtureQuestions(_:)` + `exportFixtureAnswers(for:)`,
@@ -1087,7 +1087,7 @@ The driver depends on these app-side touchpoints. Renaming any one silently brea
 | `model_row_<exemplar>` identifiers | `model_row_decir` settle (screen 3) + `tap_id_first model_row_haber` (screen 4) | `Conjugar/Views/ModelBrowseView.swift` |
 | `info_row_<stableKey>` identifiers | `verify_screen_loaded` + `scroll_until_top info_row_purpose_and_use` (screen 6); `info_row_presente_de_indicativo` (screen 7) | `Conjugar/Views/InfoBrowseView.swift` + `Info.stableKey` in `Conjugar/Models/Info.swift` |
 | `Info.stableKey` field | source of every `info_row_<stableKey>` (locale-independent; `heading` is localized for the About articles) | `Conjugar/Models/Info.swift` |
-| `quiz_start_button` identifier | quiz nav for screens 5 and 8 | `Conjugar/Views/QuizView.swift` |
+| `quiz_start_button` identifier | quiz nav for screens 5 and 8 | `Conjugar/Views/QuizHubView.swift` |
 | `input_quiz_conjugation` identifier | answer field for screens 5 and 8 | same file |
 | `Quiz.screenshotFixture` + `fixtureQuestions(_:)` + `exportFixtureAnswers(for:)` | DEBUG-gated fixture; JSON written to `Documents/screenshot_fixture_answers.json` when launched with `-CONJUGAR_QUIZ_FIXTURE screenshot` | `Conjugar/Models/Quiz+Fixtures.swift` |
 | `didShowGameCenterDialog` / `userRejectedGameCenter` keys | `seed_defaults` pre-seeds both so `maybePromptGameCenter()` stays quiet (workaround #15) | `Conjugar/Utils/Settings.swift` + `Conjugar/Views/QuizView.swift` |

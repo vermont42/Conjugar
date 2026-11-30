@@ -46,7 +46,7 @@ decisions a phase builds.
 | 12 | Awaiting Josh | 2026-11-29 | | C5, C12, and from S5 the store's one helper | D23 |
 | 13 | Awaiting Josh; A2's three listening checks open | 2026-11-29 | | C9, A1, A2 (the Magic Tap), A3, A4 | None |
 | 14 | Awaiting Josh | 2026-11-29 | | S1, S3, S4, S6, S8 | None |
-| 15 | Not started | | | S2, S5, S7 | None |
+| 15 | Awaiting Josh | 2026-11-29 | | S2, S5, S7 | None |
 | 16 | Not started | | | T1 to T9 | None |
 | Closing | Not started | | | The audit | None |
 
@@ -1526,6 +1526,17 @@ view. The seams:
 - **Two hosts.** The tab owns the stack, the router's three requests, and the results' push. The
   sheet shows the results in place. Splitting them removes `sheetScope`.
 
+**Fixed on `master` (2026-11-29, Phase 15).** `QuizTab` is the tab's host and `QuizSheet` the
+sheet's, each with its own stack, so `sheetScope` is gone. `QuizHubView` draws its rows from
+`QuizHubModel`, built from the store, the settings, the quiz, and one date that the tab moves on as
+the hub appears, as the app returns, and at `NSCalendarDayChanged`; `QuizHubModelTests` reads
+Review off at 0, the Speed Round locked below five, and a taken challenge's Share at injected dates.
+`QuizView` shows only a running quiz's questions, and a host shows it only while the quiz runs, so
+each start gets a fresh view and an empty `QuizAnswerDraft` (`insert(_:)`,
+`recognitionAnswer(for:)`, `clearText()`). The draft has no `reset()`, since the fresh view is the
+reset. `AnswerFocus` does every focus request and cancels the one still waiting. A Speed Round's
+time-up stays in the tab's host, since the questions leave the hierarchy as the quiz finishes.
+
 <a id="s3"></a>
 ### S3. A new kind of quiz still inherits most rules by default (Read, Medium)
 
@@ -1627,6 +1638,9 @@ with [C12](#c12)'s backup.
 **Partly fixed on `master` (2026-11-29, Phase 12):** the helper, `PracticeStore.load` and
 `store(_:at:)`, through which all six values now go. `Current.resetPractice()` is left to Phase 15.
 
+**Fixed on `master` (2026-11-29, Phase 15):** `World.resetPractice(now:)`, which Settings calls,
+with `ResetPracticeTests`.
+
 <a id="s6"></a>
 ### S6. Work repeated on every answer and every frame (Reviewer; the timing Suspected, Low)
 
@@ -1663,6 +1677,15 @@ nobody timed any of it.
 `ModelPracticeListView` could be `AdaptiveRows` with a row label, which would give the iPad a
 grid, and `CustomQuizModelList`'s detail line restates what `ModelRowLabel` shows. Nothing the
 browse fixes changed broke the quiz's screens.
+
+**Fixed on `master` (2026-11-29, Phase 15), all but two rows.** `VerbChips`; `goldCapsule()` for
+the chips and the correction's links (Name the Form's chips keep their own, larger and with a
+selected state); `hubTile()`; `breathing(_:)` and `heroSymbol(size:)`; `QuizContinueButton`;
+`QuizCountLine.parts`; `.readingWidth()` in the questions, the results, the hub, and a practice set.
+Seconds have one format, `Int.timeString`, as m:ss (h:mm:ss past an hour). That changes the look:
+the quiz clock and the results read 0:42 where they read 42. **Left:** Verb Models stays a list,
+since its rows expand in place into a practice card, which a grid cell has no room for; and
+`CustomQuizModelList`'s detail line was not touched.
 
 <a id="s8"></a>
 ### S8. Small things (Read unless noted, Low)
@@ -3954,6 +3977,62 @@ taken challenge offering Share), and no screenshot differs.
 **Tell Josh to try:** the hub and one round, on his phone.
 
 **How it differed:**
+
+- **The suite.** 1,694 Swift Testing tests in 114 suites, in English, with the one known issue that
+  `theSpyFailsTheTestThatSendsAViolation` records on purpose, in 138 seconds. Phase 14 left 1,675 in
+  110: the 19 new tests are `QuizHubModelTests` (9), `QuizAnswerDraftTests` (8),
+  `QuizCountLineTests`, and `ResetPracticeTests`. `IntExtensionTests` gained four cases and
+  `SpeedRoundTests.theCountdownKeepsItsMinutes` now reads `timeString`. Each new test failed against
+  a mutation, all applied at once and then restored: Review's and My Mistakes' rows starting at 0,
+  the Speed Round opening at more than five rather than five, a taken challenge's row starting it
+  again, the draft ignoring its selection, `resetPractice` keeping the first opens, the old
+  `timeString`, and the count line always naming the second try. SwiftLint reports 0 violations in
+  393 files.
+- **The hosts.** `QuizTab` and `QuizSheet` each own a `NavigationStack`, and each shows `QuizView`
+  only while its quiz is in progress. A fresh view per start is what resets the draft, the haptic,
+  the right answer's check, and the focus, so the draft has no `reset()`. The plan's
+  "`Current.resetPractice()`" is `World.resetPractice(now:)`, called through `Current`.
+- **What stayed in a host.** A Speed Round's time-up observer stays in `QuizTab`: the quiz finishes
+  from its clock, the questions' view leaves the hierarchy in the same update, and an `onChange` on
+  a view being removed does not fire. A right answer and Continue reach the host's finish
+  synchronously from their actions, so they need nothing of the kind. A finish's applause,
+  announcements, and `completeQuiz` are `QuizRun.finish`, which both hosts call; a start's tip,
+  gun, and `startQuiz` are `QuizRun.start`. The sheet no longer passes Another Round to its results,
+  since no kind that runs in a sheet has one.
+- **The Magic Tap** moved from the tab's `NavigationStack` to `QuizView` itself, keeping the
+  `navigationPath.isEmpty` check. A pushed page is no longer a descendant of the view that handles
+  it, which is the behavior Phase 13 wanted. Whether VoiceOver focus on the bar's Quit button still
+  reaches it is part of A2's open listening checks.
+- **Focus.** `AnswerFocus` replaces the six clear-sleep-set blocks and cancels a waiting request.
+  The first focus of a round started from the results waits 450 ms through `firstFocusDelay`, where
+  the old code set focus both at once and after 450 ms; the later set was the one that took.
+- **The hub's date** is `QuizTab.hubDate`, moved on as the hub appears, as the app becomes active,
+  and on `NSCalendarDayChanged`. Review's count used to read the clock at each draw. It now reads
+  the hub's date, which is refreshed whenever the hub appears, so a lookup made on another tab still
+  counts by the time the hub is seen again.
+- **S7's table.** All rows but two; see S7. The seconds format is the one visible change: the quiz
+  clock and the results' time pill read m:ss under a minute ("0:25" where they read "26"), as the
+  Speed Round and the Live Activity already did. Josh may prefer the old bare seconds; the format is
+  one function. Name the Form's chips kept their own capsule, larger and with a selected state.
+- **Screenshots, before and after,** on "Conjugar iPhone 17" and "Conjugar iPad Pro 11", in English
+  and Spanish: the hub's top, middle, and bottom, the first question, and the results, through the
+  screenshot fixture. The app's data and App Group containers were saved before the first capture
+  and restored before each. Two runs of the unchanged app differed only at the breathing Start
+  button. After the change, on the iPhone, every shot matched pixel for pixel but the Start button
+  and the home indicator, which the system drew in the after-runs and not the before-runs (no app
+  code sets it). On the iPad, English matched the same way, and the results differed only in the
+  time pill's new format. The iPad's Spanish hub differed in data alone: its before-run had kept the
+  English run's last result and one fewer item due, so that run's restore had not taken (the
+  defaults daemon can hold a plist across a file copy), and the rows' layout was identical.
+- **By hand on the iPhone:** Test Me on hablar opened the sheet titled hablar with the field focused;
+  a wrong answer held its correction with the field still focused; Return continued; the model link
+  pushed cantar's page, and back restored the keyboard on the held question; a letter key inserted
+  at the cursor; Quit closed the sheet onto the verb's page. On the tab, a fixture round's Ten More
+  popped the results and the next question's field took the keyboard; Quit returned to the hub. The
+  iPhone's app data was restored afterward to its state before the session. The iPad's was not; its
+  record holds the after-run's fixture rounds.
+- **Not done:** Verb Models as `AdaptiveRows` (its rows expand in place) and
+  `CustomQuizModelList`'s detail line.
 
 ## Phase 16: Tests That Prove What They Claim
 

@@ -85,8 +85,7 @@ struct ResultsView: View {
         }
       }
       .padding()
-      .frame(maxWidth: Layout.readingWidth)
-      .frame(maxWidth: .infinity)
+      .readingWidth()
     }
     .background(Color.customBackground.ignoresSafeArea())
     .navigationTitle(L.Results.title)
@@ -213,10 +212,7 @@ struct ResultsView: View {
   /// was right on its second attempt and the third only when a question was asked again. The
   /// parts wrap whole.
   private var countLine: some View {
-    var parts = ["\(L.Results.correct): \(quiz.correctCount) / \(quiz.questionCount)"]
-    if quiz.secondAttemptCount > 0 {
-      parts.append("\(L.Results.secondTry): \(quiz.secondAttemptCount)")
-    }
+    var parts = QuizCountLine.parts(correctCount: quiz.correctCount, questionCount: quiz.questionCount, secondAttemptCount: quiz.secondAttemptCount)
     if quiz.reaskCount > 0 {
       parts.append("\(L.Results.askedAgain): \(quiz.reaskCorrectCount) / \(quiz.reaskCount)")
     }

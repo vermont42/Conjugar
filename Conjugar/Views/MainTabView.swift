@@ -38,7 +38,7 @@ struct MainTabView: View {
       }
 
       Tab(L.Quiz.localizedTitle, image: "bull", value: AppTab.quiz) {
-        QuizView()
+        QuizTab()
       }
 
       Tab(value: AppTab.info) {

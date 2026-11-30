@@ -9,18 +9,17 @@
 import Foundation
 
 extension Int {
+  /// Seconds as a clock reads them, minutes always shown and hours once there are any: 0:05,
+  /// 2:22, 1:00:01. The quiz's clock, the Speed Round's countdown, the results, and the Live
+  /// Activity all use it.
   var timeString: String {
-    var remainingSeconds = self
-    let hours = remainingSeconds / 3600
-    remainingSeconds -= hours * 3600
-    let minutes = remainingSeconds / 60
-    remainingSeconds -= minutes * 60
+    let seconds = Swift.max(self, 0)
+    let hours = seconds / 3600
+    let minutes = seconds % 3600 / 60
+    let remainingSeconds = seconds % 60
     if hours > 0 {
       return String(format: "%d:%02d:%02d", hours, minutes, remainingSeconds)
-    } else if minutes > 0 {
-      return String(format: "%d:%02d", minutes, remainingSeconds)
-    } else {
-      return String(format: "%d", remainingSeconds)
     }
+    return String(format: "%d:%02d", minutes, remainingSeconds)
   }
 }

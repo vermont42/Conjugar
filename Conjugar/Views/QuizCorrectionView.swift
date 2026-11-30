@@ -121,21 +121,11 @@ struct QuizCorrectionView: View {
         }
       }
 
-      Button(action: onContinue) {
-        Label(L.Quiz.continueAfterCorrection, systemImage: "arrow.right")
-          .frame(maxWidth: Self.continueMaxWidth)
-      }
-      .buttonStyle(PrimaryButtonStyle())
-      .frame(maxWidth: .infinity)
-      .accessibilityHint(L.Quiz.continueHint)
-      .accessibilityIdentifier("quiz_continue_button")
-      .id(Self.continueButtonID)
+      QuizContinueButton(action: onContinue)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .card()
   }
-
-  static let continueButtonID = "quiz_continue_button"
 
   /// The verbs the correction links to: the question's, and for Name the Form every other verb
   /// whose form the prompt is (fue, of ser and ir).
@@ -154,9 +144,6 @@ struct QuizCorrectionView: View {
     }
     return Set(recognition.cells.filter { $0.verb == verb }.map(\.cell))
   }
-
-  // As wide as an iPhone's card, and no wider on an iPad.
-  static let continueMaxWidth: CGFloat = 400
 
   private func answerRow(label: String, text: Text) -> some View {
     VStack(alignment: .leading, spacing: 2) {
@@ -179,9 +166,7 @@ struct QuizCorrectionView: View {
       }
       .font(.subheadline)
       .foregroundStyle(Color.customYellow)
-      .padding(.horizontal, 10)
-      .padding(.vertical, 6)
-      .background(Color.customYellow.opacity(0.08), in: Capsule())
+      .goldCapsule()
       // The capsule stays its size, and the target reaches the 44-point minimum around it.
       .frame(minHeight: 44)
       .contentShape(Rectangle())

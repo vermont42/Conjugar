@@ -46,17 +46,9 @@ struct ChoiceQuestionView: View {
           .accessibilityFocused(reasonIsFocused)
           .accessibilityIdentifier("choice_reason")
 
-        Button(action: onContinue) {
-          Label(L.Quiz.continueAfterCorrection, systemImage: "arrow.right")
-            .frame(maxWidth: QuizCorrectionView.continueMaxWidth)
-        }
-        .buttonStyle(PrimaryButtonStyle())
-        .frame(maxWidth: .infinity)
-        // No field holds the keyboard here, so Return on a hardware keyboard needs its own way in.
-        .keyboardShortcut(.defaultAction)
-        .accessibilityHint(L.Quiz.continueHint)
-        .accessibilityIdentifier("quiz_continue_button")
-        .id(QuizCorrectionView.continueButtonID)
+        QuizContinueButton(action: onContinue)
+          // No field holds the keyboard here, so Return on a hardware keyboard needs its own way in.
+          .keyboardShortcut(.defaultAction)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

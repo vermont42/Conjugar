@@ -13975,3 +13975,56 @@ two imperfect subjunctives, one draw of a regular verb for a pattern, one loader
 bundled JSON files, and one count of whole days in `CalendarDay`. Two accent folds stay separate.
 One folds every diacritic and case, and the other only Spanish's four marks. Merging them would
 change behavior on non-Spanish text, which a refactor should not do.
+
+## The Quiz Tab Comes Apart into a Hub, a Question, and Two Hosts (2026-11-29)
+
+`QuizView.swift` had grown to 2,100 lines. It was the practice hub, the question screen, the
+Quiz tab's host, Test Me's sheet, and an input controller, and a flag named `sheetScope` decided
+which in eleven places. Phase 15 of the pedagogy fixes split it along those seams without
+changing what a learner sees.
+
+The tab is now `QuizTab`. It owns the stack, the quiz links, the challenge's notes, the Game Center
+prompt, and the pushed results. The sheet, `QuizSheet`, became a host of its own with its own stack,
+so `sheetScope` is gone. Both hosts show `QuizHubView` or `QuizView`. The hub is `QuizHubView`, and
+its rows come from a model, `QuizHubModel`, that computes them from the practice store, the
+settings, and one date. That is the part a test could not reach before. The hub read
+`Current.practice` and `.now` inline, so "Review does nothing at zero", "the Speed Round is locked
+below five", and "a taken challenge offers Share" were rules nobody could check without a
+simulator. Now each row carries an `Action`, and a test builds a hub for a record at a chosen date
+and reads the action. The tab moves that date on as the hub appears, as the app returns, and at
+midnight. A hub left open overnight then shows the new day's challenge, which an earlier phase had
+fixed only at the tap.
+
+`QuizView` now shows only a running quiz's questions. A host shows it only while its quiz is in
+progress, so each start, Ten More, and Another Round gets a fresh view. That fixed the input
+problem by construction. The text, its selection, and Name the Form's tense and person had been
+reset by hand in seven places, and one start forgot the selection. They are now one value,
+`QuizAnswerDraft`, which starts empty for each quiz and can be tested without a view.
+
+One thing could not move. When a Speed Round's minute runs out, the quiz finishes from its clock,
+and the question view leaves the hierarchy in that same update. An `onChange` on a view that is
+being removed never fires, so the time-up observer stays in the tab's host. The two other paths to
+a finish, a right answer and Continue, call the host synchronously from their button actions, so
+they are not affected.
+
+The focus dance ("clear `fieldFocused`, sleep, set it") was written six times, and no task was
+ever cancelled. `AnswerFocus` now does it once, and each request cancels the one still waiting.
+`Current.resetPractice()` gathers Reset Practice's three calls. The views' repeated pieces became
+shared ones: verb chips, a gold capsule, the hub's tile, the breathing Start, the hero symbol,
+Continue, the count line, and one seconds format.
+
+The seconds format is the one visible change, and it is deliberate. The quiz clock read "42" for
+42 seconds, because `Int.timeString` dropped the minutes below one, while the Speed Round and the
+Live Activity read "0:42". All of them now read m:ss. Verb Models stayed a list rather than
+becoming `AdaptiveRows`, because its rows expand in place, and a grid cell has no room for a
+practice card to open into.
+
+To check the look, the session captured the hub's top, middle, and bottom, a question, and the
+results, in English and Spanish, on the iPhone and the iPad, before touching any code. It saved the
+app's containers and restored them before each run, so the record and the last result matched. Two
+runs of the unchanged app differed only where the Start button breathes. After the split, the
+iPhone's shots matched pixel for pixel apart from that button and the system's home indicator,
+which happened to be drawn in the later runs. On the iPad the results differed only in the new time
+format. One restore had not taken there, which a closer look traced to data rather than layout:
+the defaults daemon can keep a preferences file it has cached across a copy made beneath it. That is
+worth knowing before trusting a restored simulator in a comparison.

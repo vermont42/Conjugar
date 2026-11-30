@@ -259,9 +259,9 @@ struct SpeedRoundTests {
   }
 
   @Test func theCountdownKeepsItsMinutes() {
-    #expect(Quiz.formatMinutesSeconds(60) == "1:00")
-    #expect(Quiz.formatMinutesSeconds(59) == "0:59")
-    #expect(Quiz.formatMinutesSeconds(5) == "0:05")
+    #expect(60.timeString == "1:00")
+    #expect(59.timeString == "0:59")
+    #expect(5.timeString == "0:05")
   }
 
   /// A round with none right sets no best; the best survives a launch and is forgotten by Reset

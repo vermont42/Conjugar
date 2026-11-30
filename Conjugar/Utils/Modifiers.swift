@@ -88,6 +88,36 @@ extension View {
   func copyOnLongPress(_ text: String?) -> some View {
     modifier(CopyOnLongPress(text: text))
   }
+
+  /// A faint gold capsule around a short label: a verb's chip, a correction's link.
+  func goldCapsule() -> some View {
+    padding(.horizontal, 10)
+      .padding(.vertical, 6)
+      .background(Color.customYellow.opacity(0.08), in: Capsule())
+  }
+
+  /// The Quiz tab's tile: a faint gold fill and a gold rim, for its facts and its rows.
+  func hubTile(cornerRadius: CGFloat = Layout.cornerRadius) -> some View {
+    background(Color.customYellow.opacity(0.06), in: RoundedRectangle(cornerRadius: cornerRadius))
+      .overlay {
+        RoundedRectangle(cornerRadius: cornerRadius)
+          .strokeBorder(Color.customYellow.opacity(0.25), lineWidth: 1)
+      }
+  }
+
+  /// A gentle pulse, 1.0 to 1.1 and back, that draws the eye to a Start button without a jarring
+  /// jump. Still under Reduce Motion, and while `isActive` is false.
+  func breathing(_ isActive: Bool = true) -> some View {
+    modifier(Breathing(isActive: isActive))
+  }
+
+  /// The large gold symbol that heads the Quiz tab's hub and a practice set.
+  func heroSymbol(size: CGFloat) -> some View {
+    font(.system(size: size, weight: .semibold))
+      .foregroundStyle(
+        LinearGradient(colors: [.customYellow, .customYellow.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+      )
+  }
 }
 
 /// The primary call-to-action: a filled, accent-tinted capsule that scales
@@ -197,6 +227,23 @@ private struct MetadataPill: ViewModifier {
       .padding(.vertical, 4)
       .padding(.horizontal, Layout.defaultSpacing)
       .background(tint.opacity(0.15), in: Capsule())
+  }
+}
+
+private struct Breathing: ViewModifier {
+  let isActive: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    if isActive, !reduceMotion {
+      content.phaseAnimator([1.0, 1.1]) { content, scale in
+        content.scaleEffect(scale)
+      } animation: { _ in
+        .easeInOut(duration: 0.9)
+      }
+    } else {
+      content
+    }
   }
 }
 
