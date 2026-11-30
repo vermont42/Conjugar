@@ -14069,3 +14069,58 @@ because tests that never quit had been filling the shared defaults. The scheme's
 runs in English, since six tests read English text and had passed only because the simulator
 happened to be English. That was checked the direct way: with the scheme set to Spanish for one
 run, those tests failed.
+
+## Closing the Pedagogy Fixes (2026-11-29)
+
+The pedagogy fix plan ended the way its two siblings' had that morning, with an audit rather than a
+feature. Sixteen phases had fixed what the review of the ported pedagogy work found, and the
+Closing's job was to confirm that each of the 66 findings said what had become of it, that the
+analytics audits still matched the code, and that nothing a phase had put off was lost.
+
+Every finding had its line. Most say "fixed on master" with a date and a phase, and a handful say
+what they left and why: the two accent folds that agree on Spanish and differ on a cedilla, the
+level and region still set on the quiz around a draw, a VoiceOver check that no one has listened
+to. One finding, a sentence that names its tense and so need not be read, is recorded rather than
+built, since the fix belongs to the next batch of authored sentences. The Status table had a
+smaller fault. Six phases still read "Awaiting Josh" though each had been committed, so the
+Closing filled in their hashes from the log.
+
+The most useful part of the session came from the siblings. Both Konjugieren and Conjuguer had
+closed their own fix plans earlier the same day, and each Closing ended with a list of points for
+Conjugar. One was a crash. Konjugieren's device check had found that a custom quiz stored with an
+unencoded accent crashed the app at launch, because `URLComponents` traps when its
+`percentEncodedQuery` is set to text that is not percent-encoded, and the stored choice is read
+before the first screen. Conjugar had the same line. A test that seeds the settings with
+`infinitives=reír,caer` stopped the test host with "Attempting to set percentEncodedQuery with
+invalid characters". With the value parsed as a URL's query instead, which encodes such a
+character rather than trapping, the test passed. No shipped build writes such a value, but a
+migration or a hand edit could, and French and Spanish put accents in far more infinitives than
+German puts umlauts.
+
+Another point came from Conjuguer, which noticed that all three privacy policies promise that
+identifiers are "salted and hashed" on the device, while none of the apps gives TelemetryDeck a
+salt. Josh had chosen for both siblings to reword the line rather than add a salt, since a salt
+added now would make every install count as new once. Conjugar's pending policy now stages the
+same wording in English and Spanish, for him to confirm. The longer gap, that the policy lists
+fewer of the SDK's defaults than it sends, became a release-day step. So did the checks that only
+a phone can make: whether VoiceOver hears a correction before the refocused field cuts it off,
+whether a choice's reason is read twice, whether the tagged Spanish is spoken in a Spanish voice,
+and whether a practice set's QR code scans from the back of a classroom.
+
+One deferral turned out to be done already. Three early phases had seen the answer field take no
+focus after a quiz link, and each left it for a later phase that touched focus. Phase 15 rebuilt
+the quiz's focus, and a cold `conjugar://quiz/start` in the simulator now opens with the field's
+cursor waiting. The rest, such as an eight-question round scored out of 80 with nothing to say so,
+or a quiz clock that keeps counting while the app is away, are choices a phase made without
+asking. The Closing gathered them in one list so that Josh can keep or overrule them in one
+sitting.
+
+The carry-over list runs the other way. Conjugar's clearest lesson for its siblings came from its
+last phase: thirty-question test draws had hidden two faults in the quiz's mix that drawing the
+app's own ten-question rounds exposed at once. The siblings' Ten More can meet the second. Neither
+sibling's Magic Tap asks whether a correction's link has pushed a page over the quiz, and
+Conjugar's way of tagging Spanish inside a localized line may be worth copying, once someone has
+heard whether VoiceOver honors it.
+
+The suite now runs 1,708 tests in 114 suites, the one new test being the launch trap's, in about
+160 seconds.

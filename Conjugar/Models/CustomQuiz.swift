@@ -85,9 +85,9 @@ nonisolated struct CustomQuiz: Equatable, Sendable {
 /// key that no longer names anything is dropped rather than failing the whole choice.
 nonisolated extension CustomQuiz: RawRepresentable {
   init?(rawValue: String) {
-    var components = URLComponents()
-    components.percentEncodedQuery = rawValue
-    let items = components.queryItems ?? []
+    // Setting percentEncodedQuery traps on a character that is not percent-encoded, which a value
+    // edited by hand can hold. Parsed as a URL's query, such a character is encoded instead.
+    let items = URLComponents(string: "?" + rawValue)?.queryItems ?? []
     let tenseKeys = items.first { $0.name == Self.tensesKey }?.value?.split(separator: ",").map(String.init) ?? []
     tenses = Set(tenseKeys.compactMap(Self.tense(forKey:)))
     if let key = items.first(where: { $0.name == Self.verbsKey })?.value {

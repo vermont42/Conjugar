@@ -130,6 +130,34 @@ material for the release notes in `docs/release_notes.txt`.
     status` counts the sentences' drafts, and a choice's is its `"reviewed": false`; review the
     sentences' with `python3 scripts/gap_sentences.py review` and approve or rewrite each. [`plans/gap_sentences_next_batch.md`](../plans/gap_sentences_next_batch.md)
     names the two that were drafted on 2026-11-28.
+14. **Name what TelemetryDeck's SDK adds to each signal.** Section 4 of `privacy_policy3.txt`
+    says the SDK records "app launches and, in aggregate, app version, device model, and the
+    country and language of your device". At 2.14.1 it sends more: the system and its version, the
+    screen, the time zone, appearance and accessibility settings, the hour and day, the install's
+    source, and exact usage counts (the first session's date, the number of sessions and of days
+    used, the average and previous session's length), with two signals of its own. Konjugieren's
+    published policy lists them, and Conjuguer's `docs/privacy_policy_pending.md` stages a
+    paragraph read from the SDK's `DefaultSignalPayload.parameters` at 2.14.1. Stage the same in
+    English and Spanish in `docs/privacy_policy_pending.md`, read against the SDK version the
+    release ships with, and check App Store Connect's App Privacy answers against it. Conjuguer's
+    pedagogy fix plan found the gap; Conjugar's Closing recorded it on 2026-11-29.
+15. **Listen to a quiz with VoiceOver on a device.** The simulator has no VoiceOver, so none of
+    this has been heard. In the English interface, start a quiz and listen for five things. First,
+    after a wrong answer, does VoiceOver read the correction, or does the field's refocus about
+    100 ms later take the cursor and speak the field instead? Second, does "Almost!" or a
+    diagnosis's line finish before the refocused field speaks? Third, is a choice's reason read
+    once or twice? Fourth, with focus on the bar's Quit button, does a two-finger double tap (the
+    Magic Tap) continue a held question, and does it do nothing on a verb page pushed from a
+    correction? Fifth, are the question card's verb and tense, a results row, and the correction
+    read in a Spanish voice? Conjugar tags those runs with an attributed language. Conjuguer found
+    no speech-language key that SwiftUI's accessibility labels honor and split its correction
+    into elements instead, so the fifth may fail. The fixes for the first three are named in
+    `plans/pedagogy_fixes.md` § A2: under VoiceOver, delay or skip the refocus, post the two
+    announcements at high priority (`SpokenAnnouncement.post` already takes a priority), and
+    either announce or focus a choice's reason.
+16. **Scan a practice set's QR code from across a room.** A code now holds at most 30 verbs, at
+    about 123 modules a side for the densest set. Project or show one on a large screen and scan
+    it with the Camera app from the back of a classroom.
 
 ## On Release Day
 

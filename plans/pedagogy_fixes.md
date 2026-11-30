@@ -15,11 +15,16 @@ from [`../Konjugieren/docs/pedagogy_research.md`](../../Konjugieren/docs/pedagog
 24 phases and a Closing, from `f263af3` (the commit before Phase 0) through `069b16c`.
 **Reviewed at:** `2e5a74b`, so the review covers the code as it stands on `master`, including
 what `a9637a0` (no quiz score), `c3bb034` (a kind for each quiz), and the rest of
-[`verb_browse_fixes.md`](verb_browse_fixes.md) changed afterward. Nothing was fixed.
+[`verb_browse_fixes.md`](verb_browse_fixes.md) changed afterward. Nothing was fixed at review time;
+the phases below fixed nearly every finding, and each finding now says how.
 **Line numbers are those of `2e5a74b` and will drift as phases land, so find code by the type and
 function each finding names.**
 
 ## Status
+
+**Finished 2026-11-29.** Every phase is done and committed, and the Closing awaits Josh. What
+stays open is listed under the Closing's **How it differed**, and the checks on a device are
+`docs/release.md` steps 14 to 16.
 
 Each session that finishes a phase fills in its row, then writes a **How it differed** note under
 that phase's heading. **Every phase waits for Josh before git.** A finished phase is "Awaiting
@@ -42,13 +47,13 @@ decisions a phase builds.
 | 8 | Done | 2026-11-29 | `98d1538`, `df34a2c` (a link's date) | L16, and from T2 the challenge's pins | D18 |
 | 9 | Done | 2026-11-29 | `267c56c` | L17, L20, C3, C7, C8 | D19 |
 | 10 | Done | 2026-11-29 | `47bc547` | P1, P2, P3, P4, P6, and from S3 the three signal rules | D20, D21, D22 |
-| 11 | Awaiting Josh | 2026-11-29 | | P5, G1, G2, G3, G4, G5, and G4's three questions, answered and built | None; Josh reads the staged text |
-| 12 | Awaiting Josh | 2026-11-29 | | C5, C12, and from S5 the store's one helper | D23 |
-| 13 | Awaiting Josh; A2's three listening checks open | 2026-11-29 | | C9, A1, A2 (the Magic Tap), A3, A4 | None |
-| 14 | Awaiting Josh | 2026-11-29 | | S1, S3, S4, S6, S8 | None |
-| 15 | Awaiting Josh | 2026-11-29 | | S2, S5, S7 | None |
-| 16 | Awaiting Josh | 2026-11-29 | | T1 to T9 | None |
-| Closing | Not started | | | The audit | None |
+| 11 | Done | 2026-11-29 | `7f5a6c2` | P5, G1, G2, G3, G4, G5, and G4's three questions, answered and built | None; Josh reads the staged text |
+| 12 | Done | 2026-11-29 | `adbcd24`, with Phase 13 | C5, C12, and from S5 the store's one helper | D23 |
+| 13 | Done; A2's listening checks are `docs/release.md` step 15 | 2026-11-29 | `adbcd24`, with Phase 12 | C9, A1, A2 (the Magic Tap), A3, A4 | None |
+| 14 | Done | 2026-11-29 | `26c6948` | S1, S3, S4, S6, S8 | None |
+| 15 | Done | 2026-11-29 | `1ede9a9` | S2, S5, S7 | None |
+| 16 | Done | 2026-11-29 | `3805d63` | T1 to T9 | None |
+| Closing | Awaiting Josh | 2026-11-29 | | The audit; the custom quiz's launch trap; the salt's line, staged | None; Josh confirms the salt's line |
 
 ## Verdict
 
@@ -4210,3 +4215,135 @@ reads the wall clock for a date it compares, and no suite shares a generator bet
 - Mark this plan finished in its Status section.
 
 **How it differed:**
+
+- **The checks.** At HEAD (`3805d63`), before the Closing changed anything, `run_tests.sh` passed
+  1,707 Swift Testing tests in 114 suites in about 166 seconds, in English, with the one known
+  issue that `theSpyFailsTheTestThatSendsAViolation` records on purpose. That is Phase 16's count.
+  After the Closing's one code change (below), 1,708 Swift Testing tests in 114 suites passed in
+  about 160 seconds, in English, with the same known issue. SwiftLint reports 0 violations in 394
+  files.
+- **Every finding carries a line.** A scan of the 66 findings (L1 to L21, C1 to C12, P1 to P7, G1
+  to G5, A1 to A4, S1 to S8, T1 to T9) for a fixed, recorded, or settled line found none without
+  one, and each multi-part finding was read part by part. Of the 66, one was recorded and not
+  built ([L18](#l18), which D17 sends to the next batch of sentences), one was settled rather than
+  fixed ([P4](#p4), surfaces that stay, D22), and one is partly fixed ([A2](#a2), whose listening
+  checks are now `docs/release.md` step 15). Eight say what they left and why: [L21](#l21) (the
+  thin pools and Phase 18's count, in `plans/gap_sentences_next_batch.md`), [A1](#a1) (the Spanish
+  written into English templates), [S1](#s1) (the level and region set on the quiz around a draw;
+  the Live Activity, the abandonment record, and the tip reached through `Current` and TipKit),
+  [S4](#s4) (the two accent folds), [S6](#s6) (`grade` recomputed, nothing timed), [S7](#s7)
+  (Verb Models as a list; `CustomQuizModelList`'s detail line), [S8](#s8) (two helpers only tests
+  use; the due questions' placement), and [T2](#t2) (the choice drawn before the mix). The
+  review's opening, which still said "Nothing was fixed", now says that the phases fixed them.
+- **The Status table.** Phases 11 to 16 still read "Awaiting Josh" though each was committed. Their
+  cells now carry `7f5a6c2`, `adbcd24` (Phases 12 and 13 together, as its message says),
+  `26c6948`, `1ede9a9`, and `3805d63`.
+- **What the phases deferred.** Each phase's **How it differed** was read in full. Done here:
+  - **Phase 1's unfocused field after a link.** Phases 1, 4, and 5 saw the answer field take no
+    focus after `conjugar://quiz/start`. Phase 15's `AnswerFocus` sends a link over the results
+    through `startFromResults`, with the same 450 ms wait as Ten More, which Phase 15 saw take the
+    keyboard. On "Conjugar iPhone 17", a cold `conjugar://quiz/start` showed ir's first question
+    with the field's cursor and yellow border; the quiz was quit. Nothing left to do.
+  - **A2's three listening checks** and the Spanish voice of the tagged labels are
+    `docs/release.md` step 15, with the fixes A2 names. Phase 12's "scanning from across a room"
+    is step 16.
+
+  Left, each with its reason, none a defect a learner meets: the two misses of `mayRaise` (hizo
+  does not raise hice; sintamos raises siento), which Phase 2 judged not worth a special case; the
+  correction's alignment of atreve against atrévete, which reads oddly (Phase 4); the
+  `PendingDeeplinkTests.<UUID>.plist` files that test runs leave in "Conjugar iPhone 17"'s
+  container (Phase 12); and the `at: Date = .now` defaults on `PracticeStore`'s and
+  `LearnerVerbStore`'s functions, through which a new test could read the wall clock unseen, as
+  Konjugieren's Phase 16 found in its own. No pedagogy test calls them without a date today.
+- **Choices the phases made that Josh may overrule.** None blocks anything, and each phase was
+  committed with it. Gathered so that he can rule on them in one sitting:
+  - **Phase 3:** dismissing the review card hides the card itself for the rest of the day, not
+    only its verb, so another verb's card does not replace it.
+  - **Phase 4:** esta for está is "Almost!", a slip, rather than the regular-form line. vayamos was
+    built from search-engine extracts of the DPD, since rae.es refused the fetch.
+  - **Phase 5:** Verb Essentials at Advanced still draws uniformly over every irregular verb, where
+    the default quiz now takes four fifths of Advanced's verbs from the 1,000 most frequent.
+  - **Phase 6:** an eight-question round's results show 80 with no "out of" to say the round was
+    short.
+  - **Phase 9:** a default quiz's clock counts time spent away from the app, where a suspended app
+    used to pause it. Nothing ranks or sends that clock.
+  - **Phase 15:** seconds read m:ss everywhere ("0:25" where the quiz clock read "25").
+- **The analytics audits agree with `Analytics.swift` at HEAD.** Phase 11's table was taken at
+  `7f5a6c2`. Since then `Analytics.swift` has not changed, and `AnalyticsAllowList.swift` changed
+  only by Phase 12's narrowing of `viewPracticeSet`'s `source` to `qrCode` and `sharedLink`, which
+  the table already states. Each signal's keys and values in the allow-list match its row, and the
+  three exceptions to counts (a record session, a mixed model practice, the Speed Round) are
+  `QuizScope.sendsQuestionCounts`' false cases. Only the table's "Sent from" column is stale, since
+  Phase 15 moved the call sites: `startQuiz` and `completeQuiz` go out through `QuizRun.start` and
+  `QuizRun.finish`, which `QuizTab` and `QuizSheet` both call; `tapSharePracticeSet`,
+  `tapViewLeaderboard`, and `tapViewAchievements`' hub buttons are in `QuizHubView`; and
+  `viewQuizView` is sent by `QuizTab`. `quitQuiz` is still `QuizView.quit` and `QuizSheet`'s
+  `onDisappear`. No doc names the old sites. The pedagogy plan's Closing audit holds too: its ten
+  signals, seven keys, and sixteen sources are all in `Analytics.swift`; `difficulty`,
+  `elapsedTime`, and `score` are gone; and `questionNumber` is still `Quiz.questionReached`, which
+  counts no re-ask. Its "None carries ... a verb" was untrue for a one-verb model's quiz ([P1](#p1))
+  until Phase 10, and is true at HEAD.
+- **What the siblings' Closings found for Conjugar.** Both finished their fix plans on 2026-11-29,
+  and each listed points for Conjugar. Each was checked here:
+  - **The custom quiz's launch trap** (Konjugieren's Phase 11): real here, and fixed.
+    `CustomQuiz.init(rawValue:)` set `percentEncodedQuery` from the stored value, which traps on an
+    unencoded character before the first screen. It now parses `URLComponents(string: "?" +
+    rawValue)`, as Konjugieren's does. `CustomQuizTests.aStoredChoiceWithAnUnencodedAccentIsRead`
+    seeds `Settings` with `infinitives=reír,caer`; against the old code the test host stopped with
+    "Attempting to set percentEncodedQuery with invalid characters". `practiceSetDeeplink` sets the
+    same property, but only from `rawValue`'s own encoded output, so it was left.
+  - **The salt** (Conjuguer's P7): real here. `privacy_policy3.txt` says identifiers are "salted
+    and hashed" and `AnalyticsReal` sets no salt. Josh chose for both siblings to reword the line
+    rather than set a salt, so `privacy_policy_pending.md` § Hashed, not salted stages the same
+    wording in both languages, **for Josh to confirm**. The SDK's defaults, which section 4 lists
+    more briefly than 2.14.1 sends them, are `docs/release.md` step 14.
+  - **A QR code's densest list** (Konjugieren's Phase 11): `PracticeSetTests` already ranks
+    infinitives by their percent-encoded length. **A collection keyed by a verb** (Konjugieren's
+    Phase 10): a view names a model by `model-N`, never a verb. **Tests that typed into a choice**
+    and **a scoped test trait**: Phase 1 and Phase 16 drive each kind as the app does, and no suite
+    uses `TestScoping`. **The hub across midnight** (Conjuguer's C1): Phase 15's `QuizTab.hubDate`.
+    **The held correction read in the interface's voice** (Conjuguer's I1): Conjugar tags its
+    Spanish, but whether SwiftUI's labels honor the tag is unheard, so it is in step 15. **Reset
+    Practice leaves the achievements**: Reset Practice's description already says that their
+    progress goes to Game Center (G4).
+
+### What Would Carry Over to Konjugieren and Conjuguer
+
+Both siblings finished their own fix plans on 2026-11-29, each with a section checking
+Konjugieren's findings against its code, so the review's shared findings need no list here. What
+follows is what Conjugar found or learned that the siblings' reviews did not, starting from
+[Found here and not in Konjugieren's review](#found-here-and-not-in-konjugierens-review). Neither
+sibling was changed, and their code was read only for the searches named.
+
+- **Draw the quiz the app starts, not a long draw ([T5](#t5), Phase 16).** Thirty-question draws
+  hid two faults that the app's own rounds showed: a regular slot's endings taken in a turn that
+  always began at -ar, which gave -ir 17 to 20 percent of the regular questions, and a Ten More
+  slot that gave up its role (a core verb, a compound) before it would repeat an earlier round's
+  question, so about one round in a hundred broke the mix. Conjuguer's three endings can meet the
+  first; both siblings' Ten More can meet the second. The test is a round drawn through
+  `Quiz.start` over many seeds, held to every rule of the mix.
+- **A quiz link over the results ([C1](#c1)) and a link during a sheet's quiz ([C2](#c2)).**
+  Conjugar's `QuizLinkAction` decides from the quiz's state and whether results show, in a pure
+  function tested in every combination, and `AppRouter` holds every link while a sheet's quiz is
+  up and opens them in order when it closes. Konjugieren's roadmap records its own C2 as open.
+- **The Magic Tap with a page pushed over the quiz ([A2](#a2)).** Both siblings' `QuizView`
+  continue a held question on a Magic Tap without asking whether a correction's link has pushed
+  a page over it (a search on 2026-11-29). Conjugar's requires an empty navigation path.
+- **The accent keys in a sheet's quiz on an iPad ([C9](#c9)).** A sheet's quiz and a narrow iPad
+  window are compact, so Conjugar's keys, placed by size class, vanished there. Neither sibling's
+  quiz views read a size class (a search on 2026-11-29), so this probably does not carry, but a
+  sheet's quiz on an iPad is the place to look.
+- **A review asks the cell that was missed ([L3](#l3)).** Conjuguer records a missed cell. A search
+  of Konjugieren on 2026-11-29 found `missedItems()` and no field for the cell, so whether its
+  review of a missed key conjugation asks the form that was missed is worth checking there.
+- **A level's rarest verbs ([L19](#l19)) and commands nobody gives ([L7](#l7)).** A draw over every
+  verb took nearly half its verbs from beyond the 1,000 most frequent; Conjugar now takes a fifth.
+  French has verbs whose impératif no one says (pouvoir, devoir); German's modals were
+  Konjugieren's L1.
+- **Spanish inside a localized line, spoken ([A1](#a1)).** `SpanishMarks` builds the line through
+  the same `L` function with each foreign argument wrapped in private-use marks, tags the marked
+  runs, and drops the marks, so a translation may reorder its arguments and the catalog does not
+  change. For an announcement, `SpokenAnnouncement` copies the tag to UIKit's speech-language
+  key, which UIKit reads in place of Foundation's. Whether labels honor the tag is unheard here,
+  and Conjuguer split its card instead; whichever app listens first should tell the others.
+- **The custom quiz's launch trap** came the other way, from Konjugieren, and is fixed here.

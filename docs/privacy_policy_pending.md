@@ -1520,3 +1520,32 @@ El párrafo que sigue a la lista queda así:
 ```
 La duración aproximada de un cuestionario se recopila, pero, como todas estas estadísticas, está anonimizada y no está vinculada a su identidad (véase la sección 4). Su puntuación en los cuestionarios no se recopila. La aplicación no envía al desarrollador sus respuestas del cuestionario, cuántas acertó, qué verbos consulta ni ningún texto que escriba. Para programar sus repasos, mostrarle cómo le fue su último cuestionario, mostrarle qué conjugaciones domina, guardar su récord en la Ronda rápida y su mejor puntuación en cada nivel, llevar la cuenta de su racha de sesiones diarias, y mostrarle cómo le fueron sus desafíos diarios y permitirle compartir sus resultados, la aplicación guarda un registro de qué conjugaciones ha practicado, cómo le fueron sus últimas respuestas, los resultados de su último cuestionario, su mayor número de respuestas correctas en una Ronda rápida, su mejor puntuación en cada nivel, los días en que terminó una sesión diaria y los resultados de sus últimos desafíos diarios; ese registro se queda en su dispositivo y nunca se envía. El resultado de un desafío diario solo sale de su dispositivo si usted mismo lo comparte. Si activa el recordatorio diario, la aplicación redacta y programa sus notificaciones en su dispositivo, y no se envía nada sobre ellas. Se registra que usted hizo una búsqueda, con las cifras aproximadas indicadas arriba, pero no lo que escribió. Se registra que abrió la página de un verbo, pero no de cuál.
 ```
+
+## Hashed, not salted (pedagogy fixes plan, Closing, 2026-11-29)
+
+No new signal, key, or value. This corrects a published line rather than adding one, so it goes
+into **section 4** (sección 4 in Spanish), replacing its first bullet, not after the minigame's
+bullet in section 2. The published policy says identifiers are "salted and hashed" on the device.
+`AnalyticsReal` calls `TelemetryDeck.Config(appID:)` with no salt, and TelemetryDeck's Swift SDK
+(2.14.1 here) then salts with an empty string, so the identifier is hashed on the device and not
+salted. Conjuguer's pedagogy fix plan found it, in its own app and in both siblings. **Josh chose to
+reword the line rather than set a salt for Konjugieren and Conjuguer (2026-11-29)**, since a salt
+set now would change every install's hash and the dashboard would count each as new once. This
+section stages the same wording here, for Josh to confirm. The servers' second hashing is
+unchanged, so the bullet after it and the paragraph about reconstructing identifiers stand.
+
+### English
+
+The first bullet of section 4 now reads:
+
+```
+- On your device, any identifiers are hashed before leaving the app.
+```
+
+### Spanish
+
+El primer punto de la sección 4 queda así:
+
+```
+- En su dispositivo, cualquier identificador recibe un hash antes de salir de la aplicación.
+```

@@ -100,6 +100,15 @@ import Testing
     #expect(Settings(getterSetter: getterSetter).customQuiz == CustomQuiz(tenses: [.condicional], verbSet: .myVerbs))
   }
 
+  /// The stored form is read before the first screen, so a value edited by hand, with an accent
+  /// that is not percent-encoded, must be read rather than trap.
+  @Test func aStoredChoiceWithAnUnencodedAccentIsRead() {
+    let getterSetter = GetterSetterFake()
+    getterSetter.dictionary[Settings.customQuizKey] = "tenses=condicional&infinitives=reír,caer"
+    let custom = Settings(getterSetter: getterSetter).customQuiz
+    #expect(custom == CustomQuiz(tenses: [.condicional], verbSet: .list(["reír", "caer"])))
+  }
+
   @Test func theChoiceParameterSaysWhatKindOnly() {
     #expect(CustomQuiz(tenses: [.pretérito]).choiceParameter == "tenses")
     #expect(CustomQuiz(verbSet: .band(.top300)).choiceParameter == "verbs")
