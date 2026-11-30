@@ -17,20 +17,25 @@ struct ModelPracticeTests {
   private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
   private func makeQuiz(practice: PracticeStore, seed: UInt64 = 3) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: QuizLevel.intermediate.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: practice)
+    .test(level: .intermediate, practice: practice, seed: seed, now: { [now] in now })
   }
 
   private func answerRight(_ quiz: Quiz) {
-    quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
+    quiz.process(proposedAnswer: quiz.rightAnswer)
   }
 
   private func answerWrong(_ quiz: Quiz) {
     quiz.process(proposedAnswer: "zzzz")
     quiz.continueAfterCorrection()
+  }
+
+  /// A store holding `record`, counting days in the fixed calendar.
+  private func practice(holding record: PracticeRecord) -> PracticeStore {
+    let getterSetter = GetterSetterFake()
+    if let json = record.json {
+      getterSetter.set(key: PracticeRecord.storageKey, value: json)
+    }
+    return PracticeStore(getterSetter: getterSetter, calendar: TestDate.calendar)
   }
 
   /// A record in which every item of the models was answered right once, which moves a new item
@@ -49,8 +54,6 @@ struct ModelPracticeTests {
     quiz.questions.map(\.verb).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
   }
 
-  private static var generator = SplitMix64(seed: 11)
-
   // Which models, with which verbs
 
   @Test func aModelIsItsTenMostFrequentVerbsWithAnIrregularKeyConjugation() throws {
@@ -63,6 +66,9 @@ struct ModelPracticeTests {
     #expect(pensar.verbs.allSatisfy(VerbEssentials.hasIrregularKeyConjugation))
   }
 
+  /// A tripwire on salir's model having two verbs that ask an irregular key conjugation, as it has
+  /// since the verb list of 2026. A verb import that changes it fails here, which is the point:
+  /// update the number with the import.
   @Test func aSmallModelIsWhole() throws {
     let salir = try #require(ModelPracticeGroup.group("11"))
     #expect(salir.verbs.count == 2)
@@ -78,6 +84,9 @@ struct ModelPracticeTests {
     }
   }
 
+  /// The counts are tripwires, which `docs/feature_architecture.md` § Verb Models also gives: a
+  /// verb import or an engine change that moves them fails here, and both numbers are then updated
+  /// together.
   @Test func everyAskableModelOffersPracticeAndTheRestNone() {
     #expect(ModelPracticeGroup.all.count == 98)
     #expect(ModelPracticeGroup.practicedAloneByUse.count == 68)
@@ -94,6 +103,7 @@ struct ModelPracticeTests {
     }
   }
 
+  /// The four models are a tripwire on each holding one verb today.
   @Test func aSingleVerbModelIsNotPracticedAlone() throws {
     for classNumber in ["19", "24", "6C", "25"] {
       let group = try #require(ModelPracticeGroup.group(classNumber))
@@ -103,6 +113,7 @@ struct ModelPracticeTests {
     }
   }
 
+  /// A tripwire on the corpus counts behind the order: a frequency import may reorder them.
   @Test func theListPutsTheMostUsedModelsFirst() {
     #expect(ModelPracticeGroup.practicedAloneByUse.prefix(3).map(\.exemplar) == ["tener", "hacer", "pagar"])
   }
@@ -185,12 +196,10 @@ struct ModelPracticeTests {
   /// A round of five of pedir's verbs answered right makes the model known, as it does any model
   /// of ten.
   @Test func aRoundOfFiveAnsweredRightMakesAnIrStemChangersModelKnown() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "6B", mode: .alone))))
-    while quiz.quizState == .inProgress {
-      answerRight(quiz)
-    }
+    quiz.finishRound()
     #expect(try #require(ModelPracticeGroup.group("6B")).isKnown(in: practice.record))
   }
 
@@ -211,8 +220,9 @@ struct ModelPracticeTests {
   private let single = ModelPracticeGroup(classNumber: "s", exemplar: "s", verbs: ["s1"])
 
   @Test func aMixedRoundIsThreeOfTheModelsAndTwoOfTheKnown() {
+    var generator = SplitMix64(seed: 11)
     for _ in 0..<20 {
-      let verbs = ModelPractice.mixedVerbs(group: group, partners: [large], count: 5, groupCount: 3, using: &Self.generator)
+      let verbs = ModelPractice.mixedVerbs(group: group, partners: [large], count: 5, groupCount: 3, using: &generator)
       #expect(verbs.count == 5)
       #expect(Set(verbs).count == 5)
       #expect(verbs.filter { $0.hasPrefix("g") }.count == 3)
@@ -221,40 +231,44 @@ struct ModelPracticeTests {
   }
 
   @Test func partnersGiveOneVerbAtATime() {
+    var generator = SplitMix64(seed: 11)
     for _ in 0..<20 {
-      let verbs = ModelPractice.mixedVerbs(group: group, partners: [large, single], count: 5, groupCount: 3, using: &Self.generator)
+      let verbs = ModelPractice.mixedVerbs(group: group, partners: [large, single], count: 5, groupCount: 3, using: &generator)
       #expect(verbs.contains("s1"))
       #expect(verbs.filter { $0.hasPrefix("l") }.count == 1)
     }
   }
 
   @Test func aShortSideLeavesTheRestToTheOther() {
+    var generator = SplitMix64(seed: 11)
     let two = ModelPracticeGroup(classNumber: "t", exemplar: "t", verbs: ["t1", "t2"])
-    let fromShortGroup = ModelPractice.mixedVerbs(group: two, partners: [large], count: 5, groupCount: 3, using: &Self.generator)
+    let fromShortGroup = ModelPractice.mixedVerbs(group: two, partners: [large], count: 5, groupCount: 3, using: &generator)
     #expect(fromShortGroup.filter { $0.hasPrefix("t") }.count == 2)
     #expect(fromShortGroup.filter { $0.hasPrefix("l") }.count == 3)
 
-    let fromShortPartners = ModelPractice.mixedVerbs(group: group, partners: [single], count: 5, groupCount: 3, using: &Self.generator)
+    let fromShortPartners = ModelPractice.mixedVerbs(group: group, partners: [single], count: 5, groupCount: 3, using: &generator)
     #expect(fromShortPartners.filter { $0.hasPrefix("g") }.count == 4)
     #expect(fromShortPartners.contains("s1"))
   }
 
   @Test func verbsAlreadyAskedComeLastOnEachSide() {
+    var generator = SplitMix64(seed: 11)
     let asked: Set = ["g1", "g2", "g3", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"]
     for _ in 0..<20 {
-      let verbs = ModelPractice.mixedVerbs(group: group, partners: [large], count: 5, groupCount: 3, asked: asked, using: &Self.generator)
+      let verbs = ModelPractice.mixedVerbs(group: group, partners: [large], count: 5, groupCount: 3, asked: asked, using: &generator)
       #expect(Set(verbs.filter { $0.hasPrefix("g") }) == ["g4", "g5", "g6"])
       #expect(Set(verbs.filter { $0.hasPrefix("l") }) == ["l9", "l10"])
     }
   }
 
   @Test func aloneDrawsFiveOfTheModelsVerbs() throws {
+    var generator = SplitMix64(seed: 11)
     let pensar = try #require(ModelPracticeGroup.group("4A"))
     let session = ModelPracticeSession(classNumber: "4A", mode: .alone)
-    let verbs = ModelPractice.verbs(for: session, record: PracticeRecord(), using: &Self.generator)
+    let verbs = ModelPractice.verbs(for: session, record: PracticeRecord(), using: &generator)
     #expect(verbs.count == 5)
     #expect(Set(verbs).isSubset(of: pensar.verbs))
-    let more = ModelPractice.verbs(for: session, record: PracticeRecord(), asked: Set(verbs), using: &Self.generator)
+    let more = ModelPractice.verbs(for: session, record: PracticeRecord(), asked: Set(verbs), using: &generator)
     #expect(Set(more).isDisjoint(with: verbs))
   }
 
@@ -285,15 +299,13 @@ struct ModelPracticeTests {
   // Sessions
 
   @Test func aRoundAloneMakesTheModelKnownAndJoinsAnotherModelsMix() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     let pensar = try #require(ModelPracticeGroup.group("4A"))
     #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "4A", mode: .alone))))
     #expect(verbs(of: quiz).count == 5)
     #expect(Set(verbs(of: quiz)).isSubset(of: pensar.verbs))
-    while quiz.quizState == .inProgress {
-      answerRight(quiz)
-    }
+    quiz.finishRound()
     #expect(pensar.isKnown(in: practice.record))
 
     let volver = try #require(ModelPracticeGroup.group("5B-4"))
@@ -307,23 +319,19 @@ struct ModelPracticeTests {
   }
 
   @Test func aWrongRoundLeavesTheModelUnknown() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "4A", mode: .alone))))
-    while quiz.quizState == .inProgress {
-      answerWrong(quiz)
-    }
+    quiz.finishRound(rightly: false)
     let pensar = try #require(ModelPracticeGroup.group("4A"))
     #expect(!pensar.isKnown(in: practice.record))
   }
 
   @Test func anotherRoundAsksTheModelsOtherVerbs() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "4A", mode: .alone))))
-    while quiz.quizState == .inProgress {
-      answerRight(quiz)
-    }
+    quiz.finishRound()
     let first = Set(verbs(of: quiz))
     let firstCount = quiz.questions.count
     #expect(quiz.canContinue)
@@ -334,16 +342,14 @@ struct ModelPracticeTests {
   }
 
   @Test func aSessionIsKeptAsTheLastResultWithItsModelAndNoLevel() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     for (mode, kind, title) in [
       (ModelPracticeSession.Mode.alone, LastQuizResult.Kind.modelAlone, L.VerbCollection.modelTitle(exemplar: "salir")),
       (.mixed, .modelMixed, L.ModelPractice.mixedTitle(exemplar: "salir"))
     ] {
       let quiz = makeQuiz(practice: practice)
       #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "11", mode: mode))))
-      while quiz.quizState == .inProgress {
-        answerRight(quiz)
-      }
+      quiz.finishRound()
       #expect(!quiz.isRankedRound)
       #expect(practice.lastResult?.kind == kind)
       #expect(practice.lastResult?.subject == "11")
@@ -352,9 +358,58 @@ struct ModelPracticeTests {
     }
   }
 
+  /// salir's model, of two verbs, as `aSmallModelIsWhole` pins it.
   @Test func aRoundOfASmallModelIsAsLongAsTheModel() {
-    let quiz = makeQuiz(practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = makeQuiz(practice: PracticeStore.test())
     #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "11", mode: .alone))))
     #expect(Set(verbs(of: quiz)).count == 2)
+  }
+
+  /// A model's first round, alone or mixed, draws five distinct verbs, over a hundred seeds.
+  @Test func aModelsFirstRoundDrawsFiveDistinctVerbs() {
+    let practice = practice(holding: record(knowing: ["4A", "31"]))
+    for seed in UInt64(1)...100 {
+      for session in [ModelPracticeSession(classNumber: "4A", mode: .alone), ModelPracticeSession(classNumber: "5B-4", mode: .mixed)] {
+        let quiz = makeQuiz(practice: practice, seed: seed)
+        #expect(quiz.start(scope: .modelPractice(session)))
+        let verbs = verbs(of: quiz)
+        #expect(verbs.count == 5)
+        #expect(Set(verbs).count == 5, "seed \(seed), \(session.mode): \(verbs)")
+      }
+    }
+  }
+
+  /// Each round of a mixed practice reads the record again: a model known since the last round
+  /// joins the mix, and one no longer known leaves it.
+  @Test func aMixedRoundsPartnersFollowTheRecordBetweenRounds() throws {
+    let practice = practice(holding: record(knowing: ["4A"]))
+    let volver = try #require(ModelPracticeGroup.group("5B-4"))
+    let pensar = try #require(ModelPracticeGroup.group("4A"))
+    let tener = try #require(ModelPracticeGroup.group("31"))
+    let quiz = makeQuiz(practice: practice)
+    #expect(quiz.start(scope: .modelPractice(ModelPracticeSession(classNumber: "5B-4", mode: .mixed))))
+    let first = verbs(of: quiz)
+    #expect(first.filter(volver.verbs.contains).count == 3)
+    #expect(first.filter(pensar.verbs.contains).count == 2)
+    quiz.finishRound()
+
+    for verb in pensar.verbs {
+      practice.recordAnswer(to: QuizQuestion(verb, .presenteDeIndicativo, .firstSingular), .wrong, at: now)
+    }
+    for verb in tener.verbs {
+      for tense in [DisplayTense.presenteDeIndicativo, .pretérito, .futuroDeIndicativo] {
+        practice.recordAnswer(to: QuizQuestion(verb, tense, .firstSingular), .right, at: now)
+      }
+    }
+    #expect(!pensar.isKnown(in: practice.record))
+    #expect(tener.isKnown(in: practice.record))
+
+    let firstCount = quiz.questions.count
+    #expect(quiz.continueSession())
+    let more = quiz.questions.dropFirst(firstCount).map(\.verb).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
+    #expect(more.count == 5)
+    #expect(more.filter(volver.verbs.contains).count == 3)
+    #expect(more.filter(tener.verbs.contains).count == 2, "\(more)")
+    #expect(more.allSatisfy { !pensar.verbs.contains($0) })
   }
 }

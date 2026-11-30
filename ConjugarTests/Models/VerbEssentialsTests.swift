@@ -14,20 +14,12 @@ import Testing
 
 @MainActor
 struct VerbEssentialsTests {
-  private func makeQuiz(level: QuizLevel = .beginner, practice: PracticeStore = PracticeStore(getterSetter: GetterSetterFake()), seed: UInt64 = 3) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: practice)
-  }
-
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
+  private func makeQuiz(level: QuizLevel = .beginner, practice: PracticeStore = .test(), seed: UInt64 = 3) -> Quiz {
+    .test(level: level, practice: practice, seed: seed)
   }
 
   private func answerRight(_ quiz: Quiz) {
-    quiz.process(proposedAnswer: rightAnswer(quiz))
+    quiz.process(proposedAnswer: quiz.rightAnswer)
   }
 
   /// A wrong answer that nothing diagnoses and no slip comes near, held and continued.
@@ -35,8 +27,6 @@ struct VerbEssentialsTests {
     quiz.process(proposedAnswer: "zzzz")
     quiz.continueAfterCorrection()
   }
-
-  private static var generator = SplitMix64(seed: 11)
 
   // The step
 
@@ -129,15 +119,20 @@ struct VerbEssentialsTests {
 
   // The draw
 
+  /// Over a hundred seeds, since five verbs drawn freely from a pool this size are distinct about
+  /// five times in six.
   @Test func aRoundDrawsDistinctVerbsWithAnIrregularKeyConjugationFromTheBand() {
     let pool = VerbEssentials.pool(band: .top100)
-    let verbs = VerbEssentials.verbs(from: pool, count: 5, limitsCompounds: true, using: &Self.generator)
+    for seed in UInt64(1)...100 {
+      var generator = SplitMix64(seed: seed)
+      let verbs = VerbEssentials.verbs(from: pool, count: 5, limitsCompounds: true, using: &generator)
 
-    #expect(verbs.count == 5)
-    #expect(Set(verbs).count == 5)
-    for verb in verbs {
-      #expect(VerbMap.shared.entry(for: verb)?.isIn(.top100) == true)
-      #expect(VerbEssentials.hasIrregularKeyConjugation(verb))
+      #expect(verbs.count == 5)
+      #expect(Set(verbs).count == 5, "seed \(seed): \(verbs)")
+      for verb in verbs {
+        #expect(VerbMap.shared.entry(for: verb)?.isIn(.top100) == true)
+        #expect(VerbEssentials.hasIrregularKeyConjugation(verb))
+      }
     }
   }
 
@@ -149,12 +144,13 @@ struct VerbEssentialsTests {
   }
 
   @Test func aVerbWithoutAnIrregularKeyConjugationIsNeverDrawn() {
+    var generator = SplitMix64(seed: 11)
     #expect(!VerbEssentials.hasIrregularKeyConjugation("abolir"))
     #expect(!VerbEssentials.hasIrregularKeyConjugation("hablar"))
     #expect(VerbEssentials.hasIrregularKeyConjugation("pensar"))
     // bullí is regular and bulló is not, so bullir is drawn for its pretérito.
     #expect(VerbEssentials.hasIrregularKeyConjugation("bullir"))
-    #expect(VerbEssentials.verbs(from: ["abolir", "hablar", "pensar"], count: 5, limitsCompounds: false, using: &Self.generator) == ["pensar"])
+    #expect(VerbEssentials.verbs(from: ["abolir", "hablar", "pensar"], count: 5, limitsCompounds: false, using: &generator) == ["pensar"])
   }
 
   @Test func aBandsRoundHoldsAtMostOneCompoundWhileBaseVerbsRemain() {
@@ -168,15 +164,17 @@ struct VerbEssentialsTests {
   }
 
   @Test func aPoolOfCompoundsStillFillsItsRound() {
+    var generator = SplitMix64(seed: 11)
     let pool = ["detener", "contener", "mantener", "obtener", "retener", "tener"]
-    let verbs = VerbEssentials.verbs(from: pool, count: 5, limitsCompounds: true, using: &Self.generator)
+    let verbs = VerbEssentials.verbs(from: pool, count: 5, limitsCompounds: true, using: &generator)
     #expect(verbs.count == 5)
     #expect(Set(verbs).count == 5)
   }
 
   @Test func verbsAlreadyAskedComeLast() {
+    var generator = SplitMix64(seed: 11)
     let pool = ["tener", "poner", "hacer", "decir", "venir", "salir", "poder"]
-    let verbs = VerbEssentials.verbs(from: pool, count: 5, asked: ["tener", "poner", "hacer"], limitsCompounds: false, using: &Self.generator)
+    let verbs = VerbEssentials.verbs(from: pool, count: 5, asked: ["tener", "poner", "hacer"], limitsCompounds: false, using: &generator)
     #expect(Set(verbs.prefix(4)) == ["decir", "venir", "salir", "poder"])
     #expect(["tener", "poner", "hacer"].contains(verbs[4]))
   }
@@ -199,23 +197,26 @@ struct VerbEssentialsTests {
 
   // A round
 
+  /// Over a hundred seeds, as the draw's own test is.
   @Test func aRoundAsksFiveVerbsOfTheLevelsBandEachAsOneStep() {
-    let quiz = makeQuiz()
-    #expect(quiz.start(scope: .verbEssentials()))
+    for seed in UInt64(1)...100 {
+      let quiz = makeQuiz(seed: seed)
+      #expect(quiz.start(scope: .verbEssentials()))
 
-    let verbs = quiz.questions.map(\.verb).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
-    #expect(verbs.count == 5)
-    #expect(Set(verbs).count == 5)
-    #expect(quiz.questions.count == verbs.map { VerbEssentials.questions(for: $0).count }.reduce(0, +))
-    for verb in verbs {
-      #expect(VerbMap.shared.entry(for: verb)?.isIn(.top100) == true)
+      let verbs = quiz.questions.map(\.verb).reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
+      #expect(verbs.count == 5)
+      #expect(Set(verbs).count == 5, "seed \(seed): \(verbs)")
+      #expect(quiz.questions.count == verbs.map { VerbEssentials.questions(for: $0).count }.reduce(0, +))
+      for verb in verbs {
+        #expect(VerbMap.shared.entry(for: verb)?.isIn(.top100) == true)
+      }
+      #expect(Set(quiz.questions.compactMap(\.step)).count == 5)
+      #expect(quiz.questions.allSatisfy { $0.step != nil })
     }
-    #expect(Set(quiz.questions.compactMap(\.step)).count == 5)
-    #expect(quiz.questions.allSatisfy { $0.step != nil })
   }
 
   @Test func eachBlankIsRecordedAlone() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .verbEssentials(["tener"])))
 
@@ -251,7 +252,7 @@ struct VerbEssentialsTests {
   /// answer moves the verb's yo pretérito past the first box, not the -ir pretérito's pattern.
   @Test(arguments: ["pedir", "dormir", "construir"])
   func anIrStemChangersPreteritoIsAskedAndRecordedAsTheVerbs(verb: String) throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .verbEssentials([verb])))
     #expect(quiz.questions[1].tense == .pretérito)
@@ -358,33 +359,31 @@ struct VerbEssentialsTests {
     #expect(quiz.essentialsRows?[1].content == .answered(form: "pUDE", result: .secondAttemptMatch))
   }
 
+  /// Over a hundred seeds, since five more drawn freely from the band would often miss the first
+  /// five by chance.
   @Test func fiveMoreVerbsAreNewAndContinueTheSteps() {
-    let quiz = makeQuiz()
-    #expect(quiz.start(scope: .verbEssentials()))
-    while quiz.quizState == .inProgress {
-      answerRight(quiz)
-    }
-    let firstVerbs = Set(quiz.questions.map(\.verb))
-    let firstCount = quiz.questions.count
-    #expect(quiz.canContinue)
+    for seed in UInt64(1)...100 {
+      let quiz = makeQuiz(seed: seed)
+      #expect(quiz.start(scope: .verbEssentials()))
+      quiz.finishRound()
+      let firstVerbs = Set(quiz.questions.map(\.verb))
+      let firstCount = quiz.questions.count
+      #expect(quiz.canContinue)
 
-    #expect(quiz.continueSession())
-    let more = quiz.questions.dropFirst(firstCount)
-    #expect(Set(more.map(\.verb)).count == 5)
-    #expect(Set(more.map(\.verb)).isDisjoint(with: firstVerbs))
-    #expect(more.compactMap(\.step).min() == 5)
-    #expect(quiz.currentQuestionIndex == firstCount)
+      #expect(quiz.continueSession())
+      let more = quiz.questions.dropFirst(firstCount)
+      #expect(Set(more.map(\.verb)).count == 5)
+      #expect(Set(more.map(\.verb)).isDisjoint(with: firstVerbs), "seed \(seed)")
+      #expect(more.compactMap(\.step).min() == 5)
+      #expect(quiz.currentQuestionIndex == firstCount)
+    }
   }
 
   @Test func aFinishedRoundIsKeptAsTheLastResultAtItsLevelAndPostsNoScore() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
-    let gameCenter = GameCenterFake()
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: QuizLevel.elementary.rawValue]))
-    let quiz = Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: true, randomSource: SplitMix64(seed: 3), practice: practice)
+    let practice = PracticeStore.test()
+    let quiz = makeQuiz(level: .elementary, practice: practice)
     #expect(quiz.start(scope: .verbEssentials()))
-    while quiz.quizState == .inProgress {
-      answerRight(quiz)
-    }
+    quiz.finishRound()
 
     #expect(!quiz.isRankedRound)
     #expect(practice.lastResult?.kind == .verbEssentials)

@@ -20,37 +20,27 @@ struct QuizRecordSessionTests {
     practice: PracticeStore,
     gameCenter: GameCenter = GameCenterFake()
   ) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: true, randomSource: SplitMix64(seed: 5), practice: practice)
+    .test(level: level, region: region, practice: practice, gameCenter: gameCenter, seed: 5)
   }
 
-  private func daysAgo(_ days: Double) -> Date {
-    Date.now.addingTimeInterval(-days * 86_400)
+  private func daysAgo(_ days: Int) -> Date {
+    TestDate.daysAgo(days)
   }
 
   private func key(_ infinitive: String, _ key: PracticeItem.Key) -> PracticeItem {
     .keyConjugation(infinitive: infinitive, key: key)
   }
 
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
-  }
-
   private func finishRight(_ quiz: Quiz) {
-    while quiz.quizState == .inProgress {
-      quiz.process(proposedAnswer: rightAnswer(quiz))
-    }
+    quiz.finishRound()
   }
 
   /// Each verb looked up on a day of its own, the first longest ago, so each verb's key
   /// conjugations are due in the given order.
   private func practiceWithDueVerbs(_ verbs: [String]) -> PracticeStore {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     for (index, verb) in verbs.enumerated() {
-      practice.recordLookup(verb, restarts: true, at: daysAgo(Double(40 - index)))
+      practice.recordLookup(verb, restarts: true, at: daysAgo(40 - index))
     }
     return practice
   }
@@ -61,11 +51,11 @@ struct QuizRecordSessionTests {
   }
 
   @Test func theNextDueItemIsCountedInDays() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     #expect(practice.daysUntilNextDue() == nil)
     practice.recordLookup("tener", restarts: true)
     #expect(practice.daysUntilNextDue() == 1)
-    #expect(practice.dueItems().isEmpty)
+    #expect(practice.dueItems(at: TestDate.today).isEmpty)
   }
 
   /// The Review row's next review is of what a Review could ask: a vosotros pattern missed in Spain
@@ -91,8 +81,9 @@ struct QuizRecordSessionTests {
   /// Neither the level's tenses nor its band hold a session back: a Beginner, whose quiz asks no
   /// pretérito and only the top 100, is asked ir's fui and contradecir's contradigo.
   @Test func aSessionAsksBeyondTheLevelsTensesAndBand() {
+    var generator = SplitMix64(seed: 3)
     let items = [key("ir", .yoPretérito), key("contradecir", .yoPresente)]
-    let questions = QuizDraw.sessionQuestions(for: items, band: .top100, asks: Self.asksAll, using: &Self.generator)
+    let questions = QuizDraw.sessionQuestions(for: items, band: .top100, asks: Self.asksAll, using: &generator)
 
     #expect(questions.compactMap(PracticeItem.exercised(by:)) == items)
     #expect(questions.allSatisfy { PracticeItem.exercise(by: $0)?.mayRaise == true })
@@ -102,20 +93,22 @@ struct QuizRecordSessionTests {
   /// on it, so that the answer moves it: pedí is regular, so pedir's yo pretérito asks pidió,
   /// pidieron, or pidiera, never pedí.
   @Test func aKeyConjugationAsksAnIrregularCellBuiltOnIt() throws {
+    var generator = SplitMix64(seed: 3)
     for _ in 0..<10 {
-      let question = try #require(QuizDraw.sessionQuestions(for: [key("pedir", .yoPretérito)], band: nil, asks: Self.asksAll, using: &Self.generator).first)
+      let question = try #require(QuizDraw.sessionQuestions(for: [key("pedir", .yoPretérito)], band: nil, asks: Self.asksAll, using: &generator).first)
       #expect(question != QuizQuestion("pedir", .pretérito, .firstSingular))
       #expect(PracticeItem.exercised(by: question) == key("pedir", .yoPretérito))
       // The participio, which no level asks, is asked by a cell that shows escrito.
-      let participio = try #require(QuizDraw.sessionQuestions(for: [key("escribir", .participio)], band: .top100, asks: Self.asksAll, using: &Self.generator).first)
+      let participio = try #require(QuizDraw.sessionQuestions(for: [key("escribir", .participio)], band: .top100, asks: Self.asksAll, using: &generator).first)
       #expect(PracticeItem.exercise(by: participio).map { $0.item == key("escribir", .participio) && $0.mayRaise } == true)
     }
   }
 
   @Test func aPatternAsksARegularVerbOfItsEndingFromTheBand() throws {
+    var generator = SplitMix64(seed: 3)
     let pattern = PracticeItem.pattern(tenseKey: "imperfecto_de_indicativo", person: "fp", ending: "ir")
     for _ in 0..<5 {
-      let question = try #require(QuizDraw.sessionQuestions(for: [pattern], band: .top100, asks: Self.asksAll, using: &Self.generator).first)
+      let question = try #require(QuizDraw.sessionQuestions(for: [pattern], band: .top100, asks: Self.asksAll, using: &generator).first)
       #expect(PracticeItem.exercised(by: question) == pattern)
       #expect(VerbMap.shared.entry(for: question.verb)?.isIn(.top100) == true)
     }
@@ -124,9 +117,10 @@ struct QuizRecordSessionTests {
   /// tener's key conjugations, due apart, sit together in the verb page's order at the place of
   /// the first drawn.
   @Test func aVerbsKeyConjugationsSitTogether() {
+    var generator = SplitMix64(seed: 3)
     let pattern = PracticeItem.pattern(tenseKey: "presente_de_indicativo", person: "fs", ending: "ar")
     let items = [key("tener", .yoFuturo), pattern, key("ser", .yoPresente), key("tener", .yoPresente), key("tener", .yoPretérito)]
-    let questions = QuizDraw.sessionQuestions(for: items, band: .top100, asks: Self.asksAll, using: &Self.generator)
+    let questions = QuizDraw.sessionQuestions(for: items, band: .top100, asks: Self.asksAll, using: &generator)
 
     #expect(questions.map(PracticeItem.exercised(by:)) == [
       key("tener", .yoPresente), key("tener", .yoPretérito), key("tener", .yoFuturo), pattern, key("ser", .yoPresente)
@@ -134,6 +128,7 @@ struct QuizRecordSessionTests {
   }
 
   @Test func excludedAndUnaskableItemsAreSkippedWithinTheLimit() {
+    var generator = SplitMix64(seed: 3)
     let items = [
       key("tener", .yoPresente),
       key("notAVerb", .yoPresente),
@@ -149,7 +144,7 @@ struct QuizRecordSessionTests {
       asks: noVosotros,
       excluded: [key("tener", .yoPresente).key],
       limit: 2,
-      using: &Self.generator
+      using: &generator
     )
 
     #expect(questions.map(\.verb) == ["ser", "ir"])
@@ -177,10 +172,10 @@ struct QuizRecordSessionTests {
   /// more after.
   @Test func twelveDueItemsAreAskedAsTenThenTwo() {
     let verbs = ["tener", "ser", "ir", "hacer", "poner", "decir", "venir", "salir", "poder", "querer", "saber", "traer"]
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     for (index, verb) in verbs.enumerated() {
       // One key conjugation each, so each verb is one item.
-      practice.recordAnswer(to: QuizQuestion(verb, .presenteDeIndicativo, .firstSingular), .wrong, at: daysAgo(Double(40 - index)))
+      practice.recordAnswer(to: QuizQuestion(verb, .presenteDeIndicativo, .firstSingular), .wrong, at: daysAgo(40 - index))
     }
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.askableCount(for: .review) == 12)
@@ -210,7 +205,7 @@ struct QuizRecordSessionTests {
   }
 
   @Test func anEmptyRecordStartsNothing() {
-    let quiz = makeQuiz(practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = makeQuiz(practice: PracticeStore.test())
     for session in QuizRecordSession.allCases {
       #expect(quiz.askableCount(for: session) == 0)
       #expect(!quiz.start(scope: .recordSession(session)))
@@ -219,7 +214,7 @@ struct QuizRecordSessionTests {
   }
 
   @Test func aMistakeLeavesOnceAnsweredRight() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     practice.recordAnswer(to: QuizQuestion("tener", .presenteDeIndicativo, .firstSingular), .wrong, at: daysAgo(1))
     practice.recordAnswer(to: QuizQuestion("ir", .pretérito, .thirdSingular), .wrong)
     let quiz = makeQuiz(practice: practice)
@@ -236,18 +231,15 @@ struct QuizRecordSessionTests {
   /// A mistake missed again stays a mistake, but Ten More asks the ones the session has not.
   @Test func aMistakeMissedAgainDoesNotReturnInTenMore() {
     let verbs = ["tener", "ser", "ir", "hacer", "poner", "decir", "venir", "salir", "poder", "querer", "saber"]
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     for (index, verb) in verbs.enumerated() {
-      practice.recordAnswer(to: QuizQuestion(verb, .presenteDeIndicativo, .firstSingular), .wrong, at: daysAgo(Double(index)))
+      practice.recordAnswer(to: QuizQuestion(verb, .presenteDeIndicativo, .firstSingular), .wrong, at: daysAgo(index))
     }
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .recordSession(.mistakes)))
     let firstRound = Set(quiz.questions.map(\.verb))
     #expect(firstRound.count == 10)
-    while quiz.quizState == .inProgress {
-      quiz.process(proposedAnswer: "zzzz")
-      quiz.continueAfterCorrection()
-    }
+    quiz.finishRound(rightly: false)
     #expect(practice.missedItems().count == 11)
     #expect(quiz.canContinue)
 
@@ -262,7 +254,7 @@ struct QuizRecordSessionTests {
     let quiz = makeQuiz(practice: practiceWithDueVerbs(["tener"]), gameCenter: spy)
     #expect(quiz.start(scope: .recordSession(.review)))
     #expect(!quiz.isRankedRound)
-    let entry = QuizAbandonment.entries(getterSetter: Current.getterSetter)[quiz.abandonmentID]
+    let entry = QuizAbandonment.entries(getterSetter: quiz.abandonmentGetterSetter)[quiz.abandonmentID]
     #expect(entry == QuizAbandonment.Entry(level: "beginner", source: "review", questionNumber: nil))
     finishRight(quiz)
     #expect(spy.submissions.isEmpty)
@@ -279,7 +271,7 @@ struct QuizRecordSessionTests {
 
   /// A vosotros pattern missed in Spain cannot be asked once the region is Latin America.
   @Test func theRegionDecidesWhatCanBeAsked() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     practice.recordAnswer(to: QuizQuestion("hablar", .presenteDeIndicativo, .secondPlural), .wrong)
     #expect(makeQuiz(region: .spain, practice: practice).askableCount(for: .mistakes) == 1)
 
@@ -288,5 +280,4 @@ struct QuizRecordSessionTests {
     #expect(!quiz.start(scope: .recordSession(.mistakes)))
   }
 
-  private static var generator = SplitMix64(seed: 3)
 }

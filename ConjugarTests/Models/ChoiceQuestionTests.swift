@@ -18,15 +18,10 @@ struct ChoiceQuestionTests {
     level: QuizLevel = .elementary,
     secondSingular: SecondSingularQuiz = .tu,
     region: Region = .spain,
-    practice: PracticeStore = PracticeStore(getterSetter: GetterSetterFake()),
+    practice: PracticeStore = .test(),
     seed: UInt64 = 5
   ) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue,
-      Settings.secondSingularQuizKey: secondSingular.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: practice)
+    .test(level: level, region: region, secondSingular: secondSingular, practice: practice, seed: seed)
   }
 
   private func item(_ id: String) throws -> ChoiceQuestion {
@@ -53,32 +48,6 @@ struct ChoiceQuestionTests {
     }
     let data = (try? JSONSerialization.data(withJSONObject: [object])) ?? Data()
     return ChoiceQuestions.decode(data).first
-  }
-
-  private static let forbiddenInSecondSingular: Set<String> = ["tú", "ti", "contigo"]
-  private static let vosotrosWords: Set<String> = ["vosotros", "vosotras", "os", "vuestro", "vuestra", "vuestros", "vuestras"]
-
-  private static func words(of text: String) -> [String] {
-    text.lowercased().split { !$0.isLetter }.map(String.init)
-  }
-
-  /// The sentence with its braces and what they hold taken out.
-  private static func outsideBraces(_ text: String) -> String {
-    var result = ""
-    var isInside = false
-    for character in text {
-      switch character {
-      case "{":
-        isInside = true
-      case "}":
-        isInside = false
-      default:
-        if !isInside {
-          result.append(character)
-        }
-      }
-    }
-    return result
   }
 
   /// What is wrong with an item, or nothing. The machine check.
@@ -124,35 +93,11 @@ struct ChoiceQuestionTests {
     if item.en.isEmpty {
       problems.append("\(id): no English")
     }
-    if Self.outsideBraces(item.right.es) != Self.outsideBraces(item.other.es) {
+    if AuthoredSentenceCheck.outsideBraces(item.right.es) != AuthoredSentenceCheck.outsideBraces(item.other.es) {
       problems.append("\(id): the sentences differ outside their braces")
     }
     for sentence in [item.rightSentence, item.otherSentence] {
-      if sentence.es.filter({ $0 == "{" }).count != 1 || sentence.es.filter({ $0 == "}" }).count != 1 || sentence.blankText?.isEmpty != false {
-        problems.append("\(id): a sentence has one pair of braces around its form")
-      }
-      let words = Set(Self.words(of: sentence.es))
-      if !words.isDisjoint(with: Self.vosotrosWords) {
-        problems.append("\(id): a word of vosotros")
-      }
-      if written == .secondSingularTú, !words.isDisjoint(with: Self.forbiddenInSecondSingular) {
-        problems.append("\(id): a second-person item names tú, which vos would not")
-      }
-      for secondSingular in [DisplayPersonNumber.secondSingularTú, .secondSingularVos] {
-        guard let question = QuizQuestion.sentence(sentence, secondSingular: secondSingular), let engine = question.writtenAnswer else {
-          problems.append("\(id): the engine gives no form for \(sentence.tense) in \(secondSingular)")
-          continue
-        }
-        guard question.completedSentenceParts != nil else {
-          problems.append("\(id): the words the frame supplies do not stand before the braces of \(sentence.es)")
-          continue
-        }
-        if secondSingular == .secondSingularTú || written != .secondSingularTú {
-          if sentence.writtenAnswer?.lowercased() != engine.lowercased() {
-            problems.append("\(id): {\(sentence.blankText ?? "")} gives \(sentence.writtenAnswer ?? "nothing"), but the engine writes \(engine.lowercased())")
-          }
-        }
-      }
+      problems += AuthoredSentenceCheck.problems(of: sentence, id: id, written: written)
     }
     let regions = item.choiceRegion.map { [$0] } ?? ChoiceRegion.allCases
     for region in regions where !item.isAskable(at: level, in: region) {
@@ -186,12 +131,16 @@ struct ChoiceQuestionTests {
   @Test func theMachineCheckCatchesABrokenItem() {
     #expect(problems(made()).isEmpty)
     // A misspelled form, both sentences in one tense, sentences that differ outside their braces,
-    // tú named in a second-person item, an unknown reason, a region on an item that needs none,
-    // a level that does not ask the right sentence, and the -se form.
+    // tú named in a second-person item, a tú form outside the braces, an unknown reason, a region
+    // on an item that needs none, a level that does not ask the right sentence, and the -se form.
     #expect(!problems(made(right: ("imperfectoDeIndicativo", "De niña, Ana {jugava} al tenis."))).isEmpty)
     #expect(!problems(made(other: ("imperfectoDeIndicativo", "De niña, Ana {jugaba} al tenis."))).isEmpty)
     #expect(!problems(made(other: ("pretérito", "De niño, Ana {jugó} al tenis."))).isEmpty)
     #expect(!problems(made(person: "ss", right: ("imperfectoDeIndicativo", "Tú {jugabas} al tenis."), other: ("pretérito", "Tú {jugaste} al tenis."))).isEmpty)
+    #expect(problems(made(
+      right: ("imperfectoDeIndicativo", "De niña, Ana {jugaba} al tenis, ¿sabes?"),
+      other: ("pretérito", "De niña, Ana {jugó} al tenis, ¿sabes?")
+    )).contains { $0.hasSuffix("sabes is a tú form, which vos would not use") })
     #expect(!problems(made(reason: "because")).isEmpty)
     #expect(!problems(made(region: "spain")).isEmpty)
     #expect(!problems(made(level: "beginner")).isEmpty)
@@ -317,12 +266,20 @@ struct ChoiceQuestionTests {
   }
 
   @Test func noChoiceAtBeginnerOrOutsideTheDefaultQuiz() {
-    #expect(makeQuiz(level: .beginner).start())
-    #expect(makeQuiz(level: .beginner).questions.allSatisfy { $0.choice == nil })
+    for seed in UInt64(1)...20 {
+      let beginner = makeQuiz(level: .beginner, region: seed.isMultiple(of: 2) ? .spain : .latinAmerica, seed: seed)
+      #expect(beginner.start())
+      #expect(beginner.questions.count == 10)
+      #expect(beginner.questions.allSatisfy { $0.choice == nil })
+      beginner.finishRound()
+      #expect(beginner.continueSession())
+      #expect(beginner.questions.allSatisfy { $0.choice == nil })
+    }
     let scopes: [QuizScope] = [.myVerbs(["hablar", "tener", "ser"]), .sentences(), .recognition(), .verbPage("tener")]
     for scope in scopes {
       let quiz = makeQuiz(level: .advanced)
       #expect(quiz.start(scope: scope))
+      #expect(!quiz.questions.isEmpty)
       #expect(quiz.questions.allSatisfy { $0.choice == nil })
       #expect(!scope.mixesChoiceQuestions)
     }
@@ -371,31 +328,50 @@ struct ChoiceQuestionTests {
     #expect(quiz.correction == nil)
     #expect(quiz.questions.count == count)
     #expect(quiz.points(at: index) == 0)
-    // The results show the chosen sentence and the right one, each with its form written in.
-    #expect(quiz.answers[index].given == choice.sentence(at: 1 - choice.rightIndex))
-    #expect(quiz.answers[index].correct == choice.sentence(at: choice.rightIndex))
-    #expect(quiz.answers[index].correct == choice.question.rightSentence.completed(with: try #require(quiz.questions[index].completedSentenceParts).blank))
+    // The results show the chosen sentence and the right one, each with its form written in: in
+    // tú, the authored sentences without their braces.
+    let unbraced = { (text: String) in text.replacingOccurrences(of: "{", with: "").replacingOccurrences(of: "}", with: "") }
+    #expect(quiz.answers[index].given == unbraced(choice.question.other.es))
+    #expect(quiz.answers[index].correct == unbraced(choice.question.right.es))
   }
 
-  @Test func aRankedRoundScoresOutOfOneHundredAndTenMoreAsksANewChoice() throws {
+  @Test func aRankedRoundScoresOutOfOneHundredWithItsChoice() throws {
     let quiz = makeQuiz(level: .intermediate)
     #expect(quiz.start())
     #expect(quiz.isRankedRound)
-    while quiz.quizState == .inProgress {
-      let question = try #require(quiz.currentQuestion)
-      if let choice = question.choice {
-        quiz.submitChoice(choice.rightIndex)
-        quiz.continueAfterCorrection()
-      } else {
-        quiz.process(proposedAnswer: question.writtenAnswer ?? "")
-      }
-    }
+    #expect(quiz.questions.count(where: { $0.choice != nil }) == 1)
+    quiz.finishRound()
     #expect(quiz.firstRoundScore == 100)
     #expect(quiz.correctCount == 10)
-    let first = try #require(quiz.questions.compactMap(\.choice).first)
-    #expect(quiz.continueSession())
-    let choices = quiz.questions.compactMap(\.choice)
-    #expect(choices.count == 2)
-    #expect(choices.last?.question.id != first.question.id)
+  }
+
+  /// Each Ten More asks a choice the session has not, until every choice the level asks in the
+  /// region has been asked, and only then one asked before. A pool of a dozen or so leaves chance
+  /// no room: twelve rounds drawing freely would repeat one almost surely.
+  @Test(arguments: [(QuizLevel.elementary, Region.spain), (.intermediate, .latinAmerica), (.advanced, .spain)])
+  func everyTenMoreAsksAChoiceNotYetAskedUntilAllHaveBeen(level: QuizLevel, region: Region) {
+    let askable = ChoiceQuestions.askable(at: level, in: region == .spain ? .spain : .latinAmerica)
+    #expect(askable.count >= 12)
+    for seed in UInt64(1)...3 {
+      let quiz = makeQuiz(level: level, region: region, seed: seed)
+      #expect(quiz.start())
+      for round in 0...askable.count {
+        if round > 0 {
+          #expect(quiz.continueSession())
+        }
+        let choices = quiz.questions.compactMap { $0.choice?.question.id }
+        #expect(choices.count == round + 1)
+        guard let id = choices.last else {
+          Issue.record("round \(round) of seed \(seed) asks no choice")
+          return
+        }
+        if round < askable.count {
+          #expect(!choices.dropLast().contains(id), "round \(round) of seed \(seed) asks \(id) again")
+        } else {
+          #expect(choices.dropLast().contains(id), "with every choice asked, a round asks one asked before")
+        }
+        quiz.finishRound()
+      }
+    }
   }
 }

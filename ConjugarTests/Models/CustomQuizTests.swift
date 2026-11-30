@@ -14,20 +14,12 @@ import Testing
 @MainActor
 @Suite struct CustomQuizTests {
   private func makeQuiz(level: QuizLevel, region: Region = .spain, gameCenter: GameCenter = GameCenterFake()) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
-  }
-
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
+    .test(level: level, region: region, gameCenter: gameCenter, shouldShuffle: false)
   }
 
   private func finishRight(_ quiz: Quiz) {
     while quiz.quizState == .inProgress {
-      #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+      #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
     }
   }
 

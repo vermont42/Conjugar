@@ -15,19 +15,13 @@ import Testing
 @MainActor
 struct QuizSignalsTests {
   private func makeQuiz(level: QuizLevel = .beginner, practice: PracticeStore = PracticeStore(getterSetter: GetterSetterFake())) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: 7), practice: practice)
+    .test(level: level, practice: practice, seed: 7)
   }
 
   private static let answerLimit = 100
 
   private func finishRight(_ quiz: Quiz) {
-    for _ in 0..<Self.answerLimit where quiz.quizState == .inProgress {
-      quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
-    }
+    quiz.finishRound(limit: Self.answerLimit)
   }
 
   /// The models whose rows hold one verb, whose keys would name that verb.
@@ -122,9 +116,9 @@ struct QuizSignalsTests {
   /// Fourteen mistakes make two rounds, and only the first says it was completed.
   @Test func myMistakesOverTwoRoundsSendsOneCompletionAndNoDuration() {
     let verbs = ["tener", "ser", "ir", "hacer", "poner", "decir", "venir", "salir", "poder", "querer", "saber", "traer", "caer", "conocer"]
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     for (index, verb) in verbs.enumerated() {
-      practice.recordAnswer(to: QuizQuestion(verb, .presenteDeIndicativo, .firstSingular), .wrong, at: Date.now.addingTimeInterval(-Double(index) * 86_400))
+      practice.recordAnswer(to: QuizQuestion(verb, .presenteDeIndicativo, .firstSingular), .wrong, at: TestDate.daysAgo(index))
     }
     #expect(practice.missedItems().count > QuizScope.roundLength)
     let analytics = AnalyticsSpy()
@@ -143,8 +137,8 @@ struct QuizSignalsTests {
   }
 
   @Test func aQuitReviewSendsNoDurationAndNoQuestionNumber() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
-    practice.recordLookup("tener", restarts: true, at: Date.now.addingTimeInterval(-40 * 86_400))
+    let practice = PracticeStore.test()
+    practice.recordLookup("tener", restarts: true, at: TestDate.daysAgo(40))
     let analytics = AnalyticsSpy()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .recordSession(.review)))

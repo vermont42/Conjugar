@@ -1051,7 +1051,11 @@ carries its ending, draws that verb from the 1,000 when the band is every verb
   (Intermediate and Advanced), exactly one to three questions ask a rarer compound and no other
   question does; at Beginner and Elementary, at least one question asks a compound.
 - **The regular questions** take the -ar, -er, and -ir endings in turn, so -er and -ir verbs are not
-  drowned by a band's many -ar verbs.
+  drowned by a band's many -ar verbs. A round's turn starts at an ending it draws, and each regular
+  slot takes, of the endings its cell has verbs of, the one used least, so a round's five regular
+  questions split two, two, and one with the one falling to each ending in turn over rounds. When
+  the turn began at -ar every round, -ir took 17 to 20 percent of regular questions; it now takes
+  26 to 28, and -ar 31 to 43 (40 sessions of three rounds a level, 2026-11-29).
 
 **Commands nobody gives.** No quiz asks a command of a verb on `QuizDraw.uncommandedVerbs`
 (`Models/QuizUnaskedCommands.swift`), 45 verbs drawn from the 1,000 most frequent: the auxiliaries
@@ -1073,7 +1077,12 @@ After the roles, each placed question takes a slot of its verb's role that could
 irregularity (else a free slot, else any, a core slot last), and its reach and irregularity count
 toward the round's, so the half and the fifth are of all ten questions, the choice included, which
 counts by its right sentence's verb and cell. No question of a round repeats another, and none
-repeats one of `excluding`, the session's earlier rounds, while another fits its slot. A slot that no verb fits gives up its ending, its role, and its
+repeats one of `excluding`, the session's earlier rounds, while another fits its slot. A core,
+compound, or rare-compound slot keeps its role and irregularity first, asking an earlier round's
+question before it gives the role up, so Ten More keeps the two core verbs and the compounds as the
+ranked round does; a free slot gives up its ending and reach before it repeats one. Before
+2026-11-29 the exclusion came first, and about one Ten More round in a hundred lost a core verb or
+its compound. A slot that no verb fits gives up its ending, its role, and its
 reach, in that order, before its irregularity. A cell's room is counted by role, so a core slot and
 a free one can both count on Beginner's two irregular vosotros forms, sois and vais; a slot that loses its
 irregularity that way hands it to a regular free slot that can take one
@@ -1246,7 +1255,9 @@ either way, and stops while a correction holds the question.
 `quizzesInProgress`) for each quiz under way, written as a round begins and at each question and
 removed when it is quit or reaches its results, keyed by `Quiz.abandonmentID`, since a sheet's quiz
 can run beside the tab's. `ConjugarApp.init` sends `abandonQuiz` for each entry the last run left
-and clears them, before any view can start a quiz of its own.
+and clears them, before any view can start a quiz of its own. The defaults are `Current.getterSetter`'s unless the quiz was
+built with an `abandonment:` store, which a test's quiz is (`Quiz.test`), so that a test that never
+quits leaves nothing in the shared one.
 
 **Test Me** is the clipboard (`pencil.and.list.clipboard`) first in a verb page's navigation bar,
 before the star and Share, read by VoiceOver as "Test Me on This Verb". It opens `QuizSheet`

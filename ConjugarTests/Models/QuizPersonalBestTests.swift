@@ -17,15 +17,8 @@ struct QuizPersonalBestTests {
     practice: PracticeStore,
     gameCenter: GameCenter = GameCenterSpy()
   ) -> (Quiz, Settings) {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.latinAmerica.rawValue
-    ]))
-    return (Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: false, practice: practice), settings)
-  }
-
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
+    let settings = Settings.test(level: level, region: .latinAmerica)
+    return (Quiz.test(settings: settings, practice: practice, gameCenter: gameCenter, shouldShuffle: false), settings)
   }
 
   /// Misses the first `misses` questions that are not re-asks and answers the rest right.
@@ -41,7 +34,7 @@ struct QuizPersonalBestTests {
         quiz.continueAfterCorrection()
         missed += 1
       } else if !quiz.chooseIfAsked() {
-        #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+        #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
       }
     }
   }
@@ -152,8 +145,8 @@ struct QuizPersonalBestTests {
       for personNumber in table.personNumbers {
         for ending in Mastery.endings {
           let item = PracticeItem.pattern(of: ConjugationCell(tense: table.tense, personNumber: personNumber), ending: ending)!
-          record.recordAnswer(item, .right, at: Date.now.addingTimeInterval(-12 * 86_400))
-          record.recordAnswer(item, .right, at: Date.now.addingTimeInterval(-8 * 86_400))
+          record.recordAnswer(item, .right, at: TestDate.daysAgo(12), calendar: TestDate.calendar)
+          record.recordAnswer(item, .right, at: TestDate.daysAgo(8), calendar: TestDate.calendar)
         }
       }
     }
@@ -161,7 +154,7 @@ struct QuizPersonalBestTests {
       getterSetter.set(key: PracticeRecord.storageKey, value: json)
     }
     let spy = GameCenterSpy()
-    let (quiz, _) = makeQuiz(practice: PracticeStore(getterSetter: getterSetter), gameCenter: spy)
+    let (quiz, _) = makeQuiz(practice: PracticeStore(getterSetter: getterSetter, calendar: TestDate.calendar), gameCenter: spy)
 
     quiz.start()
     #expect(spy.achievementReports.isEmpty)
@@ -175,7 +168,7 @@ struct QuizPersonalBestTests {
     let spy = GameCenterSpy()
     let (quiz, _) = makeQuiz(practice: PracticeStore(getterSetter: GetterSetterFake()), gameCenter: spy)
     quiz.start()
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
     quiz.quit()
     #expect(spy.achievementReports.count == 1)
 

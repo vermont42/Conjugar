@@ -180,8 +180,7 @@ import UIKit
   }
 
   @Test func aCollectionsQuizAsksOnlyItsVerbs() {
-    let settings = Settings(getterSetter: GetterSetterFake())
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(settings: Settings(getterSetter: GetterSetterFake()), seed: 3)
     #expect(quiz.start(scope: .collection(.irregularFuture, title: "")))
     let verbs = Set(Self.infinitives(.irregularFuture))
     #expect(quiz.questions.count == QuizScope.roundLength)

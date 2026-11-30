@@ -16,19 +16,15 @@ import Testing
 @MainActor
 @Suite struct QuizSecondAttemptTests {
   private func startedQuiz() -> Quiz {
-    let quiz = Quiz(settings: Settings(getterSetter: GetterSetterFake()), gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(settings: Settings(getterSetter: GetterSetterFake()), shouldShuffle: false)
     #expect(quiz.start(scope: .verbPage("hablar")))
     #expect(quiz.questionCount > 1)
     return quiz
   }
 
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
-  }
-
   /// The right answer with a letter added, a slip of every hablar cell, none of which ends in x.
   private func slip(_ quiz: Quiz) -> String {
-    rightAnswer(quiz) + "x"
+    quiz.rightAnswer + "x"
   }
 
   @Test func aSlipWaitsOnItsQuestionWithTheClockRunning() {
@@ -50,7 +46,7 @@ import Testing
     let quiz = startedQuiz()
     let first = slip(quiz)
     quiz.process(proposedAnswer: first)
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .secondAttemptMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .secondAttemptMatch)
     #expect(quiz.currentQuestionIndex == 1)
     #expect(!quiz.isAwaitingSecondAttempt)
     #expect(quiz.score == ConjugationResult.secondAttemptMatch.rawValue)
@@ -65,7 +61,7 @@ import Testing
     let answer = slip(quiz)
     quiz.process(proposedAnswer: answer)
     // Another slip, since the same answer again is not a second attempt.
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "y") == .noMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer + "y") == .noMatch)
     #expect(quiz.isHeld)
     #expect(!quiz.isAwaitingSecondAttempt)
     #expect(!quiz.isClockRunning)
@@ -84,7 +80,7 @@ import Testing
 
   @Test func aRightFirstAttemptRecordsNoFirstAttempt() {
     let quiz = startedQuiz()
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
     #expect(quiz.answers.map(\.firstAttempt) == [nil])
     #expect(quiz.correctCount == 1)
     #expect(quiz.secondAttemptCount == 0)

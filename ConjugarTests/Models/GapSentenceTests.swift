@@ -19,15 +19,10 @@ struct GapSentenceTests {
     level: QuizLevel = .beginner,
     secondSingular: SecondSingularQuiz = .tu,
     region: Region = .spain,
-    practice: PracticeStore = PracticeStore(getterSetter: GetterSetterFake()),
+    practice: PracticeStore = .test(),
     seed: UInt64 = 5
   ) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue,
-      Settings.secondSingularQuizKey: secondSingular.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: practice)
+    .test(level: level, region: region, secondSingular: secondSingular, practice: practice, seed: seed)
   }
 
   private func sentence(_ id: String) throws -> GapSentence {
@@ -41,15 +36,6 @@ struct GapSentenceTests {
     }
     let data = (try? JSONSerialization.data(withJSONObject: [object])) ?? Data()
     return GapSentences.decode(data).first ?? GapSentence.unreadable
-  }
-
-  /// Words a second-person singular sentence may not use, since it is asked in vos too, and words
-  /// of vosotros, which no sentence uses.
-  private static let forbiddenInSecondSingular: Set<String> = ["tú", "ti", "contigo"]
-  private static let vosotrosWords: Set<String> = ["vosotros", "vosotras", "os", "vuestro", "vuestra", "vuestros", "vuestras"]
-
-  private static func words(of text: String) -> [String] {
-    text.lowercased().split { !$0.isLetter }.map(String.init)
   }
 
   /// What is wrong with a sentence, or nothing. The machine check.
@@ -73,53 +59,16 @@ struct GapSentenceTests {
     if written == .secondSingularVos || written == .secondPlural {
       problems.append("\(sentence.id): a sentence is written in tú, never vos or vosotros")
     }
-    if sentence.es.filter({ $0 == "{" }).count != 1 || sentence.es.filter({ $0 == "}" }).count != 1 || sentence.blankText?.isEmpty != false {
-      problems.append("\(sentence.id): a sentence has one pair of braces around its answer")
-    }
     if sentence.en.isEmpty {
       problems.append("\(sentence.id): no English")
     }
     if tense == .imperfectoDeSubjuntivo2 || tense == .pluscuamperfectoDeSubjuntivo2 {
       problems.append("\(sentence.id): a sentence is written with the -ra form")
     }
-    let words = Set(Self.words(of: sentence.es))
-    if !words.isDisjoint(with: Self.vosotrosWords) {
-      problems.append("\(sentence.id): a word of vosotros")
-    }
-    if written == .secondSingularTú, !words.isDisjoint(with: Self.forbiddenInSecondSingular) {
-      problems.append("\(sentence.id): a second-person sentence names tú, which vos would not")
-    }
     if !GapSentences.askable(at: .advanced, from: [sentence], includesDrafts: true).contains(sentence) {
       problems.append("\(sentence.id): no level asks it")
     }
-    for secondSingular in [DisplayPersonNumber.secondSingularTú, .secondSingularVos] {
-      guard let question = QuizQuestion.sentence(sentence, secondSingular: secondSingular) else {
-        problems.append("\(sentence.id): no question in \(secondSingular)")
-        continue
-      }
-      guard let engine = question.writtenAnswer else {
-        problems.append("\(sentence.id): the engine gives no form in \(secondSingular)")
-        continue
-      }
-      guard sentence.frame(personNumber: question.personNumber) != nil else {
-        problems.append("\(sentence.id): the words the frame supplies (\(question.frame.leading)) do not stand before the braces")
-        continue
-      }
-      // The braces are the tú form, so in vos they are checked only for the frame.
-      if secondSingular == .secondSingularTú || written != .secondSingularTú {
-        if sentence.writtenAnswer?.lowercased() != engine.lowercased() {
-          problems.append("\(sentence.id): {\(sentence.blankText ?? "")} gives \(sentence.writtenAnswer ?? "nothing"), but the engine writes \(engine.lowercased())")
-        }
-      }
-    }
-    // A word of the sentence that is a tú form alone (tienes, puedes) would read wrong to a
-    // learner whose setting is vos. Commands are left out, since sal, ten, and ven are words too.
-    for word in Self.words(of: sentence.es.replacingOccurrences(of: "{\(sentence.blankText ?? "")}", with: " ")) {
-      let cells = ConjugationMap.bundled.entries(for: word).flatMap(\.cells).filter { !$0.tense.isCommand }
-      if !cells.isEmpty, cells.allSatisfy({ $0.personNumber == .secondSingularTú }) {
-        problems.append("\(sentence.id): \(word) is a tú form, which vos would not use")
-      }
-    }
+    problems += AuthoredSentenceCheck.problems(of: sentence, id: sentence.id, written: written)
     return problems
   }
 
@@ -175,15 +124,24 @@ struct GapSentenceTests {
     }
   }
 
-  @Test func everyLevelAsksSentencesAndBeginnerOnlyItsTenses() {
+  /// Every level has sentences to ask, and a level asks a sentence only of a tense, a person, and
+  /// a verb of its own: Beginner leaves out sentences that are authored in the pretérito, or whose
+  /// verb is beyond its hundred, though they exist.
+  @Test func everyLevelAsksSentencesAndBeginnerOnlyItsOwn() throws {
     for level in QuizLevel.allCases {
       let askable = GapSentences.askable(at: level, includesDrafts: true)
       #expect(askable.count >= 25, "\(level) asks \(askable.count)")
-      let tenses = Set(level.pool.map(\.tense))
-      #expect(askable.allSatisfy { $0.displayTense.map(tenses.contains) == true })
     }
     let beginner = GapSentences.askable(at: .beginner, includesDrafts: true)
     #expect(Set(beginner.map(\.verb)).count == 100)
+    #expect(GapSentences.all.contains { $0.displayTense == .pretérito })
+    #expect(!beginner.contains { $0.displayTense == .pretérito })
+    let beyond = try #require(GapSentences.all.first { sentence in
+      let rank = VerbMap.shared.entry(for: sentence.verb)?.frequencyRank ?? 0
+      return rank > 100 && sentence.displayTense == .presenteDeIndicativo && sentence.writtenPersonNumber == .firstSingular
+    })
+    #expect(!beyond.isAskable(at: .beginner))
+    #expect(beyond.isAskable(at: .advanced))
   }
 
   // Frames, tokens, and grading
@@ -281,16 +239,20 @@ struct GapSentenceTests {
 
   // The draw
 
+  /// Over a hundred seeds, since ten sentences drawn freely from hundreds would come from ten verbs,
+  /// and miss the ten before, most of the time.
   @Test func aRoundTakesOneSentenceAVerbAndTheUnaskedFirst() {
-    var generator = SplitMix64(seed: 3)
     let candidates = GapSentences.askable(at: .advanced, includesDrafts: true)
-    let round = QuizDraw.sentences(from: candidates, count: 10, excluded: [], using: &generator)
-    #expect(round.count == 10)
-    #expect(Set(round.map(\.verb)).count == 10)
-    let next = QuizDraw.sentences(from: candidates, count: 10, excluded: Set(round.map(\.id)), using: &generator)
-    #expect(Set(next.map(\.id)).isDisjoint(with: round.map(\.id)))
-    let short = QuizDraw.sentences(from: Array(candidates.prefix(3)), count: 10, excluded: [], using: &generator)
-    #expect(short.count == 3)
+    for seed in UInt64(1)...100 {
+      var generator = SplitMix64(seed: seed)
+      let round = QuizDraw.sentences(from: candidates, count: 10, excluded: [], using: &generator)
+      #expect(round.count == 10)
+      #expect(Set(round.map(\.verb)).count == 10, "seed \(seed)")
+      let next = QuizDraw.sentences(from: candidates, count: 10, excluded: Set(round.map(\.id)), using: &generator)
+      #expect(Set(next.map(\.id)).isDisjoint(with: round.map(\.id)), "seed \(seed)")
+      let short = QuizDraw.sentences(from: Array(candidates.prefix(3)), count: 10, excluded: [], using: &generator)
+      #expect(short.count == 3)
+    }
   }
 
   @Test func theScopeIsUnrankedAndContinues() {
@@ -308,27 +270,34 @@ struct GapSentenceTests {
 
   // A round
 
+  /// Over a hundred seeds, as the draw's own test is.
   @Test func aBeginnerRoundAsksTenSentencesOfItsTensesFromTenVerbs() {
-    let quiz = makeQuiz(region: .latinAmerica)
-    #expect(quiz.start(scope: .sentences()))
-    #expect(quiz.questions.count == 10)
     let tenses = Set(QuizLevel.beginner.pool.map(\.tense))
-    #expect(quiz.questions.allSatisfy { $0.sentence != nil && tenses.contains($0.tense) })
-    #expect(Set(quiz.questions.map(\.verb)).count == 10)
-    #expect(quiz.questions.allSatisfy { $0.frame.isSentence })
-  }
-
-  @Test func aVosLearnerIsAskedVos() {
-    let quiz = makeQuiz(level: .advanced, secondSingular: .vos)
-    #expect(quiz.start(scope: .sentences()))
-    while quiz.quizState == .inProgress {
-      #expect(quiz.currentQuestion?.personNumber != .secondSingularTú)
-      quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer ?? "")
+    for seed in UInt64(1)...100 {
+      let quiz = makeQuiz(region: .latinAmerica, seed: seed)
+      #expect(quiz.start(scope: .sentences()))
+      #expect(quiz.questions.count == 10)
+      #expect(quiz.questions.allSatisfy { $0.sentence != nil && tenses.contains($0.tense) })
+      #expect(Set(quiz.questions.map(\.verb)).count == 10, "seed \(seed)")
+      #expect(quiz.questions.allSatisfy { $0.frame.isSentence })
     }
   }
 
+  /// A round of ten may hold no second-person sentence, so fifty rounds are drawn, which hold at
+  /// least twenty, each in vos.
+  @Test func aVosLearnerIsAskedVos() {
+    var vos = 0
+    for seed in UInt64(1)...50 {
+      let quiz = makeQuiz(level: .advanced, secondSingular: .vos, seed: seed)
+      #expect(quiz.start(scope: .sentences()))
+      #expect(!quiz.questions.contains { $0.personNumber == .secondSingularTú })
+      vos += quiz.questions.count { $0.personNumber == .secondSingularVos }
+    }
+    #expect(vos >= 20)
+  }
+
   @Test func anAnswerIsRecordedAndAMissIsAskedAgainInItsSentence() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .sentences()))
     let first = try #require(quiz.currentQuestion)
@@ -342,21 +311,27 @@ struct GapSentenceTests {
     #expect(reask.sentence == second.sentence)
   }
 
-  @Test func aFinishedRoundKeepsItsResultAndTenMoreAsksNewSentences() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+  @Test func aFinishedRoundKeepsItsResult() {
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(level: .advanced, practice: practice)
     #expect(quiz.start(scope: .sentences()))
-    while quiz.quizState == .inProgress {
-      quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer ?? "")
-    }
+    quiz.finishRound()
     #expect(quiz.score == 100)
     #expect(practice.lastResult?.kind == .sentences)
     #expect(practice.lastResult?.level == .advanced)
     #expect(practice.lastResult?.title == "Complete the Sentence")
+  }
 
-    #expect(quiz.continueSession())
-    #expect(quiz.questions.count == 20)
-    #expect(Set(quiz.questions.compactMap { $0.sentence?.id }).count == 20)
+  /// Ten More asks no sentence the session has asked, over a hundred seeds.
+  @Test func tenMoreAsksNewSentences() {
+    for seed in UInt64(1)...100 {
+      let quiz = makeQuiz(level: .advanced, seed: seed)
+      #expect(quiz.start(scope: .sentences()))
+      quiz.finishRound()
+      #expect(quiz.continueSession())
+      #expect(quiz.questions.count == 20)
+      #expect(Set(quiz.questions.compactMap { $0.sentence?.id }).count == 20, "seed \(seed)")
+    }
   }
 }
 

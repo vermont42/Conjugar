@@ -47,18 +47,7 @@ struct PracticeAnswerTests {
   }
 
   private func makeQuiz(practice: PracticeStore, clock: AnswerClock, seed: UInt64 = 7) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: QuizLevel.beginner.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(
-      settings: settings,
-      gameCenter: GameCenterFake(),
-      shouldShuffle: true,
-      randomSource: SplitMix64(seed: seed),
-      practice: practice,
-      now: { clock.now }
-    )
+    .test(practice: practice, seed: seed, now: { clock.now })
   }
 
   private func answerRight(_ quiz: Quiz) {

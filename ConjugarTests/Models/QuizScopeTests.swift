@@ -21,16 +21,10 @@ import Testing
     region: Region = .spain,
     secondSingular: SecondSingularQuiz = .tu,
     shouldShuffle: Bool = false,
+    seed: UInt64 = 1,
     gameCenter: GameCenter = GameCenterFake()
   ) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue,
-      Settings.secondSingularQuizKey: secondSingular.rawValue
-    ]))
-    // A store of its own, so that answers here never reach `Current.practice`, from which a
-    // later suite's ranked quiz would draw due items.
-    return Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: shouldShuffle, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    .test(level: level, region: region, secondSingular: secondSingular, gameCenter: gameCenter, seed: seed, shouldShuffle: shouldShuffle)
   }
 
   private static func conjugates(_ question: Quiz.Question) -> Bool {
@@ -168,13 +162,19 @@ import Testing
 
   /// A scoped quiz asks at the learner's level, so a beginner's My Verbs asks only the presente
   /// and the commands of tú, usted, and ustedes.
+  /// A round of ten Beginner questions may hold no command, so twenty seeds are drawn: each asks
+  /// only Beginner's tenses and persons, and together they ask both tenses.
   @Test func aMyVerbsQuizKeepsTheLevelsTenses() {
-    for shouldShuffle in [false, true] {
-      let quiz = makeQuiz(level: .beginner, shouldShuffle: shouldShuffle)
+    var asked: Set<DisplayTense> = []
+    for seed in UInt64(0)...20 {
+      let quiz = makeQuiz(level: .beginner, shouldShuffle: seed > 0, seed: seed)
       quiz.start(scope: .myVerbs(Self.myVerbs))
-      #expect(Set(quiz.questions.map(\.tense)) == [.presenteDeIndicativo, .imperativoPositivo])
+      let tenses = Set(quiz.questions.map(\.tense))
+      #expect(tenses.isSubset(of: [.presenteDeIndicativo, .imperativoPositivo]), "seed \(seed)")
       #expect(!quiz.questions.contains { $0.tense == .imperativoPositivo && [.firstPlural, .secondPlural].contains($0.personNumber) })
+      asked.formUnion(tenses)
     }
+    #expect(asked == [.presenteDeIndicativo, .imperativoPositivo])
   }
 
   /// Three distinct cells in as many tenses as the level has, up to three: a beginner's two
@@ -210,8 +210,8 @@ import Testing
   @Test func theLatinAmericaRegionAsksNoVosotros() {
     for level in QuizLevel.allCases {
       for scope in [QuizScope.verbPage("hablar"), .myVerbs(Self.myVerbs)] {
-        for _ in 0..<3 {
-          let quiz = makeQuiz(level: level, region: .latinAmerica, shouldShuffle: true)
+        for seed in UInt64(1)...3 {
+          let quiz = makeQuiz(level: level, region: .latinAmerica, shouldShuffle: true, seed: seed)
           quiz.start(scope: scope)
           #expect(!quiz.questions.contains { $0.personNumber == .secondPlural })
         }
@@ -221,8 +221,8 @@ import Testing
 
   /// Under the vos setting a scoped quiz asks vos, never tú, as the tab's quiz does.
   @Test func theVosSettingAsksVos() {
-    for _ in 0..<3 {
-      let quiz = makeQuiz(level: .intermediate, secondSingular: .vos, shouldShuffle: true)
+    for seed in UInt64(1)...3 {
+      let quiz = makeQuiz(level: .intermediate, secondSingular: .vos, shouldShuffle: true, seed: seed)
       quiz.start(scope: .verbPage("tener"))
       #expect(!quiz.questions.contains { $0.personNumber == .secondSingularTú })
     }
@@ -269,7 +269,8 @@ import Testing
     let ranked = makeQuiz(gameCenter: spy)
     ranked.start()
     answerEveryQuestion(ranked)
-    #expect(spy.submissions.map(\.score) == [ranked.score])
+    #expect(ranked.score == 100)
+    #expect(spy.submissions.map(\.score) == [100])
   }
 
   private func answerEveryQuestion(_ quiz: Quiz) {

@@ -124,8 +124,13 @@ import Testing
   /// that blank is right.
   @Test func everyCellsWrittenAnswerFillsItsFrame() {
     let verbs = ["hablar", "tener", "ir", "arrepentir", "reír"]
+    // The levels' tenses, which hold the gerundio, and Verb Essentials' participio, which no level
+    // asks alone; `conjugatedTenses` holds neither.
+    let tenses = Set(QuizLevel.allCases.flatMap { $0.pool.map(\.tense) } + DisplayTense.conjugatedTenses + [.participio])
+    #expect(tenses.isSuperset(of: [.gerundio, .participio]))
+    var checked: Set<DisplayTense> = []
     for verb in verbs {
-      for tense in DisplayTense.conjugatedTenses {
+      for tense in tenses {
         let persons: [DisplayPersonNumber] = tense == .gerundio || tense == .participio
           ? [.none]
           : DisplayPersonNumber.allCases.filter { $0 != .none }
@@ -137,9 +142,11 @@ import Testing
           #expect(question.frame.segments.filter { $0 == .blank }.count == 1)
           let typed = Self.blankPart(of: written, frame: question.frame)
           #expect(question.grade(question.answer(filling: typed)) == .totalMatch, "\(verb) \(tense) \(person): \(typed)")
+          checked.insert(tense)
         }
       }
     }
+    #expect(checked == tenses)
   }
 
   /// The written answer without the words the frame supplies in front of the blank.

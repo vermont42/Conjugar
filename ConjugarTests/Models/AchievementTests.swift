@@ -14,14 +14,10 @@ import Testing
 
 @MainActor
 struct AchievementTests {
-  private static let calendar: Calendar = {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-    return calendar
-  }()
+  private static let calendar = TestDate.calendar
 
-  private static func daysAgo(_ days: Double) -> Date {
-    Date.now.addingTimeInterval(-days * 86_400)
+  private static func daysAgo(_ days: Int) -> Date {
+    TestDate.daysAgo(days)
   }
 
   /// Right twelve days ago, then right again once due, which reaches the third box.
@@ -76,6 +72,27 @@ struct AchievementTests {
   ])
   func eachIDIsPinned(achievement: Achievement, identifier: String) {
     #expect(achievement.identifier == identifier)
+  }
+
+  /// The identifiers and points are those the Game Center resources declare, which App Store
+  /// Connect takes from the same file, so that an achievement reported is one Game Center knows,
+  /// worth what Settings and the docs say. Read from the source file, beside the project.
+  @Test func theIdentifiersAndPointsAreTheGameCenterResources() throws {
+    let file = URL(filePath: #filePath)
+      .deletingLastPathComponent()  // Models/
+      .deletingLastPathComponent()  // ConjugarTests/
+      .deletingLastPathComponent()  // repo root
+      .appending(path: "Conjugar/GameCenterResources.gamekit/gameCenterResources.json")
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]
+    let resources = try #require(json?["resources"] as? [String: Any])
+    let achievements = try #require(resources["achievements"] as? [[String: Any]])
+    var declared: [String: Int] = [:]
+    for achievement in achievements where achievement["archived"] as? Bool != true {
+      let identifier = try #require(achievement["vendorIdentifier"] as? String)
+      declared[identifier] = try #require(achievement["points"] as? Int)
+    }
+    let code = Dictionary(uniqueKeysWithValues: Achievement.allCases.map { ($0.identifier, $0.points) })
+    #expect(code == declared)
   }
 
   @Test func theIDsAreDistinctAndThePointsWithinApplesLimits() {

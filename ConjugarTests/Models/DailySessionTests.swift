@@ -13,16 +13,6 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-/// A clock a test moves from day to day.
-@MainActor
-private final class TestClock {
-  var now: Date
-
-  init(_ now: Date) {
-    self.now = now
-  }
-}
-
 @MainActor
 struct DailySessionTests {
   /// Madrid's, so that a day of 25 hours, at the end of summer time, can be tried.
@@ -61,16 +51,7 @@ struct DailySessionTests {
     scheduler: ReminderScheduler = ReminderSchedulerSpy(),
     clock: TestClock
   ) -> Quiz {
-    let settings = settings ?? Self.settings(level: level)
-    return Quiz(
-      settings: settings,
-      gameCenter: gameCenter,
-      shouldShuffle: true,
-      randomSource: SplitMix64(seed: 5),
-      practice: practice,
-      reminderScheduler: scheduler,
-      now: { clock.now }
-    )
+    .test(settings: settings ?? Self.settings(level: level), practice: practice, gameCenter: gameCenter, seed: 5, reminderScheduler: scheduler, now: { clock.now })
   }
 
   private static func settings(level: QuizLevel = .beginner, reminder: DailyReminder = .off) -> Settings {
@@ -82,20 +63,14 @@ struct DailySessionTests {
   }
 
   private func finishRight(_ quiz: Quiz) {
-    while quiz.quizState == .inProgress {
-      if quiz.isHeld {
-        quiz.continueAfterCorrection()
-        continue
-      }
-      quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
-    }
+    quiz.finishRound()
   }
 
   /// Each verb looked up long enough before `date` that its key conjugations are due.
   private static func practice(lookingUp verbs: [String], before date: Date) -> PracticeStore {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     for (index, verb) in verbs.enumerated() {
-      practice.recordLookup(verb, restarts: true, at: date.addingTimeInterval(-Double(40 - index) * 86_400))
+      practice.recordLookup(verb, restarts: true, at: TestDate.daysAgo(40 - index, from: date))
     }
     return practice
   }
@@ -212,7 +187,7 @@ struct DailySessionTests {
   /// tener's yo presente is asked at Beginner, and its yo pretérito and yo futuro wait for a
   /// Review, since Beginner asks neither tense.
   @Test func dueItemsTheLevelAsksComeFirstAndTheRestWait() throws {
-    let clock = TestClock(.now)
+    let clock = TestClock()
     let practice = Self.practice(lookingUp: ["tener"], before: clock.now)
     let quiz = makeQuiz(practice: practice, clock: clock)
 
@@ -228,7 +203,7 @@ struct DailySessionTests {
   }
 
   @Test func tenDueItemsFillTheSession() {
-    let clock = TestClock(.now)
+    let clock = TestClock()
     let verbs = ["ser", "estar", "tener", "hacer", "ir", "poder", "decir", "querer", "venir", "poner", "saber", "salir"]
     let practice = Self.practice(lookingUp: verbs, before: clock.now)
     let due = Set(practice.dueItems(at: clock.now).map(\.key))

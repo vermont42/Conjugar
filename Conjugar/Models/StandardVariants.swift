@@ -103,7 +103,7 @@ nonisolated enum StandardVariants {
   /// The second participle of the three verbs whose two participles both serve in compound tenses
   /// (freír, imprimir, proveer, and their derivatives; the engine itself carries imprimido), and
   /// the -scripto participles of Argentina, Paraguay, and Uruguay.
-  private static let participles: [String: String] = [
+  static let participles: [String: String] = [
     "freír": "frito", "sofreír": "sofrito", "refreír": "refrito",
     "proveer": "provisto", "desproveer": "desprovisto",
     "inscribir": "inscripto", "suscribir": "suscripto", "describir": "descripto", "prescribir": "prescripto",
@@ -113,7 +113,7 @@ nonisolated enum StandardVariants {
   /// Verbs that may be stressed either way, each with the model the engine does not use for it:
   /// adecuar as averiguar or as actuar (adecuo, adecúo), agriar as enviar or as anunciar (agrío,
   /// agrio).
-  private static let stressModels: [String: VerbModel] = [
+  static let stressModels: [String: VerbModel] = [
     "adecuar": ModelCatalog.actuar, "evacuar": ModelCatalog.actuar, "licuar": ModelCatalog.actuar,
     "agriar": ModelCatalog.cantar, "expatriar": ModelCatalog.cantar, "repatriar": ModelCatalog.cantar,
     "paliar": ModelCatalog.enviar, "historiar": ModelCatalog.enviar, "vidriar": ModelCatalog.enviar
@@ -121,7 +121,7 @@ nonisolated enum StandardVariants {
 
   /// Compounds of decir whose futuro and condicional may also be regular: predeciré beside
   /// prediré.
-  private static let regularFutures: Set<String> = ["predecir", "contradecir", "desdecir"]
+  static let regularFutures: Set<String> = ["predecir", "contradecir", "desdecir"]
 }
 
 private extension EngineTense {

@@ -14028,3 +14028,44 @@ which happened to be drawn in the later runs. On the iPad the results differed o
 format. One restore had not taken there, which a closer look traced to data rather than layout:
 the defaults daemon can keep a preferences file it has cached across a copy made beneath it. That is
 worth knowing before trusting a restored simulator in a comparison.
+
+## Tests That Prove What They Claim (2026-11-29)
+
+The pedagogy review had asked whether the seeded tests prove what they claim, and mostly they
+did. Phase 16 took the exceptions. Some assertions could not fail: one test started a Beginner quiz
+and then checked a second, unstarted one, whose empty question list satisfies anything. Several
+compared a value with the thing that produced it, such as a stored score with the quiz's own score,
+so a wrong score passed on both sides. Others checked "distinct" or "never twice running" on one
+seed, against a pool so large that chance would usually pass them with the guarantee deleted. The
+rewrites compare with literals, with the authored content, or with the quiz a learner would
+start. The chance-shaped tests loop over a hundred seeds, or run until the pool is used up.
+
+The rule for the phase was to break the code each rewritten test guards and watch the test fail.
+That took two batches of about twenty mutations each, applied from backups and restored from them:
+Beginner given Elementary's choices, the challenge deaf to vos, a score counted twice, a Speed
+Round with no guard where its batches meet, a draw that picks with replacement, the challenge's
+sort removed. Every named test failed. Several of the old versions could not have, which is the
+point of trying.
+
+The most useful change was the one finding T5 asked for: test the mix on the quiz the app starts,
+a ranked round of ten and its Ten More, rather than on a thirty-question draw that no learner ever
+sees. The old draw kept a third of the regular questions for each ending, because its turn ran over
+fifteen slots. A real round has five regular slots, so the turn gives -ar, -er, and -ir two, two,
+and one, and -ir ends up with about a fifth of regular questions. It also showed that Ten More
+sometimes traded a core verb for novelty, since a slot refused the session's earlier questions
+before it gave up its role. The session first reported both and changed nothing, since the endings'
+fix moves every day's challenge. Josh said to fix both. Each round now draws where its turn of
+endings starts, and a regular slot takes the ending used least among those its cell can ask, which
+lifted -ir from 17 to 20 percent of regular questions to 26 to 28. A core or compound slot now
+keeps its role before novelty, at the price of a rare repeat from an earlier round. The ranked round
+excludes nothing, so it is untouched by the second fix. Every round is now held to every rule.
+
+Underneath sat a new helper, `QuizTestSupport.swift`. Twenty-three suites each had their own
+`makeQuiz`, with its own settings fake and answer loop, and several shared a static generator, so
+what one test drew depended on which tests ran before it. Some counted days back from `Date.now`.
+`Quiz.test` now gives each quiz its own store, generator, and fixed day. It also gives each quiz its
+own store for the note of a quiz under way, which needed a small `abandonment:` parameter on `Quiz`,
+because tests that never quit had been filling the shared defaults. The scheme's test action now
+runs in English, since six tests read English text and had passed only because the simulator
+happened to be English. That was checked the direct way: with the scheme set to Spanish for one
+run, those tests failed.

@@ -4,8 +4,9 @@
 //
 //  Copyright © 2026 Josh Adams. All rights reserved.
 //
-//  Which verbs the default quiz asks: its level's frequency band, half its questions in an
-//  irregular cell, the core verbs, and the prefixed compounds.
+//  Which verbs the default quiz asks, judged on the quiz the Quiz tab starts, its ranked round and
+//  Ten More: its level's frequency band, half of each round's questions in an irregular cell, the
+//  core verbs, and the prefixed compounds.
 //
 
 import Foundation
@@ -15,28 +16,35 @@ import Testing
 @MainActor
 @Suite struct QuizVerbMixTests {
   private static let seeds: [UInt64] = Array(1...40)
-  /// Three rounds' worth, so that the proportions show at a length a round cannot.
-  private static let longQuiz = 30
+  /// Three rounds, so that the proportions show at a length one round cannot.
+  private static let roundCount = 3
 
-  // Each level's quizzes are drawn once for the suite.
-  private static let quizzes: [QuizLevel: [UInt64: [QuizQuestion]]] = Dictionary(uniqueKeysWithValues: QuizLevel.allCases.map { level in
-    (level, Dictionary(uniqueKeysWithValues: seeds.map { ($0, draw(level, seed: $0, count: Self.longQuiz)) }))
+  // Each level's sessions are drawn once for the suite.
+  private static let sessions: [QuizLevel: [UInt64: [[QuizQuestion]]]] = Dictionary(uniqueKeysWithValues: QuizLevel.allCases.map { level in
+    (level, Dictionary(uniqueKeysWithValues: seeds.map { ($0, session(level, seed: $0)) }))
   })
 
-  private static func draw(_ level: QuizLevel, seed: UInt64, count: Int, region: Region = .spain) -> [QuizQuestion] {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue
-    ]))
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), randomSource: SplitMix64(seed: seed), practice: PracticeStore(getterSetter: GetterSetterFake()))
-    quiz.start(scope: QuizScope(kind: .allVerbs, verbs: nil, questionCount: count, source: .tab))
+  /// The quiz the Quiz tab starts, as a learner meets it: a ranked round and two rounds of Ten
+  /// More, each answered rightly, so that nothing is re-asked, a round to an array.
+  private static func session(_ level: QuizLevel, seed: UInt64, rounds: Int = roundCount, region: Region = .spain) -> [[QuizQuestion]] {
+    let quiz = Quiz.test(level: level, region: region, seed: seed)
+    quiz.start()
+    for _ in 1..<rounds {
+      quiz.finishRound()
+      quiz.continueSession()
+    }
     let questions = quiz.questions
+    #expect(!questions.contains { $0.isReask }, "seed \(seed): every answer is right, so nothing is re-asked")
     quiz.quit()
-    return questions
+    return stride(from: 0, to: questions.count, by: QuizScope.roundLength).map { Array(questions[$0..<min($0 + QuizScope.roundLength, questions.count)]) }
+  }
+
+  private func rounds(_ level: QuizLevel, seed: UInt64) -> [[QuizQuestion]] {
+    Self.sessions[level]?[seed] ?? []
   }
 
   private func defaultQuiz(_ level: QuizLevel, seed: UInt64) -> [QuizQuestion] {
-    Self.quizzes[level]?[seed] ?? []
+    rounds(level, seed: seed).flatMap(\.self)
   }
 
   private func isIrregular(_ question: QuizQuestion) -> Bool {
@@ -60,7 +68,7 @@ import Testing
   func aDefaultQuizAsksEveryQuestion(level: QuizLevel) {
     for seed in Self.seeds {
       let questions = defaultQuiz(level, seed: seed)
-      #expect(questions.count == Self.longQuiz, "seed \(seed)")
+      #expect(rounds(level, seed: seed).map(\.count) == Array(repeating: QuizScope.roundLength, count: Self.roundCount), "seed \(seed)")
       #expect(questions.allSatisfy { $0.writtenAnswer != nil }, "seed \(seed)")
     }
   }
@@ -68,8 +76,9 @@ import Testing
   @Test(arguments: QuizLevel.allCases)
   func halfTheQuestionsAskAnIrregularCell(level: QuizLevel) {
     for seed in Self.seeds {
-      let irregular = defaultQuiz(level, seed: seed).filter(isIrregular)
-      #expect(irregular.count == Self.longQuiz / 2, "seed \(seed)")
+      for round in rounds(level, seed: seed) {
+        #expect(round.filter(isIrregular).count == QuizScope.roundLength / 2, "seed \(seed)")
+      }
     }
   }
 
@@ -90,31 +99,37 @@ import Testing
     #expect(QuizDraw.isIrregular("abolir", in: presente) == nil)
   }
 
-  /// Only ser, ir, and ver are irregular there, so a quiz asks at most one irregular imperfecto.
+  /// Only ser, ir, and ver are irregular there, so a round asks at most one irregular imperfecto.
   @Test(arguments: QuizLevel.allCases.filter { $0.entry(for: .imperfectoDeIndicativo) != nil })
   func theImperfectoAsksAtMostOneIrregularVerb(level: QuizLevel) {
     var irregularImperfectos = 0
     for seed in Self.seeds {
-      let imperfectos = defaultQuiz(level, seed: seed).filter { $0.tense == .imperfectoDeIndicativo }
-      let irregular = imperfectos.filter(isIrregular)
-      #expect(irregular.count <= QuizDraw.maximumIrregularWhereFew, "seed \(seed): \(irregular.map(\.verb))")
-      irregularImperfectos += irregular.count
+      for round in rounds(level, seed: seed) {
+        let irregular = round.filter { $0.tense == .imperfectoDeIndicativo }.filter(isIrregular)
+        #expect(irregular.count <= QuizDraw.maximumIrregularWhereFew, "seed \(seed): \(irregular.map(\.verb))")
+        irregularImperfectos += irregular.count
+      }
     }
     #expect(irregularImperfectos > 0)
   }
 
+  /// Every round asks two core verbs, Ten More's too: a core slot asks an earlier round's question
+  /// before it gives up its role.
   @Test(arguments: QuizLevel.allCases)
   func atLeastTwoQuestionsAskACoreVerb(level: QuizLevel) {
     for seed in Self.seeds {
-      let core = defaultQuiz(level, seed: seed).filter { QuizDraw.isCore($0.verb) }
-      #expect(core.count >= QuizDraw.minimumCoreQuestions, "seed \(seed)")
+      for (index, round) in rounds(level, seed: seed).enumerated() {
+        #expect(round.filter { QuizDraw.isCore($0.verb) }.count >= QuizDraw.minimumCoreQuestions, "seed \(seed), round \(index)")
+      }
     }
   }
 
   @Test(arguments: QuizLevel.allCases)
   func everyQuizAsksACompound(level: QuizLevel) {
     for seed in Self.seeds {
-      #expect(defaultQuiz(level, seed: seed).contains { VerbRelations.isCompound($0.verb) }, "seed \(seed)")
+      for (index, round) in rounds(level, seed: seed).enumerated() {
+        #expect(round.contains { VerbRelations.isCompound($0.verb) }, "seed \(seed), round \(index)")
+      }
     }
   }
 
@@ -122,9 +137,11 @@ import Testing
   func oneToThreeQuestionsAskARareCompound(level: QuizLevel) {
     var counts: Set<Int> = []
     for seed in Self.seeds {
-      let rare = defaultQuiz(level, seed: seed).filter { entry($0).map(QuizDraw.isRareCompound) ?? false }
-      #expect(QuizDraw.rareCompoundRange.contains(rare.count), "seed \(seed)")
-      counts.insert(rare.count)
+      for (index, round) in rounds(level, seed: seed).enumerated() {
+        let rare = round.filter { entry($0).map(QuizDraw.isRareCompound) ?? false }
+        #expect(QuizDraw.rareCompoundRange.contains(rare.count), "seed \(seed), round \(index)")
+        counts.insert(rare.count)
+      }
     }
     #expect(counts == Set(QuizDraw.rareCompoundRange))
   }
@@ -136,14 +153,15 @@ import Testing
 
   /// A frequent compound is not held to the rare ones' one to three.
   @Test func frequentCompoundsDrawFreely() {
-    let compoundCounts = Self.seeds.map { seed in
-      defaultQuiz(.elementary, seed: seed).filter { VerbRelations.isCompound($0.verb) }.count
+    let compoundCounts = Self.seeds.flatMap { seed in
+      rounds(.elementary, seed: seed).map { round in round.filter { VerbRelations.isCompound($0.verb) }.count }
     }
     #expect((compoundCounts.max() ?? 0) > QuizDraw.rareCompoundRange.upperBound)
   }
 
   /// The regular questions take the three endings in turn, so -er and -ir verbs are not drowned
-  /// by the many -ar verbs of a band.
+  /// by the many -ar verbs of a band. A round's five regular questions split two, two, and one,
+  /// and the turn starts at an ending of the round's own, so over rounds each takes about a third.
   @Test(arguments: QuizLevel.allCases)
   func regularQuestionsSpreadAcrossTheEndings(level: QuizLevel) {
     var counts: [RegularRoot: Int] = [:]
@@ -169,11 +187,11 @@ import Testing
     }
   }
 
-  /// A quiz of ten keeps the rules, which are per draw.
-  @Test func aTenQuestionQuizMixesToo() {
+  /// The ranked round alone, the one Game Center scores, keeps the rules.
+  @Test func theRankedRoundMixesToo() {
     for level in QuizLevel.allCases {
       for seed in Self.seeds.prefix(20) {
-        let questions = Self.draw(level, seed: seed, count: 10)
+        let questions = rounds(level, seed: seed).first ?? []
         #expect(questions.count == 10)
         // From the second level up, a choice between two sentences takes one of the ten slots,
         // and counts toward the half by its verb and cell, as a typed question does.
@@ -187,9 +205,10 @@ import Testing
 
   @Test func theMixHoldsInLatinAmerica() {
     for seed in Self.seeds.prefix(10) {
-      let questions = Self.draw(.advanced, seed: seed, count: Self.longQuiz, region: .latinAmerica)
-      #expect(questions.allSatisfy { $0.personNumber != .secondPlural })
-      #expect(questions.filter(isIrregular).count == Self.longQuiz / 2, "seed \(seed)")
+      for round in Self.session(.advanced, seed: seed, region: .latinAmerica) {
+        #expect(round.allSatisfy { $0.personNumber != .secondPlural })
+        #expect(round.filter(isIrregular).count == QuizScope.roundLength / 2, "seed \(seed)")
+      }
     }
   }
 
@@ -200,8 +219,7 @@ import Testing
   /// A scope's verbs are its own: the band and the mix are the default quiz's.
   @Test func aScopedQuizAsksOnlyItsVerbs() {
     let verbs = ["hablar", "comer", "vivir"]
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: QuizLevel.advanced.rawValue]))
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), randomSource: SplitMix64(seed: 3), practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(level: .advanced, seed: 3)
     #expect(quiz.start(scope: .myVerbs(verbs)))
     #expect(quiz.questions.allSatisfy { verbs.contains($0.verb) })
     #expect(quiz.questions.allSatisfy { !isIrregular($0) })

@@ -86,6 +86,9 @@ class Quiz {
   @ObservationIgnored private let practiceStore: PracticeStore?
   /// Nil reads `Current.reminderScheduler`, as `practiceStore` reads `Current.practice`.
   @ObservationIgnored private let reminderSchedulerOverride: ReminderScheduler?
+  /// Where a quiz under way is noted for the next launch to report. Nil reads
+  /// `Current.getterSetter`, the app's defaults, as `practiceStore` reads `Current.practice`.
+  @ObservationIgnored private let abandonmentOverride: GetterSetter?
   /// The clock that every read and write of the practice record goes by, with the session's
   /// duration and the results' date, which tests set to other days.
   @ObservationIgnored private let now: () -> Date
@@ -303,12 +306,14 @@ class Quiz {
     randomSource: (any RandomNumberGenerator)? = nil,
     practice: PracticeStore? = nil,
     reminderScheduler: ReminderScheduler? = nil,
+    abandonment: GetterSetter? = nil,
     now: @escaping () -> Date = Date.init
   ) {
     self.settings = settings
     self.gameCenter = gameCenter
     practiceStore = practice
     reminderSchedulerOverride = reminderScheduler
+    abandonmentOverride = abandonment
     self.now = now
     self.shouldShuffle = shouldShuffle
     if let randomSource {
@@ -388,6 +393,10 @@ class Quiz {
 
   private var reminderScheduler: ReminderScheduler {
     reminderSchedulerOverride ?? Current.reminderScheduler
+  }
+
+  var abandonmentGetterSetter: GetterSetter {
+    abandonmentOverride ?? Current.getterSetter
   }
 
   /// A round as asked: `draw(_:after:)`'s questions, shuffled where the scope shuffles, with the
@@ -1249,12 +1258,12 @@ class Quiz {
         questionNumber: scope.sendsQuestionCounts ? questionReached : nil
       ),
       id: abandonmentID,
-      getterSetter: Current.getterSetter
+      getterSetter: abandonmentGetterSetter
     )
   }
 
   private func clearProgress() {
-    QuizAbandonment.clear(id: abandonmentID, getterSetter: Current.getterSetter)
+    QuizAbandonment.clear(id: abandonmentID, getterSetter: abandonmentGetterSetter)
   }
 
   private func endLiveActivity() {

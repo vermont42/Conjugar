@@ -21,7 +21,7 @@ import Testing
   }
 
   private func startedQuiz(scope: QuizScope = .allVerbs) -> Quiz {
-    let quiz = Quiz(settings: Settings(getterSetter: GetterSetterFake()), gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(settings: Settings(getterSetter: GetterSetterFake()), shouldShuffle: false)
     #expect(quiz.start(scope: scope))
     return quiz
   }

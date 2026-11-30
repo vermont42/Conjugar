@@ -14,12 +14,8 @@ import Testing
 
 @MainActor
 struct RecognitionTests {
-  private func makeQuiz(level: QuizLevel = .beginner, practice: PracticeStore = PracticeStore(getterSetter: GetterSetterFake()), seed: UInt64 = 5) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: practice)
+  private func makeQuiz(level: QuizLevel = .beginner, practice: PracticeStore = .test(), seed: UInt64 = 5) -> Quiz {
+    .test(level: level, practice: practice, seed: seed)
   }
 
   /// Advanced's tenses in the tú setting and Spain, as a quiz offers them.
@@ -239,7 +235,7 @@ struct RecognitionTests {
   }
 
   @Test func aRightAnswerScoresAndRecordsNothing() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .recognition()))
     #expect(quiz.processRecognition(try rightAnswer(quiz)) == .totalMatch)
@@ -296,22 +292,29 @@ struct RecognitionTests {
     #expect(quiz.currentQuestionIndex == 1)
   }
 
-  @Test func aFinishedRoundKeepsItsResultAndTenMoreShowsNewForms() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+  @Test func aFinishedRoundKeepsItsResult() throws {
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .recognition()))
-    while quiz.quizState == .inProgress {
-      quiz.processRecognition(try rightAnswer(quiz))
-    }
+    quiz.finishRound()
     #expect(quiz.score == 100)
     #expect(practice.lastResult?.kind == .recognition)
     #expect(practice.lastResult?.level == .beginner)
     #expect(practice.lastResult?.title == "Name the Form")
     #expect(practice.record.isEmpty)
-
     #expect(quiz.canContinue)
-    #expect(quiz.continueSession())
-    #expect(quiz.questions.count == 20)
-    #expect(Set(quiz.questions.compactMap { $0.recognition?.prompt.lowercased() }).count == 20)
+  }
+
+  /// Ten More shows no form the session has shown, over a hundred seeds, since twenty forms drawn
+  /// freely from the band would be distinct by chance most of the time.
+  @Test func tenMoreShowsNewForms() {
+    for seed in UInt64(1)...100 {
+      let quiz = makeQuiz(seed: seed)
+      #expect(quiz.start(scope: .recognition()))
+      quiz.finishRound()
+      #expect(quiz.continueSession())
+      #expect(quiz.questions.count == 20)
+      #expect(Set(quiz.questions.compactMap { $0.recognition?.prompt.lowercased() }).count == 20, "seed \(seed)")
+    }
   }
 }

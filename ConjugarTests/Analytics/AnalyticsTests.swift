@@ -38,7 +38,8 @@ struct AnalyticsTests {
   }
 
   // The dashboard groups by raw value, so a renamed case would silently orphan its
-  // history. These pin the wire names of the signals carrying parameters.
+  // history. These pin the wire names of the signals carrying parameters, and of three without
+  // any that no other test names.
   @Test(arguments: [
     (AnalyticsName.abandonQuiz, "abandonQuiz"),
     (AnalyticsName.completeQuiz, "completeQuiz"),
@@ -50,10 +51,23 @@ struct AnalyticsTests {
     (AnalyticsName.tapViewLeaderboard, "tapViewLeaderboard"),
     (AnalyticsName.tapShareChallenge, "tapShareChallenge"),
     (AnalyticsName.tapSharePracticeSet, "tapSharePracticeSet"),
-    (AnalyticsName.viewPracticeSet, "viewPracticeSet")
+    (AnalyticsName.viewPracticeSet, "viewPracticeSet"),
+    (AnalyticsName.tapResetPractice, "tapResetPractice"),
+    (AnalyticsName.tapKeepPracticeSet, "tapKeepPracticeSet"),
+    (AnalyticsName.viewMastery, "viewMastery")
   ])
   func analyticsNameRawValuesAreStable(name: AnalyticsName, expected: String) {
     #expect(name.rawValue == expected)
+  }
+
+  /// The values the code names by a constant, which no other test writes out: the reminder's
+  /// refusal, a set's outcome, and a share's method. The dashboard groups by them too.
+  @Test @MainActor func theValuesNamedByConstantsAreStable() {
+    #expect(SettingsView.deniedValue == "denied")
+    #expect(PracticeSetRequest.openedOutcome == "opened")
+    #expect(PracticeSetRequest.invalidOutcome == "invalid")
+    #expect(PracticeSet.linkMethod == "link")
+    #expect(PracticeSet.qrCodeMethod == "qrCode")
   }
 
   @Test(arguments: [

@@ -16,19 +16,15 @@ import Testing
 @MainActor
 @Suite struct QuizCorrectionTests {
   private func startedQuiz() -> Quiz {
-    let quiz = Quiz(settings: Settings(getterSetter: GetterSetterFake()), gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(settings: Settings(getterSetter: GetterSetterFake()), shouldShuffle: false)
     #expect(quiz.start(scope: .verbPage("hablar")))
     #expect(quiz.questionCount > 1)
     return quiz
   }
 
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer ?? ""
-  }
-
   @Test func aRightAnswerAdvancesAtOnce() {
     let quiz = startedQuiz()
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
     #expect(quiz.currentQuestionIndex == 1)
     #expect(!quiz.isHeld)
     #expect(quiz.isClockRunning)
@@ -72,7 +68,7 @@ import Testing
   @Test func aWrongLastAnswerShowsItsCorrectionBeforeTheResults() {
     let quiz = startedQuiz()
     while quiz.currentQuestionIndex < quiz.questionCount - 1 {
-      quiz.process(proposedAnswer: rightAnswer(quiz))
+      quiz.process(proposedAnswer: quiz.rightAnswer)
     }
     quiz.process(proposedAnswer: "zzzz")
     #expect(quiz.quizState == .inProgress)

@@ -47,7 +47,7 @@ decisions a phase builds.
 | 13 | Awaiting Josh; A2's three listening checks open | 2026-11-29 | | C9, A1, A2 (the Magic Tap), A3, A4 | None |
 | 14 | Awaiting Josh | 2026-11-29 | | S1, S3, S4, S6, S8 | None |
 | 15 | Awaiting Josh | 2026-11-29 | | S2, S5, S7 | None |
-| 16 | Not started | | | T1 to T9 | None |
+| 16 | Awaiting Josh | 2026-11-29 | | T1 to T9 | None |
 | Closing | Not started | | | The audit | None |
 
 ## Verdict
@@ -1736,6 +1736,13 @@ the exceptions. All are Reviewer unless noted.
 - `GapSentenceTests.everyLevelAsksSentencesAndBeginnerOnlyItsTenses`: the second half is true by
   construction, since `isAskable(at:)` filters by the level's pool.
 
+**Fixed on `master` (2026-11-29, Phase 16).** Each assertion now compares with something the code
+under test did not produce: the started Beginner quiz over twenty seeds and its Ten More; the
+fake's sign-in left as it was; the widget against the quiz a learner of that level, region, and tú
+or vos starts, with vos named for a vos learner; literal scores, the authored sentences without
+their braces, and the fixed date. The sentences' test became `everyLevelAsksSentencesAndBeginnerOnlyItsOwn`,
+which also shows a sentence beyond Beginner's hundred left out.
+
 <a id="t2"></a>
 ### T2. The determinism tests see one process (Medium)
 
@@ -1751,6 +1758,13 @@ draw, so adding one item to `ChoiceQuestions.json` reshuffles every seeded defau
 
 **Fix.** Pin the sampling's outputs, and one challenge's draw over a small made-up verb list, so
 that a verb import does not break it. Phase 8 takes these.
+
+**The rest fixed on `master` (2026-11-29, Phase 16).** `SeededSamplingTests` pins what the
+standard library's `Int.random`, `shuffled`, and `randomElement` return for `SplitMix64(seed: 42)`.
+With the sort in `QuizDraw.classIrregularity` removed, `oneChallengesDrawIsPinned` failed, so the
+pin already guards it, and `aSeedDrawsTheSameQuiz` now says that it sees one process and which pins
+see the rest. The choice drawn before the mix was left: the choice takes a slot in the mix, so a
+choice item added to the JSON moves a seeded round however the generator is split.
 
 **The challenge's pins fixed on `master` (2026-11-29, Phase 8)** as suggested:
 `SeededSamplingTests` pins `SplitMix64`'s first four outputs for seed 42 and `SeededSampling`'s
@@ -1777,6 +1791,12 @@ its guarantee deleted, from the pools' sizes or a script.
 
 **Fix.** Loop over 100 or more seeds, or shrink the pool until chance cannot oblige.
 
+**Fixed on `master` (2026-11-29, Phase 16)** as suggested: each loops over a hundred seeds, the
+recognition and sentence tests split their result half from a Ten More half that loops, and the
+choice's test became `everyTenMoreAsksAChoiceNotYetAskedUntilAllHaveBeen`, which runs as many rounds
+as the level has choices, so chance has no room. `QuizScopeTests.aMyVerbsQuizKeepsTheLevelsTenses`,
+the flake Phases 1 and 13 saw, runs twenty-one seeds.
+
 <a id="t4"></a>
 ### T4. Tests that prove less than their names say (Read for the first two, Medium)
 
@@ -1793,6 +1813,13 @@ its guarantee deleted, from the pools' sizes or a script.
   iterates `DisplayTense.conjugatedTenses`, which holds neither the gerundio nor the participio.
 - No test asserts that a model's first round draws five distinct verbs.
 
+**Fixed on `master` (2026-11-29, Phase 16).** Ten More over eight due verbs asks exactly three,
+the three looked up longest ago, in the quiz itself; the Speed Round's four was Phase 9's; a vos
+learner is drawn fifty rounds and asked at least twenty vos sentences; a list's quiz asks every verb
+of the list (`aListKeepsItsVerbsInOrderAndItsQuizAsksEachOfThem`); the frame test covers the levels'
+tenses and the participio and checks that it reached each; and `aModelsFirstRoundDrawsFiveDistinctVerbs`
+draws a hundred seeds alone and mixed.
+
 <a id="t5"></a>
 ### T5. The mix is tested on a quiz the app never starts (Read, Low)
 
@@ -1802,6 +1829,11 @@ its guarantee deleted, from the pools' sizes or a script.
 one test of a real round, `aTenQuestionQuizMixesToo`, accepts four or five irregular questions of
 nine where the code gives exactly four ([L15](#l15)). Nothing tests a ranked round with due items
 mixed in.
+
+**Fixed on `master` (2026-11-29, Phase 16).** Both suites now draw the quiz the Quiz tab starts:
+a ranked round and two rounds of Ten More, answered rightly. Phase 6 had already made the ranked
+round exactly half irregular and tested due items in Ten More. Measuring the app's own quiz found
+two things the long draws hid, both fixed in the draw; see Phase 16's note.
 
 <a id="t6"></a>
 ### T6. The drivers answer a choice by typing, and every suite writes its own (Run for the first, Low)
@@ -1824,6 +1856,15 @@ mixed in.
 - Many tests never quit their quiz. Each leaves a `QuizAbandonment` entry in the shared
   `Current.getterSetter` and a repeating timer that nothing stops ([C2](#c2)).
 
+**The rest fixed on `master` (2026-11-29, Phase 16).** `ConjugarTests/Models/QuizTestSupport.swift`
+replaces `QuizChoiceDriver.swift`: `Quiz.test`, `Settings.test`, `PracticeStore.test`, `TestDate`,
+`TestClock`, the driver, and the signal reader. 34 files build their quizzes through it, the
+copies of `rightAnswer` are gone, and 14 files call `finishRound` 39 times where hand-written loops
+stood. Fifteen loops stay, each asserting every answer or answering in a pattern of its own. Phase 14 had already kept a fixture from a unit test's quiz;
+`QuizGuardTests.aFixtureLeftInTheDefaultsReachesNoTestsQuiz` now pins it. `Quiz` takes an
+`abandonment:` store, which `Quiz.test` fills, so a quiz never quit leaves nothing in the shared
+defaults. Phase 1 had already stopped the timer at `deinit`.
+
 <a id="t7"></a>
 ### T7. The wall clock, shared generators, and the simulator's language (Low)
 
@@ -1840,6 +1881,11 @@ mixed in.
   `:263-264` and `:309`, `GapSentenceTests` `:337`, `ChoiceQuestionTests.aReasonNamesItsTenses`,
   `DailyChallengeTests.theSharedTextIsTheAgreedText`), and the scheme's test action sets no
   language. The suite passes because Conjugar's simulator is English.
+
+**Fixed on `master` (2026-11-29, Phase 16).** No pedagogy test reads the wall clock for a date it
+compares: each uses `TestDate` or an injected clock. No suite shares a generator between tests. The
+three helpers are seeded. The scheme's test action now sets English (`language = "en"`, `region =
+"US"`); with it set to Spanish for one run, the three English-text tests tried failed.
 
 <a id="t8"></a>
 ### T8. Numbers tied to today's verbs, and names nothing pins (Low)
@@ -1862,6 +1908,14 @@ mixed in.
   `:46-114`, `ChoiceQuestionTests` `:58-156`), and the choice check lacks the sentences' guard
   against a tú-only word outside the braces.
 
+**Fixed on `master` (2026-11-29, Phase 16).** The counts say they are tripwires and where the docs
+give them. `AnalyticsTests` pins the three names and the five values named by constants.
+`AchievementTests.theIdentifiersAndPointsAreTheGameCenterResources` reads the `.gamekit` file from
+source. `StandardVariants`' three tables are internal now, and
+`QuizGradingTests.everyVariantTablesVerbIsKnownAndItsVariantIsRight` sweeps their 25 verbs (not 26)
+and grades every participle. `AuthoredSentenceCheck.swift` holds the shared check, which the choices
+now pass with the tú-only guard too.
+
 <a id="t9"></a>
 ### T9. What has no test (Low)
 
@@ -1877,6 +1931,11 @@ Beyond what the findings above name, by risk:
 6. Choice exclusion across more than one Ten More.
 7. A mixed model round when the known models change between rounds.
 8. Decomposed accents in an answer, which work (Run) and are pinned nowhere.
+
+**Fixed on `master` (2026-11-29, Phase 16).** Items 1 to 4 had tests from Phases 1, 2, and 10.
+New: `theKeyTurnsOverAtTheLearnersMidnight` and `aDrawWhoseEveryAttemptRepeatsAVerbEndsWithTheLast`
+(5), `everyTenMoreAsksAChoiceNotYetAskedUntilAllHaveBeen` (6),
+`aMixedRoundsPartnersFollowTheRecordBetweenRounds` (7), and `anAnswerWithDecomposedAccentsIsRight` (8).
 
 <a id="konjugierens-findings-checked-here"></a>
 ## Konjugieren's Findings, Checked Here
@@ -4055,6 +4114,86 @@ reads the wall clock for a date it compares, and no suite shares a generator bet
 **Tell Josh to try:** nothing on screen changes. Tell him the suite's new count and time.
 
 **How it differed:**
+
+- **Two things the app's own quiz showed, fixed at Josh's word (2026-11-29).** Drawing the quiz
+  the Quiz tab starts, as [T5](#t5) asked, rather than thirty-question draws, found two behaviors of
+  the draw that the long draws hid. The session first reported them and changed nothing; Josh said
+  to fix both by judgment, and both are fixed in `QuizDraw`:
+  1. **-ir verbs were short-changed.** A round's five regular questions took the endings in a turn
+     that always began at -ar, two, two, and one, and a cell with no regular verb of the turn's
+     ending gave the slot none. Over 40 sessions of three rounds, -ir took 101 to 123 of 600 regular
+     questions (17 to 20 percent) at every level, and -ar up to half at Beginner (306). Now each
+     round draws where its turn starts, and each regular slot takes, of the endings its cell can
+     ask, the one used least so far, the turn breaking ties. -ir takes 154 to 165 (26 to 28
+     percent) and -ar 186 to 256 (31 to 43). The draw makes one more pick a round, so every seeded
+     draw moved, the challenge's included: `oneChallengesDrawIsPinned` was re-pinned, and
+     `contentVersion` differs from the last build's, which no released build has seen.
+  2. **Ten More now and then broke the round's mix.** A slot refused the session's earlier questions
+     before it gave up its role, so about one Ten More round in a hundred asked one core verb rather
+     than two (3 of 320), two Beginner rounds of 80 asked no compound, and one Intermediate round of
+     80 no rare compound. Now a core, compound, or rare-compound slot tries the keys that keep its
+     role and irregularity, first avoiding the session's questions and then not, before it gives
+     the role up; a free slot keeps the old order. The ranked round and the challenge exclude
+     nothing, so this fix leaves them as they were. The cost is a rare repeat of an earlier round's
+     question in Ten More, such as haces, the one regular tú form among the core verbs.
+  `QuizVerbMixTests` holds every round, Ten More's included, to every rule, and each ending above a
+  quarter. With the old turn, the old fallback, and the old order put back, the endings' test failed at
+  all four levels, and each of the three role tests failed. `QuizPracticeTests.tenMoreMixesInAtMostThreeDueItemsTheMostOverdueFirst`
+  had named the three overdue verbs it expected; under the new sequence the first round missed
+  vamos, which sent ir's voy back to the first box, so the test now reads the three most overdue
+  from the record after the first round. It still fails with ten due items a round.
+- **The helper** is `QuizTestSupport.swift` (see [T6](#t6)). `Quiz.test` dates its quiz
+  `TestDate.today` by default, which changed nothing a test compared except where the test's own
+  dates had come from `Date.now`, and those now come from `TestDate`. The shared `TestClock`
+  replaced the private clocks of `DailySessionTests` and `SpeedRoundTests`; the others' clocks
+  (`LookupClock`, `AnswerClock`) were left, since they are private and do what it does.
+- **Code changed for the tests:** `Quiz` takes `abandonment:` and exposes `abandonmentGetterSetter`,
+  `StandardVariants`' three tables lost `private`, and the scheme's test action sets English. The
+  draw's two fixes above are the only changes a learner meets: which verbs a round asks.
+- **Mutations,** applied in two batches with the files backed up and restored from the backups:
+  Beginner offered Elementary's choices (`noChoiceAtBeginnerOrOutsideTheDefaultQuiz`); a choice's
+  sentences recorded the wrong way round (`aWrongChoiceHoldsAndIsNotAskedAgain`); the choice blind to
+  the session (`everyTenMoreAsksAChoiceNotYetAskedUntilAllHaveBeen`); the tú-only guard off
+  (`theMachineCheckCatchesABrokenItem`); a submitted score signing the fake in
+  (`theOtherCallsLeaveTheSignInAsItWas`); the challenge ignoring tú or vos, which the old widget test
+  could not see since both sides went through it (`theWidgetsQuestionAgreesWithTheChallenge`); the
+  result dated by the wall clock (`aFinishedQuizKeepsItsResult`); a choice worth 20 and a miss 1,
+  which the old comparisons of a score with itself could not see (`aFinishedQuizKeepsItsResult`,
+  `tenMoreReplacesTheResultWithTheSessionSoFar`, `onlyARankedQuizReportsItsScore`, `aMissMovesOnAtOnce`,
+  `aRankedRoundScoresOutOfOneHundredWithItsChoice`); no guard where Speed Round batches meet
+  (`everyQuestionAsksAMasteredItemEachInTurnAndNeverTwiceRunning`, `theRoundDrawsMoreAsItGoes`);
+  Verb Essentials drawing with replacement and blind to the session (`aRoundDrawsDistinctVerbs…`,
+  `aRoundAsksFiveVerbs…`, `fiveMoreVerbsAreNewAndContinueTheSteps`, `aModelsFirstRoundDrawsFiveDistinctVerbs`);
+  a shown form shown again (`tenMoreShowsNewForms`); ten due items a round
+  (`tenMoreMixesInAtMostThreeDueItemsTheMostOverdueFirst`); a scope asking its first tense alone
+  (`aMyVerbsQuizKeepsTheLevelsTenses`); a participio answer lost (`everyCellsWrittenAnswerFillsItsFrame`);
+  a set asking its first verb (`aListKeepsItsVerbsInOrderAndItsQuizAsksEachOfThem`); a variant key
+  misspelled (`everyVariantTablesVerbIsKnownAndItsVariantIsRight`); the reminder's refusal renamed
+  (`theValuesNamedByConstantsAreStable`); combining marks stripped (`anAnswerWithDecomposedAccentsIsRight`);
+  the key in GMT (`theKeyTurnsOverAtTheLearnersMidnight`); a repeating draw giving nothing
+  (`aDrawWhoseEveryAttemptRepeatsAVerbEndsWithTheLast`); the note of a quiz under way written to the
+  shared defaults (`aQuizInProgressIsRecordedUntilItEnds`); the mix's partners fixed at the first
+  round (`aMixedRoundsPartnersFollowTheRecordBetweenRounds`); Ten More asking one tense
+  (`aQuizAsksEachWeightAtItsShare`); no core minimum (`atLeastTwoQuestionsAskACoreVerb`,
+  `theRankedRoundMixesToo`); the classes in a dictionary's order (`oneChallengesDrawIsPinned`); sentences
+  blind to their verbs and the session (`aRoundTakesOneSentenceAVerbAndTheUnaskedFirst`,
+  `aBeginnerRoundAsksTenSentences…`, `tenMoreAsksNewSentences`); no band for a sentence
+  (`everyLevelAsksSentencesAndBeginnerOnlyItsOwn`); sentences asked in tú, which the old vos test
+  could not see since the session's filter then dropped them (`aVosLearnerIsAskedVos`); a fixture
+  reaching the tests (`aFixtureLeftInTheDefaultsReachesNoTestsQuiz`); and an achievement's points
+  changed (`theIdentifiersAndPointsAreTheGameCenterResources`). Every named test failed, 715 issues
+  in the first batch and 388 in the second, and the suite passed again once the files were restored.
+  The stdlib pins and the tripwire comments have no mutation to try: the pins were computed by a
+  Swift script on this Mac and confirmed by the simulator's run.
+- **Not done:** the choice drawn before the mix (see [T2](#t2)). The other suites' 34 remaining
+  `PracticeStore(getterSetter: GetterSetterFake())` builds were left, since each gives its quiz a
+  store of its own already.
+- **The run.** 1,707 Swift Testing tests in 114 suites passed, in about 154 seconds before the draw's
+  fixes and 163 after, in English,
+  with the one known issue `theSpyFailsTheTestThatSendsAViolation` records on purpose. Phase 15 left
+  1,694 tests in 138 seconds; the thirteen new tests and the hundred-seed loops cost about 16
+  seconds. SwiftLint reports 0 violations in 394 files.
+- **In the simulator.** Nothing, since nothing on screen changes.
 
 ## Closing
 

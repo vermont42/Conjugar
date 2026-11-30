@@ -489,7 +489,8 @@ ConjugarTests/
 │   ├── QuizLiveActivityTests.swift     # Which quizzes start, update, and end the Live Activity, against LiveActivitiesSpy; a quit's immediate dismissal, a finished state, re-asks uncounted
 │   ├── QuizGuardTests.swift            # Quiz keeps its own order: no answer while held, finished, or quit, no typed answer to a choice, the quit state, and a dropped sheet's quiz quitting with quitQuiz
 │   ├── QuizLinkActionTests.swift       # What each quiz link does in every combination of a quiz under way, results on screen, and a taken challenge
-│   ├── QuizChoiceDriver.swift          # Test helper: Quiz.chooseIfAsked(rightly:), for drivers that answer whatever question is on screen
+│   ├── QuizTestSupport.swift           # Test helper shared by the quiz suites: Quiz.test (its own store, abandonment note, seeded generator, fixed clock), Settings.test, PracticeStore.test, TestDate (a fixed GMT calendar and day), TestClock, the answer driver (answerAsked, finishRound, chooseIfAsked), and AnalyticsSpy.parameters(of:)
+│   ├── AuthoredSentenceCheck.swift     # Test helper: the machine check that Complete the Sentence's sentences and a choice's two sentences share (one braced form the engine writes in tú and vos, the frame, no vosotros, no tú-only word)
 │   ├── QuizRoundTests.swift            # Rounds of ten, re-ask placement and points, Ten More, which round ranks, the record of a quiz in progress, the quiz clock
 │   ├── QuizLeaderboardTests.swift      # One leaderboard a level: each ID pinned, which sessions post, the score and the level they post
 │   ├── QuizPersonalBestTests.swift     # The best ranked score at each level (first, beaten, not beaten, per level, none for Ten More, 0, or unranked, across a launch and a reset) and the achievement reports at a finish and a quit

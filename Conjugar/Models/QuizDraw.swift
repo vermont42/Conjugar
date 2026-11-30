@@ -21,13 +21,16 @@ import Synchronization
 ///   a base verb, since mantener and conseguir are as basic as tener and seguir. Where the band
 ///   reaches past them, one to three questions ask a rarer compound and no other question does;
 ///   where it does not, at least one question asks a compound.
-/// - The regular questions take the -ar, -er, and -ir endings in turn.
+/// - The regular questions take the -ar, -er, and -ir endings in turn, each round's turn starting
+///   at an ending of its own, so that over rounds no ending takes the short end of a round's five,
+///   and a cell that has no regular verb of an ending gives the slot the ending used least.
 /// - A draw over every verb, as Advanced's, asks a fifth of its questions (`beyondFrequentShare`)
 ///   of verbs beyond the 1,000 most frequent and the rest of verbs within them, so that any verb
 ///   can come up but the rare ones, four in five of all verbs, are not half the quiz.
 /// - No question asks a command of a verb nobody commands (`uncommandedVerbs`).
 /// - No question is asked twice in a round, and none that the session asked before while another
-///   fits.
+///   fits. A core, compound, or rare-compound slot keeps its role first, asking an earlier round's
+///   question before it gives the role up, so that Ten More keeps the mix as the ranked round does.
 ///
 /// Every slot gets its role, its reach, and its irregularity before any verb is drawn, so the
 /// counts are exact rather than likely. A round's choice and its due items take slots of the mix
@@ -36,6 +39,8 @@ nonisolated enum QuizDraw {
   /// The verbs a learner meets most and must know in every tense.
   static let coreVerbs: Set<String> = ["ser", "estar", "haber", "tener", "ir", "hacer"]
   static let minimumCoreQuestions = 2
+  /// The endings a round's regular questions take in turn, from a start the round draws.
+  static let endingTurn: [RegularRoot] = [.ar, .er, .ir]
   static let rareCompoundRange = 1...3
   static let frequentCompoundBand = FrequencyBand.top300
   /// A tense whose irregular verbs in the band come from fewer roots than this asks at most one
@@ -469,13 +474,25 @@ nonisolated enum QuizDraw {
         irregularNeeded -= 1
       }
 
-      let endings: [RegularRoot] = [.ar, .er, .ir]
-      var endingTurn = 0
+      // The turn starts at an ending of the round's own, and each slot takes, of the endings its
+      // cell has regular verbs of, the one used least so far, the turn breaking ties. A turn that
+      // always began at -ar gave -ir one of a round's five regular questions, and a cell with no
+      // -ir verb to ask gave it none.
+      let start = generator.seededIndex(below: QuizDraw.endingTurn.count)
+      let endings = Array(QuizDraw.endingTurn[start...] + QuizDraw.endingTurn[..<start])
+      var endingCounts: [RegularRoot: Int] = [:]
+      for slot in slots where slot.isIrregular == false {
+        if let verb = slot.placed?.verb, let ending = RegularRoot(infinitive: verb) {
+          endingCounts[ending, default: 0] += 1
+        }
+      }
       for index in slots.indices where slots[index].isIrregular == false && slots[index].role == .free && slots[index].placed == nil {
-        let ending = endings[endingTurn % endings.count]
-        endingTurn += 1
-        if !candidates(for: CandidateKey(cell: slots[index].cell, role: .free, isIrregular: false, ending: ending, reach: slots[index].reach)).isEmpty {
+        let askable = endings.filter { ending in
+          !candidates(for: CandidateKey(cell: slots[index].cell, role: .free, isIrregular: false, ending: ending, reach: slots[index].reach)).isEmpty
+        }
+        if let ending = askable.min(by: { endingCounts[$0, default: 0] < endingCounts[$1, default: 0] }) {
           slots[index].ending = ending
+          endingCounts[ending, default: 0] += 1
         }
       }
 
@@ -625,7 +642,9 @@ nonisolated enum QuizDraw {
     /// A slot that no verb fits as assigned, which the class judgment or a crowded cell can
     /// rarely cause, gives up its ending, then its role, then its reach, and only then its
     /// irregularity.
-    /// A question one of `excluded` is asked only when no other fits the slot.
+    /// A question one of `excluded` is asked only when no other fits the slot. A slot of a role
+    /// other than free keeps its role and irregularity before it avoids `excluded`: Ten More asks
+    /// haces again before it drops one of the round's two core verbs.
     private mutating func question(
       for slot: Slot,
       avoiding asked: [QuizQuestion],
@@ -633,16 +652,29 @@ nonisolated enum QuizDraw {
       using generator: inout some RandomNumberGenerator
     ) -> QuizQuestion? {
       let askedKeys = Set(asked.map(\.key))
-      if !excluded.isEmpty, let question = question(for: slot, avoiding: askedKeys.union(excluded), askedVerbs: Set(asked.map(\.verb)), using: &generator) {
-        return question
+      let askedVerbs = Set(asked.map(\.verb))
+      if !excluded.isEmpty {
+        if slot.role != .free {
+          if let question = question(for: slot, avoiding: askedKeys.union(excluded), askedVerbs: askedVerbs, keepingRole: true, using: &generator) {
+            return question
+          }
+          if let question = question(for: slot, avoiding: askedKeys, askedVerbs: askedVerbs, keepingRole: true, using: &generator) {
+            return question
+          }
+        }
+        if let question = question(for: slot, avoiding: askedKeys.union(excluded), askedVerbs: askedVerbs, using: &generator) {
+          return question
+        }
       }
-      return question(for: slot, avoiding: askedKeys, askedVerbs: Set(asked.map(\.verb)), using: &generator)
+      return question(for: slot, avoiding: askedKeys, askedVerbs: askedVerbs, using: &generator)
     }
 
+    /// `keepingRole` tries only the keys that keep the slot's role and irregularity.
     private mutating func question(
       for slot: Slot,
       avoiding askedKeys: Set<QuizQuestion.Key>,
       askedVerbs: Set<String>,
+      keepingRole: Bool = false,
       using generator: inout some RandomNumberGenerator
     ) -> QuizQuestion? {
       func fits(_ verb: String, isIrregular wanted: Bool?, allowingAskedVerb: Bool) -> Bool {
@@ -668,6 +700,9 @@ nonisolated enum QuizDraw {
         CandidateKey(cell: slot.cell, role: slot.role, isIrregular: nil, ending: nil),
         CandidateKey(cell: slot.cell, role: .free, isIrregular: nil, ending: nil)
       ]
+      if keepingRole {
+        keys.removeAll { $0.role != slot.role || $0.isIrregular != slot.isIrregular }
+      }
       var tried: Set<CandidateKey> = []
       keys.removeAll { !tried.insert($0).inserted }
       for key in keys {

@@ -41,3 +41,25 @@ items, so every test that builds a `Quiz` passes `practice: PracticeStore(getter
 GetterSetterFake())`, or a store it means to inspect. A test that counts days on a
 `PracticeStore` gives it a fixed calendar (`calendar:`) and a fixed date (`at:`) rather than
 counting back from `Date.now`, which is off by one near a daylight-saving change.
+
+## The shared helper, `QuizTestSupport.swift`
+
+Build a test's quiz with `Quiz.test(...)` (level, region, tú or vos, or whole `settings:`; `seed:`;
+`shouldShuffle:`; `now:`), which gives it a `PracticeStore.test()` of its own, its own
+`QuizAbandonment` store, and its own `SplitMix64`, and dates it `TestDate.today` (noon, 24 November
+2026, in GMT). Count days with `TestDate.daysAgo(_:)` and `TestDate.calendar`, and move time with
+`TestClock`. A seeded generator belongs to one test: declare `var generator = SplitMix64(seed:)`
+inside the test, never as a `static var` that the suite's tests share, since what each draws would
+then depend on which ran before. Drive a quiz with `answerAsked(rightly:)` and `finishRound(...)`,
+which answer each kind of question as the app's learner would (a choice by choosing, Name the Form by
+naming, the rest by typing into the field), and read a spy's signals with `parameters(of:)`.
+
+A test that would pass by chance with its guarantee deleted (a "distinct", "new", or "never twice
+running" over one seed and a pool large enough to oblige) loops over a hundred seeds or shrinks the
+pool. A count tied to today's verb list says in its comment that it is a tripwire.
+
+## The language
+
+The scheme's test action runs in English (`language = "en"`, `region = "US"`), so the tests that
+read English text pass whatever language the simulator is in.
+

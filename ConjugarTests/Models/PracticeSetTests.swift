@@ -60,8 +60,7 @@ import UIKit
   }
 
   private func makeQuiz(level: QuizLevel, gameCenter: GameCenter = GameCenterFake()) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: level.rawValue]))
-    return Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    .test(level: level, region: .latinAmerica, gameCenter: gameCenter, shouldShuffle: false)
   }
 
   /// Shared links outlive the version that made them, so their form is permanent.
@@ -114,12 +113,22 @@ import UIKit
     #expect(QuizVerbSet(infinitives: []) == nil)
   }
 
-  @Test func aListAsksItsVerbsInOrder() {
+  /// A list keeps its verbs in the order given, which its link carries, though its quiz shuffles
+  /// them: a round asks every verb of the list and none other.
+  @Test func aListKeepsItsVerbsInOrderAndItsQuizAsksEachOfThem() {
     let verbSet = QuizVerbSet.list(["ir", "tener"])
     #expect(verbSet.infinitives(myVerbs: ["hablar"]) == ["ir", "tener"])
     #expect(!verbSet.mixesVerbs)
     #expect(verbSet.collection == nil)
     #expect(verbSet.title == "\(L.CustomQuiz.verbList) · \(L.BrowseVerbs.verbCount(count: 2))")
+
+    let verbs = ["ir", "tener", "hablar", "poner"]
+    let set = PracticeSet(custom: CustomQuiz(verbSet: .list(verbs)), level: .beginner)
+    for seed in UInt64(1)...5 {
+      let quiz = Quiz.test(seed: seed)
+      #expect(quiz.start(scope: set.scope(source: .sharedLink)))
+      #expect(Set(quiz.questions.map(\.verb)) == Set(verbs), "seed \(seed)")
+    }
   }
 
   @Test func sharingMyVerbsCarriesTheStarredVerbs() {
@@ -318,9 +327,7 @@ import UIKit
     let set = PracticeSet(custom: CustomQuiz(tenses: [.presenteDeIndicativo]), level: .beginner)
     let quiz = makeQuiz(level: .beginner, gameCenter: spy)
     #expect(quiz.start(scope: set.scope(source: .qrCode)))
-    while quiz.quizState == .inProgress {
-      _ = quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
-    }
+    quiz.finishRound()
     #expect(spy.submissions.isEmpty)
     #expect(quiz.continueSession())
     #expect(quiz.questions.allSatisfy { $0.tense == .presenteDeIndicativo })

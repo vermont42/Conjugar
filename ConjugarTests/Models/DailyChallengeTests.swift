@@ -171,9 +171,9 @@ struct DailyChallengeTests {
   /// differs from the last build's, so that links between the two say so.
   @Test func oneChallengesDrawIsPinned() {
     let beginner = DailyChallenge.draw(for: DailyChallenge.Key(day: "2026-11-24", level: .beginner, region: .latinAmerica), verbs: Self.pinnedVerbs)
-    #expect(beginner.map(signature) == ["mantener pr fp", "ser pr fs", "trabajar pr ss", "ir pr ts", "beber io ss"])
+    #expect(beginner.map(signature) == ["componer pr fp", "tener pr fs", "hablar pr ss", "ser pr ts", "beber io ss"])
     let elementary = DailyChallenge.draw(for: DailyChallenge.Key(day: "2026-11-24", level: .elementary, region: .spain), verbs: Self.pinnedVerbs)
-    #expect(elementary.map(signature) == ["ir pi ts", "trabajar ii sp", "componer pr sp", "decir pr fs", "estar pt fp"])
+    #expect(elementary.map(signature) == ["tener pi ts", "poner ii sp", "mantener pr sp", "haber pr fs", "ir pt fp"])
   }
 
   @Test func aResultCountsItsQuestionsAsFirstAsked() {
@@ -212,23 +212,31 @@ struct DailyChallengeTests {
     #expect(result.shareText(locale: Locale(identifier: "es_ES")).contains("24 de noviembre de 2026"))
   }
 
-  /// The quiz widget's question is the first of the day's challenge at the level, in the region and
-  /// the tú or vos, with three wrong answers of the same shape, none of them right.
+  /// The quiz widget's question is the first question of the challenge a learner of that level,
+  /// region, and tú or vos is asked when the quiz starts it, with three wrong answers of the same
+  /// shape, none of them right. The quiz, not the challenge's own function, is the measure, and a
+  /// vos learner's widget names vos where the challenge asks the second person.
   @Test(arguments: QuizLevel.allCases)
   func theWidgetsQuestionAgreesWithTheChallenge(level: QuizLevel) throws {
-    for (region, secondSingular) in [(Region.spain, DisplayPersonNumber.secondSingularTú), (.latinAmerica, .secondSingularVos)] {
+    for (region, secondSingular, setting) in [(Region.spain, DisplayPersonNumber.secondSingularTú, SecondSingularQuiz.tu), (.latinAmerica, .secondSingularVos, .vos)] {
       let context = WidgetSnapshotWriter.ChallengeContext(level: level, region: region, secondSingular: secondSingular)
       for offset in 0..<10 {
         let key = key(offset, level: level, region: region)
-        let first = try #require(DailyChallenge.questions(for: key, secondSingular: secondSingular).first)
+        let quiz = makeQuiz(settings: Self.settings(level: level, region: region, secondSingular: setting), practice: .test())
+        #expect(quiz.start(scope: .challenge(key)))
+        let first = try #require(quiz.questions.first)
+        quiz.quit()
         let question = try #require(WidgetSnapshotWriter.challengeQuizQuestion(on: key.date, challenge: context))
         let correct = try #require(first.writtenAnswer)
 
         #expect(question.infinitive == ReflexivePronoun.citationForm(of: first.verb))
         #expect(question.tenseDisplay == first.tense.titleCaseName)
         #expect(question.pronoun == (first.personNumber == .none ? nil : first.personNumber.pronoun))
+        if secondSingular == .secondSingularVos {
+          #expect(question.pronoun != DisplayPersonNumber.secondSingularTú.pronoun)
+        }
         #expect(question.correctAnswer == correct)
-        #expect(question.questionID == WidgetSnapshotWriter.questionIDPrefix(on: key.date, challenge: context) + first.verb)
+        #expect(question.questionID.hasSuffix("-" + first.verb))
         #expect(question.wrongAnswers.count == 3)
         #expect(Set(question.wrongAnswers.map { $0.lowercased() }).count == 3)
         #expect(!question.wrongAnswers.map { $0.lowercased() }.contains(correct.lowercased()))
@@ -239,6 +247,26 @@ struct DailyChallengeTests {
         }
       }
     }
+  }
+
+  /// A challenge's day is the learner's calendar day: the last second before midnight and the
+  /// first after it name consecutive days, in the time zone the device is in.
+  @Test func theKeyTurnsOverAtTheLearnersMidnight() throws {
+    let calendar = CalendarDay.calendar
+    let before = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 23, minute: 59, second: 59)))
+    let after = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 25)))
+    #expect(DailyChallenge.Key(date: before, level: .beginner, region: .spain).day == "2026-11-24")
+    #expect(DailyChallenge.Key(date: after, level: .beginner, region: .spain).day == "2026-11-25")
+  }
+
+  /// Two verbs cannot fill five questions without a repeat, so all twenty attempts repeat one. The
+  /// draw ends, keeping the last attempt rather than nothing.
+  @Test func aDrawWhoseEveryAttemptRepeatsAVerbEndsWithTheLast() {
+    let key = DailyChallenge.Key(day: "2026-11-24", level: .beginner, region: .spain)
+    let drawn = DailyChallenge.draw(for: key, verbs: Array(Self.pinnedVerbs.prefix(2)))
+    #expect(!drawn.isEmpty)
+    #expect(Set(drawn.map(\.verb)).isSubset(of: ["ser", "estar"]))
+    #expect(Set(drawn.map(\.verb)).count < drawn.count)
   }
 
   @Test func aChangeOfLevelRegionOrPersonChangesTheQuestionsID() throws {
@@ -264,11 +292,7 @@ struct DailyChallengeTests {
   // The challenge in a quiz.
 
   private static func settings(level: QuizLevel = .beginner, region: Region = .latinAmerica, secondSingular: SecondSingularQuiz = .tu) -> Settings {
-    Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue,
-      Settings.secondSingularQuizKey: secondSingular.rawValue
-    ]))
+    .test(level: level, region: region, secondSingular: secondSingular)
   }
 
   private func makeQuiz(
@@ -277,7 +301,7 @@ struct DailyChallengeTests {
     gameCenter: GameCenter = GameCenterSpy(),
     seed: UInt64 = 8
   ) -> Quiz {
-    Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: practice)
+    .test(settings: settings, practice: practice, gameCenter: gameCenter, seed: seed)
   }
 
   /// Answers right throughout but for the questions at `wrong`.
@@ -305,7 +329,7 @@ struct DailyChallengeTests {
 
     let practice = PracticeStore(getterSetter: GetterSetterFake())
     for verb in ["tener", "hacer", "poder", "decir"] {
-      practice.recordLookup(verb, restarts: true, at: .now.addingTimeInterval(-40 * 86_400))
+      practice.recordLookup(verb, restarts: true, at: TestDate.daysAgo(40))
     }
     let second = makeQuiz(settings: Self.settings(level: .advanced, region: .spain), practice: practice, seed: 99)
     #expect(second.start(scope: .challenge(key)))
@@ -500,7 +524,7 @@ struct DailyChallengeTests {
     #expect(router.pendingDailySession == nil)
     let request = try #require(router.pendingChallenge)
     #expect(request.source == .challengeLink)
-    #expect(request.key(now: .now, level: .beginner, region: .latinAmerica) == key)
+    #expect(request.key(now: TestDate.today, level: .beginner, region: .latinAmerica) == key)
     #expect(request.version == DailyChallenge.contentVersion)
     #expect(!request.isFromAnotherVersion())
   }
@@ -519,7 +543,7 @@ struct DailyChallengeTests {
     let request = try #require(router.pendingChallenge)
     #expect(request.version == other)
     #expect(request.isFromAnotherVersion())
-    #expect(request.key(now: .now, level: .advanced, region: .latinAmerica) == key)
+    #expect(request.key(now: TestDate.today, level: .advanced, region: .latinAmerica) == key)
 
     let widget = AppRouter()
     widget.handle(url: try #require(URL.challengeDeeplink(nil, source: .challengeWidget)))

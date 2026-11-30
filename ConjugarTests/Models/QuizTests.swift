@@ -22,17 +22,12 @@ import Testing
       QuizLevel.allCases.map { (region, $0) }
     }
 
-    // Iterate both shuffle modes: `false` gives a deterministic, reproducible
-    // run (the same verbs every time, so a regression can't hide behind randomness —
-    // exactly how `manecer` dodged CI); `true` also exercises the shuffle path. Both
-    // must score the maximum for a perfect run.
-    for shouldShuffle in [false, true] {
+    // Both shuffle modes, each from a fixed seed, so that a failure is reproduced on the next run
+    // (a regression must not hide behind randomness, which is how `manecer` dodged CI); the
+    // shuffled ones over five seeds. Each must score the maximum for a perfect run.
+    for (shouldShuffle, seed) in [(false, UInt64(0))] + (UInt64(1)...5).map({ (true, $0) }) {
       for testCase in cases {
-        let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-          Settings.quizLevelKey: testCase.level.rawValue,
-          Settings.regionKey: testCase.region.rawValue
-        ]))
-        let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: shouldShuffle, practice: PracticeStore(getterSetter: GetterSetterFake()))
+        let quiz = Quiz.test(level: testCase.level, region: testCase.region, seed: seed, shouldShuffle: shouldShuffle)
         quiz.start()
 
         let questionCount = quiz.questionCount
@@ -45,7 +40,7 @@ import Testing
           }
           let result = TenseBridge.conjugate(infinitive: quiz.verb, tense: quiz.tense, personNumber: quiz.currentPersonNumber)
           guard case .success(let correct) = result else {
-            Issue.record("Conjugation failed for \(quiz.verb) in \(testCase.region)/\(testCase.level) (shuffle \(shouldShuffle)).")
+            Issue.record("Conjugation failed for \(quiz.verb) in \(testCase.region)/\(testCase.level) (shuffle \(shouldShuffle), seed \(seed)).")
             break
           }
           _ = quiz.process(proposedAnswer: correct)
@@ -53,7 +48,7 @@ import Testing
         }
 
         #expect(quiz.quizState == .finished)
-        #expect(quiz.score == 100, "Wrong max for \(testCase.region)/\(testCase.level) (shuffle \(shouldShuffle)).")
+        #expect(quiz.score == 100, "Wrong max for \(testCase.region)/\(testCase.level) (shuffle \(shouldShuffle), seed \(seed)).")
         #expect(quiz.answers.count == questionCount)
       }
     }

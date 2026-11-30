@@ -133,6 +133,42 @@ import Testing
     #expect(grade(answer, verb, tense, person) == .totalMatch, "\(answer) for \(verb), \(tense.rawValue) \(person.rawValue)")
   }
 
+  /// Every verb the variant tables name is one the verb map holds, and each of its variants is
+  /// right where the table puts it, so that a verb renamed or dropped by an import cannot lose its
+  /// variant in silence. The participles are graded one by one, since seven of them have no example
+  /// above.
+  @Test func everyVariantTablesVerbIsKnownAndItsVariantIsRight() {
+    let verbs = Set(StandardVariants.participles.keys).union(StandardVariants.stressModels.keys).union(StandardVariants.regularFutures)
+    #expect(verbs.count == 25)
+    for verb in verbs {
+      #expect(VerbMap.shared.entry(for: verb) != nil, "\(verb) is not in the verb map")
+    }
+    for (verb, participle) in StandardVariants.participles {
+      #expect(grade(participle, verb, .participio) == .totalMatch, "\(participle) for \(verb)")
+      #expect(StandardVariants.forms(infinitive: verb, tense: .participio, personNumber: .none).contains(participle), "\(verb)")
+    }
+    for verb in StandardVariants.stressModels.keys {
+      #expect(!StandardVariants.forms(infinitive: verb, tense: .presenteDeIndicativo, personNumber: .firstSingular).isEmpty, "\(verb)")
+    }
+    for verb in StandardVariants.regularFutures {
+      #expect(!StandardVariants.forms(infinitive: verb, tense: .futuroDeIndicativo, personNumber: .firstSingular).isEmpty, "\(verb)")
+    }
+  }
+
+  /// An answer whose accent or tilde is typed as a separate combining mark, as some keyboards
+  /// and pastes give it, is the same answer: Swift compares strings by canonical equivalence.
+  @Test @MainActor func anAnswerWithDecomposedAccentsIsRight() {
+    #expect("habl\u{6F}\u{301}" != "hablo")
+    #expect(grade("habl\u{6F}\u{301}", "hablar", .pretérito, .thirdSingular) == .totalMatch)
+    #expect(grade("an\u{303}adi\u{301}", "añadir", .pretérito, .firstSingular) == .totalMatch)
+    let quiz = Quiz.test(shouldShuffle: false)
+    #expect(quiz.start(scope: .myVerbs(["añadir"])))
+    let composed = quiz.rightAnswer
+    #expect(composed.contains("ñ"))
+    #expect(quiz.process(proposedAnswer: composed.decomposedStringWithCanonicalMapping) == .totalMatch)
+    quiz.quit()
+  }
+
   @Test func aVariantStaysInItsOwnCell() {
     // The vos subjunctive is not tú's.
     #expect(grade("hablés", "hablar", .presenteDeSubjuntivo, .secondSingularTú) == .noMatch)
@@ -204,12 +240,7 @@ import Testing
 @MainActor
 @Suite struct QuizPersonRotationTests {
   private func commandPersons(level: QuizLevel, region: Region, quizzes: Int) -> [DisplayTense: [DisplayPersonNumber: Int]] {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue,
-      Settings.secondSingularQuizKey: SecondSingularQuiz.tu.rawValue
-    ]))
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(level: level, region: region, shouldShuffle: false)
     var counts: [DisplayTense: [DisplayPersonNumber: Int]] = [:]
     for _ in 0..<quizzes {
       quiz.start()
@@ -245,8 +276,7 @@ import Testing
   }
 
   @Test func aScopedQuizAsksANegativeTuCommand() {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: QuizLevel.intermediate.rawValue]))
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(level: .intermediate, region: .latinAmerica, shouldShuffle: false)
     // A command weighs 1 of Intermediate's 20, and tú is one of its persons in turn, so a round
     // need not ask one; twenty rounds do, whatever the seed.
     var asksOne = false

@@ -13,15 +13,7 @@ import Testing
 @MainActor
 struct QuizPracticeTests {
   private func makeQuiz(level: QuizLevel = .beginner, practice: PracticeStore, seed: UInt64 = 7) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: practice)
-  }
-
-  private func daysAgo(_ days: Double) -> Date {
-    Date.now.addingTimeInterval(-days * 86_400)
+    .test(level: level, practice: practice, seed: seed)
   }
 
   private func items(of quiz: Quiz) -> [PracticeItem?] {
@@ -29,7 +21,7 @@ struct QuizPracticeTests {
   }
 
   @Test func eachAnswerIsRecordedAsItIsGivenAndAQuitKeepsThem() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start())
 
@@ -48,7 +40,7 @@ struct QuizPracticeTests {
   }
 
   @Test func aSlipRecordsNothingUntilItsSecondAttempt() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .myVerbs(["cantar"])))
     let question = try #require(quiz.currentQuestion)
@@ -75,7 +67,7 @@ struct QuizPracticeTests {
     .custom(CustomQuiz(tenses: [.presenteDeIndicativo], verbSet: nil), myVerbs: [])
   ])
   func everyScopeWritesToTheRecord(scope: QuizScope) {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: scope))
     quiz.process(proposedAnswer: "zzzz")
@@ -84,11 +76,12 @@ struct QuizPracticeTests {
     #expect(practice.record.entries.count == 1)
   }
 
-  /// Four verbs looked up ten days ago, each with a yo presente a Beginner is asked.
+  /// Verbs looked up ten days ago or more, the last the longest ago, each with a yo presente a
+  /// Beginner is asked.
   private func practiceWithDueVerbs(_ verbs: [String] = ["tener", "ser", "ir", "hacer"]) -> PracticeStore {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     for (index, verb) in verbs.enumerated() {
-      practice.recordLookup(verb, restarts: true, at: daysAgo(10 + Double(index)))
+      practice.recordLookup(verb, restarts: true, at: TestDate.daysAgo(10 + index))
     }
     return practice
   }
@@ -100,58 +93,60 @@ struct QuizPracticeTests {
     }
   }
 
-  /// The first round is ranked, so it is the level's own mix, and the due items wait for Ten More.
+  /// The first round is ranked, so it is the level's own mix, and the due items wait for Ten More,
+  /// which asks exactly three of those still due, the three looked up longest ago. A miss in the
+  /// first round can move a verb's item (a wrong vamos sends voy back to the first box), so the
+  /// three are read from the record after it.
   @Test func tenMoreMixesInAtMostThreeDueItemsTheMostOverdueFirst() {
-    let practice = practiceWithDueVerbs(["tener", "conocer", "ir", "hacer"])
+    let verbs = ["tener", "conocer", "dar", "ver", "saber", "poner", "ir", "hacer"]
+    let practice = practiceWithDueVerbs(verbs)
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start())
-    let firstRound = quiz.questions
     #expect(quiz.questionCount == QuizScope.roundLength)
-    // Wrong answers move nothing a later round's due items depend on.
-    for _ in 0..<(QuizScope.roundLength * 3) where quiz.quizState == .inProgress {
-      if quiz.process(proposedAnswer: "zzzz") == nil {
-        quiz.process(proposedAnswer: "zzzy")
-      }
-      quiz.continueAfterCorrection()
-    }
+    #expect(verbs.allSatisfy { !asksYoPresente(of: $0, in: quiz.questions) })
+    quiz.finishRound(rightly: false)
+    let due = Set(practice.dueItems(at: TestDate.today))
+    // Looked up longest ago first.
+    let stillDue = verbs.reversed().filter { due.contains(.keyConjugation(infinitive: $0, key: .yoPresente)) }
+    #expect(stillDue.count > QuizDraw.dueItemLimit)
     let firstRoundEnd = quiz.questions.count
     #expect(quiz.continueSession())
 
     let tenMore = quiz.questions.dropFirst(firstRoundEnd)
     #expect(tenMore.count == QuizScope.roundLength)
-    // hacer, ir, and conocer were looked up longest ago; tener waits, unless the draw asks it anyway.
-    for verb in ["hacer", "ir", "conocer"] where !asksYoPresente(of: verb, in: firstRound) {
-      #expect(asksYoPresente(of: verb, in: tenMore), "\(verb)")
-    }
-    let due = practice.dueItems()
-    #expect(QuizDraw.dueQuestions(for: due, band: .top100, asks: { _ in true }, using: &Self.generator).count == QuizDraw.dueItemLimit)
+    let asked = verbs.filter { asksYoPresente(of: $0, in: tenMore) }
+    #expect(asked.count == QuizDraw.dueItemLimit, "\(asked)")
+    #expect(Set(asked) == Set(stillDue.prefix(QuizDraw.dueItemLimit)), "\(asked), still due \(stillDue)")
     quiz.quit()
   }
 
   @Test func dueItemsAskOnlyCellsTheLevelAsks() {
+    var generator = SplitMix64(seed: 11)
     let practice = practiceWithDueVerbs()
-    let questions = QuizDraw.dueQuestions(for: practice.dueItems(), band: .top100, asks: { $0.tense == .presenteDeIndicativo }, using: &Self.generator)
+    let questions = QuizDraw.dueQuestions(for: practice.dueItems(at: TestDate.today), band: .top100, asks: { $0.tense == .presenteDeIndicativo }, using: &generator)
 
     #expect(questions.count == 3)
     #expect(questions.allSatisfy { $0.tense == .presenteDeIndicativo })
     #expect(questions.allSatisfy { PracticeItem.exercised(by: $0)?.infinitive == $0.verb })
     // A Beginner is asked no pretérito, so ir's yo pretérito waits for a review.
-    let pretérito = QuizDraw.dueQuestions(for: [.keyConjugation(infinitive: "ir", key: .yoPretérito)], band: .top100, asks: { $0.tense == .presenteDeIndicativo }, using: &Self.generator)
+    let pretérito = QuizDraw.dueQuestions(for: [.keyConjugation(infinitive: "ir", key: .yoPretérito)], band: .top100, asks: { $0.tense == .presenteDeIndicativo }, using: &generator)
     #expect(pretérito.isEmpty)
   }
 
   @Test func aDueVerbBeyondTheBandWaits() {
+    var generator = SplitMix64(seed: 11)
     let practice = practiceWithDueVerbs(["contradecir"])
-    #expect(!practice.dueItems().isEmpty)
+    #expect(!practice.dueItems(at: TestDate.today).isEmpty)
 
-    #expect(QuizDraw.dueQuestions(for: practice.dueItems(), band: .top100, asks: { _ in true }, using: &Self.generator).isEmpty)
-    #expect(!QuizDraw.dueQuestions(for: practice.dueItems(), band: nil, asks: { _ in true }, using: &Self.generator).isEmpty)
+    #expect(QuizDraw.dueQuestions(for: practice.dueItems(at: TestDate.today), band: .top100, asks: { _ in true }, using: &generator).isEmpty)
+    #expect(!QuizDraw.dueQuestions(for: practice.dueItems(at: TestDate.today), band: nil, asks: { _ in true }, using: &generator).isEmpty)
   }
 
   @Test func aDuePatternAsksItsCellOfARegularVerbOfItsEnding() throws {
+    var generator = SplitMix64(seed: 11)
     let pattern = PracticeItem.pattern(tenseKey: "imperfecto_de_indicativo", person: "tp", ending: "er")
     for _ in 0..<5 {
-      let question = try #require(QuizDraw.dueQuestions(for: [pattern], band: .top300, asks: { _ in true }, using: &Self.generator).first)
+      let question = try #require(QuizDraw.dueQuestions(for: [pattern], band: .top300, asks: { _ in true }, using: &generator).first)
       #expect(question.tense == .imperfectoDeIndicativo)
       #expect(question.personNumber == .thirdPlural)
       #expect(question.verb.hasSuffix("er"))
@@ -174,11 +169,9 @@ struct QuizPracticeTests {
     let practice = practiceWithDueVerbs(verbs)
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start())
-    while quiz.quizState == .inProgress {
-      quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
-    }
+    quiz.finishRound()
     // The first round's right answers moved what it asked, so the rest is still due.
-    let stillDue = practice.dueItems().compactMap { item -> String? in
+    let stillDue = practice.dueItems(at: TestDate.today).compactMap { item -> String? in
       guard case let .keyConjugation(infinitive, .yoPresente) = item else {
         return nil
       }
@@ -192,6 +185,4 @@ struct QuizPracticeTests {
     }
     quiz.quit()
   }
-
-  private static var generator = SplitMix64(seed: 11)
 }

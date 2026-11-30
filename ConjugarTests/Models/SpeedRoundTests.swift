@@ -12,30 +12,12 @@ import Foundation
 import Testing
 @testable import Conjugar
 
-/// A clock a test sets, so that a minute passes without waiting for it.
-@MainActor
-private final class TestClock {
-  var now: Date
-
-  init(_ now: Date = Date(timeIntervalSinceReferenceDate: 800_000_000)) {
-    self.now = now
-  }
-
-  func advance(_ seconds: TimeInterval) {
-    now = now.addingTimeInterval(seconds)
-  }
-}
-
 @MainActor
 struct SpeedRoundTests {
-  private static let calendar: Calendar = {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-    return calendar
-  }()
+  private static let calendar = TestDate.calendar
 
-  private static func daysAgo(_ days: Double) -> Date {
-    Date.now.addingTimeInterval(-days * 86_400)
+  private static func daysAgo(_ days: Int) -> Date {
+    TestDate.daysAgo(days)
   }
 
   /// Right twelve days ago, then right again once due, which reaches the third box.
@@ -84,22 +66,7 @@ struct SpeedRoundTests {
     seed: UInt64 = 7,
     clock: TestClock = TestClock()
   ) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue
-    ]))
-    return Quiz(
-      settings: settings,
-      gameCenter: gameCenter,
-      shouldShuffle: true,
-      randomSource: SplitMix64(seed: seed),
-      practice: practice,
-      now: { clock.now }
-    )
-  }
-
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
+    .test(level: level, region: region, practice: practice, gameCenter: gameCenter, seed: seed, now: { clock.now })
   }
 
   /// Latin America's persons with tú, whatever the level.
@@ -116,8 +83,6 @@ struct SpeedRoundTests {
       return entry.asks(cell.personNumber) && allows(cell)
     }
   }
-
-  private static var generator = SplitMix64(seed: 11)
 
   @Test func onlyTheThirdBoxIsMastered() {
     var record = Self.record(mastering: [Self.key("tener", .yoPresente)])
@@ -140,44 +105,50 @@ struct SpeedRoundTests {
     #expect(SpeedRound.masteredItems(in: record, asks: inSpain).contains(vosotros))
   }
 
+  /// Over a hundred seeds, since a batch asks each item once in turn and a repeat could come only
+  /// where one batch meets the next, which one seed in five would pass by chance.
   @Test func everyQuestionAsksAMasteredItemEachInTurnAndNeverTwiceRunning() {
-    var previous: PracticeItem?
-    var asked: [PracticeItem] = []
-    for _ in 0..<3 {
-      let batch = QuizDraw.speedRoundQuestions(
-        for: Self.fiveItems,
-        levelAsks: Self.asks(at: .beginner),
-        allows: Self.allows,
-        band: .top100,
-        count: SpeedRound.batchSize,
-        after: previous,
-        using: &Self.generator
-      )
-      #expect(batch.count == SpeedRound.batchSize)
-      let items = batch.compactMap(PracticeItem.exercised(by:))
-      #expect(items.count == batch.count)
-      asked += items
-      previous = items.last
-    }
+    for seed in UInt64(1)...100 {
+      var generator = SplitMix64(seed: seed)
+      var previous: PracticeItem?
+      var asked: [PracticeItem] = []
+      for _ in 0..<3 {
+        let batch = QuizDraw.speedRoundQuestions(
+          for: Self.fiveItems,
+          levelAsks: Self.asks(at: .beginner),
+          allows: Self.allows,
+          band: .top100,
+          count: SpeedRound.batchSize,
+          after: previous,
+          using: &generator
+        )
+        #expect(batch.count == SpeedRound.batchSize)
+        let items = batch.compactMap(PracticeItem.exercised(by:))
+        #expect(items.count == batch.count)
+        asked += items
+        previous = items.last
+      }
 
-    #expect(Set(asked).isSubset(of: Set(Self.fiveItems)))
-    for start in stride(from: 0, to: asked.count, by: Self.fiveItems.count) {
-      let cycle = asked[start..<min(start + Self.fiveItems.count, asked.count)]
-      #expect(Set(cycle).count == cycle.count)
-    }
-    for index in asked.indices.dropFirst() {
-      #expect(asked[index] != asked[index - 1])
+      #expect(Set(asked).isSubset(of: Set(Self.fiveItems)))
+      for start in stride(from: 0, to: asked.count, by: Self.fiveItems.count) {
+        let cycle = asked[start..<min(start + Self.fiveItems.count, asked.count)]
+        #expect(Set(cycle).count == cycle.count, "seed \(seed)")
+      }
+      for index in asked.indices.dropFirst() {
+        #expect(asked[index] != asked[index - 1], "seed \(seed)")
+      }
     }
   }
 
   @Test func oneItemIsRepeatedAndNothingGivesNothing() {
+    var generator = SplitMix64(seed: 11)
     let one = QuizDraw.speedRoundQuestions(
       for: [Self.key("tener", .yoPresente)],
       levelAsks: Self.asks(at: .beginner),
       allows: Self.allows,
       band: .top100,
       count: 4,
-      using: &Self.generator
+      using: &generator
     )
     #expect(one.count == 4)
     #expect(one.allSatisfy { $0.verb == "tener" })
@@ -188,7 +159,7 @@ struct SpeedRoundTests {
       allows: Self.allows,
       band: .top100,
       count: 4,
-      using: &Self.generator
+      using: &generator
     )
     #expect(none.isEmpty)
   }
@@ -196,6 +167,7 @@ struct SpeedRoundTests {
   /// A pattern asks its cell of a verb of its ending regular there, drawn from the band, and a
   /// fresh one as it comes back.
   @Test func aPatternAsksRegularVerbsOfTheBand() {
+    var generator = SplitMix64(seed: 11)
     let item = Self.pattern(.imperfectoDeIndicativo, .thirdSingular, .er)
     let questions = QuizDraw.speedRoundQuestions(
       for: [item],
@@ -203,7 +175,7 @@ struct SpeedRoundTests {
       allows: Self.allows,
       band: .top100,
       count: 12,
-      using: &Self.generator
+      using: &generator
     )
     let bandVerbs = Set(QuizDraw.verbs(in: .top100).map(\.infinitive))
 
@@ -285,7 +257,7 @@ struct SpeedRoundTests {
   }
 
   @Test func nothingMasteredStartsNothingAndFiveStartARound() {
-    let empty = makeQuiz(practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let empty = makeQuiz(practice: .test())
     #expect(empty.speedRoundItems().isEmpty)
     #expect(!empty.start(scope: .speedRound()))
     #expect(empty.quizState == .notStarted)
@@ -312,7 +284,7 @@ struct SpeedRoundTests {
     let quiz = makeQuiz(practice: Self.practice(mastering: Self.fiveItems))
     quiz.start(scope: .speedRound())
 
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
     #expect(quiz.correctCount == 1)
     #expect(quiz.speedRoundMiss == nil)
 
@@ -325,15 +297,15 @@ struct SpeedRoundTests {
     #expect(!quiz.questions.contains { $0.isReask })
 
     let slipped = try #require(quiz.currentQuestion)
-    let slip = String(rightAnswer(quiz).dropLast()) + "x"
+    let slip = String(quiz.rightAnswer.dropLast()) + "x"
     #expect(quiz.process(proposedAnswer: slip) == .noMatch)
     #expect(!quiz.isAwaitingSecondAttempt)
     #expect(quiz.speedRoundMiss == slipped)
 
-    quiz.process(proposedAnswer: rightAnswer(quiz))
+    quiz.process(proposedAnswer: quiz.rightAnswer)
     #expect(quiz.speedRoundMiss == nil)
     #expect(quiz.correctCount == 2)
-    #expect(quiz.score == quiz.results.reduce(0) { $0 + $1.rawValue })
+    #expect(quiz.score == 20)
   }
 
   @Test func theRoundRecordsNothing() {
@@ -343,32 +315,36 @@ struct SpeedRoundTests {
     quiz.start(scope: .speedRound())
 
     for index in 0..<12 {
-      quiz.process(proposedAnswer: index.isMultiple(of: 3) ? "zzz" : rightAnswer(quiz))
+      quiz.process(proposedAnswer: index.isMultiple(of: 3) ? "zzz" : quiz.rightAnswer)
     }
 
     #expect(practice.record == before)
   }
 
   /// Twenty-five answers in a row, past two batches, each a mastered item's and never the same
-  /// item twice running.
+  /// item twice running. Over a hundred seeds, since a repeat could come only where batches meet.
   @Test func theRoundDrawsMoreAsItGoes() {
-    let quiz = makeQuiz(level: .elementary, practice: Self.practice(mastering: Self.fiveItems + [Self.key("tener", .yoPretérito)]))
-    quiz.start(scope: .speedRound())
-    let mastered = Set(quiz.speedRoundItems())
+    let items = Self.fiveItems + [Self.key("tener", .yoPretérito)]
+    for seed in UInt64(1)...100 {
+      let quiz = makeQuiz(level: .elementary, practice: Self.practice(mastering: items), seed: seed)
+      quiz.start(scope: .speedRound())
+      let mastered = Set(quiz.speedRoundItems())
+      #expect(mastered == Set(items))
 
-    var asked: [PracticeItem] = []
-    for _ in 0..<25 {
-      if let question = quiz.currentQuestion, let item = PracticeItem.exercised(by: question) {
-        asked.append(item)
+      var asked: [PracticeItem] = []
+      for _ in 0..<25 {
+        if let question = quiz.currentQuestion, let item = PracticeItem.exercised(by: question) {
+          asked.append(item)
+        }
+        quiz.process(proposedAnswer: quiz.rightAnswer)
       }
-      quiz.process(proposedAnswer: rightAnswer(quiz))
-    }
 
-    #expect(quiz.quizState == .inProgress)
-    #expect(asked.count == 25)
-    #expect(Set(asked).isSubset(of: mastered))
-    for index in asked.indices.dropFirst() {
-      #expect(asked[index] != asked[index - 1])
+      #expect(quiz.quizState == .inProgress)
+      #expect(asked.count == 25)
+      #expect(Set(asked).isSubset(of: mastered))
+      for index in asked.indices.dropFirst() {
+        #expect(asked[index] != asked[index - 1], "seed \(seed)")
+      }
     }
   }
 
@@ -382,7 +358,7 @@ struct SpeedRoundTests {
     quiz.start(scope: .speedRound())
 
     for _ in 0..<3 {
-      quiz.process(proposedAnswer: rightAnswer(quiz))
+      quiz.process(proposedAnswer: quiz.rightAnswer)
     }
     quiz.process(proposedAnswer: "zzz")
     clock.advance(TimeInterval(SpeedRound.duration) - 0.5)
@@ -415,7 +391,7 @@ struct SpeedRoundTests {
     #expect(quiz.start(scope: .speedRound()))
     #expect(quiz.speedRoundSecondsLeft == SpeedRound.duration)
     #expect(!quiz.isSpeedRoundTimeUp)
-    quiz.process(proposedAnswer: rightAnswer(quiz))
+    quiz.process(proposedAnswer: quiz.rightAnswer)
     clock.advance(TimeInterval(SpeedRound.duration))
     quiz.refreshClock()
     #expect(quiz.quizState == .finished)
@@ -428,7 +404,7 @@ struct SpeedRoundTests {
     let practice = Self.practice(mastering: Self.fiveItems)
     let quiz = makeQuiz(practice: practice)
     quiz.start(scope: .speedRound())
-    quiz.process(proposedAnswer: rightAnswer(quiz))
+    quiz.process(proposedAnswer: quiz.rightAnswer)
     quiz.quit()
 
     #expect(quiz.quizState == .quit)
@@ -465,8 +441,8 @@ struct SpeedRoundTests {
     let clock = TestClock()
     let quiz = makeQuiz(practice: Self.practice(mastering: Self.fiveItems), clock: clock)
     quiz.start(scope: .speedRound())
-    quiz.process(proposedAnswer: rightAnswer(quiz))
-    quiz.process(proposedAnswer: rightAnswer(quiz))
+    quiz.process(proposedAnswer: quiz.rightAnswer)
+    quiz.process(proposedAnswer: quiz.rightAnswer)
 
     clock.advance(20)
     quiz.refreshClock()

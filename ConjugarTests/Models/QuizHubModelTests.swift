@@ -64,17 +64,8 @@ struct QuizHubModelTests {
       getterSetter.set(key: PracticeRecord.storageKey, value: json)
     }
     let practice = PracticeStore(getterSetter: getterSetter, calendar: Self.calendar)
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: QuizLevel.beginner.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    let quiz = Quiz(
-      settings: settings,
-      gameCenter: GameCenterFake(),
-      randomSource: SplitMix64(seed: 1),
-      practice: practice,
-      now: { Self.today }
-    )
+    let settings = Settings.test()
+    let quiz = Quiz.test(settings: settings, practice: practice, now: { Self.today })
     return Hub(quiz: quiz, practice: practice, settings: settings)
   }
 

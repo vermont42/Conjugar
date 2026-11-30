@@ -174,18 +174,7 @@ struct LookupAndRevealTests {
   }
 
   private func makeQuiz(practice: PracticeStore, clock: LookupClock, seed: UInt64) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: QuizLevel.advanced.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(
-      settings: settings,
-      gameCenter: GameCenterFake(),
-      shouldShuffle: true,
-      randomSource: SplitMix64(seed: seed),
-      practice: practice,
-      now: { clock.now }
-    )
+    .test(level: .advanced, practice: practice, seed: seed, now: { clock.now })
   }
 
   // The reveal.

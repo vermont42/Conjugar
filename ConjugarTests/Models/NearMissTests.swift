@@ -150,7 +150,7 @@ import Testing
   @Test func theQuizPassesTheSessionsTenses() {
     let settings = Settings(getterSetter: GetterSetterFake())
     settings.quizLevel = .elementary
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(settings: settings, shouldShuffle: false)
     #expect(quiz.start(scope: .verbPage("hablar")))
     #expect(quiz.askedTenses.isSuperset(of: elementary))
     #expect(!quiz.askedTenses.contains(.futuroDeSubjuntivo))

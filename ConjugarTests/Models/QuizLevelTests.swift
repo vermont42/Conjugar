@@ -23,12 +23,7 @@ import Testing
     secondSingular: SecondSingularQuiz = .tu,
     seed: UInt64 = 1
   ) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue,
-      Settings.secondSingularQuizKey: secondSingular.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), randomSource: SplitMix64(seed: seed), practice: PracticeStore(getterSetter: GetterSetterFake()))
+    .test(level: level, region: region, secondSingular: secondSingular, seed: seed)
   }
 
   @Test func eachLevelAsksTheTensesOfTheLadder() {
@@ -128,24 +123,28 @@ import Testing
     }
   }
 
-  /// A quiz asks its tenses by weight: under a fixed seed, the tenses of each weight together
-  /// take their share of its questions. Shares of whole weights rather than of single tenses,
-  /// because each holds enough questions to judge in 30 quizzes, not 200.
+  /// The quiz the Quiz tab starts asks its tenses by weight: over thirty sessions of a ranked
+  /// round and two rounds of Ten More, the tenses of each weight together take their share of the
+  /// drawn questions. The choice is left out, since its tense is its authored sentence's. Shares of
+  /// whole weights rather than of single tenses, because each holds enough questions to judge.
   @Test func aQuizAsksEachWeightAtItsShare() {
     for level in [QuizLevel.elementary, .advanced] {
-      let quiz = makeQuiz(level: level, seed: 7)
       let weights = Dictionary(uniqueKeysWithValues: level.pool.map { ($0.tense, $0.weight) })
       var counts: [Int: Int] = [:]
-      let quizzes = 30
-      for _ in 0..<quizzes {
-        quiz.start(scope: QuizScope(kind: .allVerbs, verbs: nil, questionCount: Self.longQuiz, source: .tab))
-        for question in quiz.questions {
+      for seed in UInt64(1)...30 {
+        let quiz = makeQuiz(level: level, seed: seed)
+        quiz.start()
+        for _ in 0..<2 {
+          quiz.finishRound()
+          quiz.continueSession()
+        }
+        for question in quiz.questions where question.choice == nil {
           counts[weights[question.tense] ?? 0, default: 0] += 1
         }
         quiz.quit()
       }
       #expect(counts[0] == nil, "\(level) asked a tense outside its pool")
-      let total = Double(quizzes * Self.longQuiz)
+      let total = Double(counts.values.reduce(0, +))
       let totalWeight = Double(weights.values.reduce(0, +))
       for weight in Set(weights.values) {
         let expected = total * Double(weights.values.filter { $0 == weight }.reduce(0, +)) / totalWeight
@@ -155,6 +154,10 @@ import Testing
     }
   }
 
+  /// A seed draws the same quiz within one process, and another seed another quiz. That it draws
+  /// the same in every process, and on every toolchain, rests on the pins of `SeededSamplingTests`
+  /// and `DailyChallengeTests.oneChallengesDrawIsPinned`, which fail if the sampling changes or a
+  /// draw iterates a dictionary in its own order.
   @Test func aSeedDrawsTheSameQuiz() {
     let first = makeQuiz(level: .advanced, seed: 42)
     let second = makeQuiz(level: .advanced, seed: 42)

@@ -23,11 +23,7 @@ import Testing
   })
 
   private static func draw(_ level: QuizLevel, rounds: Int, seed: UInt64, region: Region = .latinAmerica) -> [[QuizQuestion]] {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue
-    ]))
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), randomSource: SplitMix64(seed: seed), practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(level: level, region: region, seed: seed)
     return (0..<rounds).map { _ in
       quiz.start()
       let questions = quiz.questions
@@ -220,8 +216,7 @@ import Testing
   /// A quiz of chosen verbs, as My Verbs, Test Me, and a model's quiz are, asks haber only where
   /// it is not a command.
   @Test func aQuizOfHaberAsksNoCommand() {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: QuizLevel.beginner.rawValue]))
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), randomSource: SplitMix64(seed: 3), practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(region: .latinAmerica, seed: 3)
     for count in [3, QuizScope.roundLength] {
       for _ in 0..<20 {
         quiz.start(scope: QuizScope(kind: .allVerbs, verbs: ["haber"], questionCount: count, source: .tab))

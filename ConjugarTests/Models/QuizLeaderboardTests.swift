@@ -14,15 +14,8 @@ import Testing
 @MainActor
 @Suite struct QuizLeaderboardTests {
   private func makeQuiz(level: QuizLevel, gameCenter: GameCenter) -> (Quiz, Settings) {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return (Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake())), settings)
-  }
-
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
+    let settings = Settings.test(level: level)
+    return (Quiz.test(settings: settings, gameCenter: gameCenter, shouldShuffle: false), settings)
   }
 
   private func finishRight(_ quiz: Quiz) {
@@ -30,7 +23,7 @@ import Testing
       if quiz.chooseIfAsked() {
         continue
       }
-      #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+      #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
     }
   }
 
@@ -74,15 +67,15 @@ import Testing
       guard let question = quiz.currentQuestion, question.choice == nil else {
         return false
       }
-      return question.isSlip(rightAnswer(quiz) + "x", askedTenses: quiz.askedTenses)
+      return question.isSlip(quiz.rightAnswer + "x", askedTenses: quiz.askedTenses)
     }
     for _ in 0..<5 where !asksForASlip() {
       if !quiz.chooseIfAsked() {
-        quiz.process(proposedAnswer: rightAnswer(quiz))
+        quiz.process(proposedAnswer: quiz.rightAnswer)
       }
     }
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "x") == nil)
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .secondAttemptMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer + "x") == nil)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .secondAttemptMatch)
     quiz.chooseIfAsked()
     #expect(quiz.process(proposedAnswer: "zzzz") == .noMatch)
     quiz.continueAfterCorrection()

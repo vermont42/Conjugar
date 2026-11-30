@@ -6,7 +6,8 @@
 //
 //  What `SplitMix64` and the sampling made from its `next()` return for a seed. Every device draws
 //  a day's challenge from these, so each value is pinned: a failure here means a challenge changed
-//  between builds.
+//  between builds. The standard library's sampling, which the quiz's own shuffles use, is pinned
+//  too.
 //
 
 import Testing
@@ -37,6 +38,21 @@ struct SeededSamplingTests {
     #expect((0..<5).map { _ in verbs.seededRandomElement(using: &generator) } == ["ser", "comer", "ser", "ir", "hablar"])
     var empty = SplitMix64(seed: 42)
     #expect([String]().seededRandomElement(using: &empty) == nil)
+  }
+
+  /// What the standard library's sampling returns for the generator, which `Quiz`'s own shuffles
+  /// (a round's order, a rotation's first person) and the choice's draw still use. No challenge
+  /// reaches them, so nothing on a device depends on them, but every seeded test's quiz does: a
+  /// toolchain that samples differently fails here first, before the tests whose draws it moved.
+  @Test func theStandardLibrarysSamplingIsPinnedForTheGenerator() {
+    var index = SplitMix64(seed: 42)
+    #expect((0..<8).map { _ in Int.random(in: 0..<10, using: &index) } == [7, 1, 2, 3, 0, 8, 2, 8])
+    var ranged = SplitMix64(seed: 42)
+    #expect((0..<8).map { _ in Int.random(in: 1...3, using: &ranged) } == [3, 1, 1, 2, 1, 3, 1, 3])
+    var shuffle = SplitMix64(seed: 42)
+    #expect(Array(0..<10).shuffled(using: &shuffle) == [7, 2, 4, 5, 1, 9, 6, 3, 8, 0])
+    var element = SplitMix64(seed: 42)
+    #expect((0..<5).map { _ in ["hablar", "comer", "vivir", "ser", "ir"].randomElement(using: &element) } == ["ser", "hablar", "comer", "comer", "hablar"])
   }
 
   /// No number below the bound is favored: over many picks below 3, which does not divide 2^64,

@@ -173,14 +173,10 @@ import Testing
   }
 
   private func startedQuiz() -> Quiz {
-    let quiz = Quiz(settings: Settings(getterSetter: GetterSetterFake()), gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
+    let quiz = Quiz.test(settings: Settings(getterSetter: GetterSetterFake()), shouldShuffle: false)
     #expect(quiz.start(scope: .verbPage("hablar")))
     #expect(quiz.questionCount > 1)
     return quiz
-  }
-
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
   }
 
   /// The infinitive, which no question asks, and which every question names.
@@ -202,7 +198,7 @@ import Testing
   @Test func aRightRepairEarnsHalfPoints() {
     let quiz = startedQuiz()
     quiz.process(proposedAnswer: infinitive)
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .secondAttemptMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .secondAttemptMatch)
     #expect(quiz.secondAttemptCount == 1)
     #expect(quiz.answers.map(\.firstAttempt) == [infinitive])
     #expect(quiz.firstAttemptDiagnosis == nil)
@@ -212,7 +208,7 @@ import Testing
   @Test func aWrongRepairShowsItsOwnDiagnosis() {
     let quiz = startedQuiz()
     // A slip, then the infinitive, whose diagnosis the correction shows.
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "x") == nil)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer + "x") == nil)
     #expect(quiz.process(proposedAnswer: infinitive) == .noMatch)
     #expect(quiz.correction?.diagnosis == infinitiveDiagnosis)
 
@@ -226,14 +222,14 @@ import Testing
   @Test func aSlipAfterADiagnosisGoesToTheCorrection() {
     let quiz = startedQuiz()
     quiz.process(proposedAnswer: infinitive)
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "x") == .noMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer + "x") == .noMatch)
     #expect(quiz.isHeld)
     quiz.quit()
   }
 
   @Test func aSlipStillSaysAlmost() {
     let quiz = startedQuiz()
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "x") == nil)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer + "x") == nil)
     #expect(quiz.firstAttemptDiagnosis == nil)
     #expect(quiz.secondAttemptPrompt == L.Quiz.almost)
     quiz.quit()

@@ -18,23 +18,14 @@ import Testing
     clock: QuizClock = .hide,
     gameCenter: GameCenter = GameCenterFake()
   ) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.spain.rawValue,
-      Settings.quizClockKey: clock.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: gameCenter, shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()))
-  }
-
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
+    .test(settings: .test(level: level, clock: clock), gameCenter: gameCenter, shouldShuffle: false)
   }
 
   private func answerRight(_ quiz: Quiz) {
     if quiz.chooseIfAsked() {
       return
     }
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
   }
 
   private func answerWrong(_ quiz: Quiz) {
@@ -59,8 +50,7 @@ import Testing
   /// timer: it stands still while a correction holds the question, and carries on after it.
   @Test func theClockCountsTimeAnsweringAndStopsWhileACorrectionHolds() throws {
     var now = Date(timeIntervalSinceReferenceDate: 800_000_000)
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [Settings.quizLevelKey: QuizLevel.beginner.rawValue]))
-    let quiz = Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: false, practice: PracticeStore(getterSetter: GetterSetterFake()), now: { now })
+    let quiz = Quiz.test(region: .latinAmerica, shouldShuffle: false, now: { now })
     quiz.start()
     let question = try #require(quiz.currentQuestion)
     try #require(question.choice == nil)
@@ -159,8 +149,8 @@ import Testing
     answerRight(quiz)
     answerRight(quiz)
     #expect(quiz.currentQuestion?.isReask == true)
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz) + "x") == nil)
-    #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .secondAttemptMatch)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer + "x") == nil)
+    #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .secondAttemptMatch)
     #expect(quiz.quizState == .finished)
     #expect(quiz.score == 25)
     #expect(quiz.secondAttemptCount == 0)
@@ -279,19 +269,19 @@ import Testing
   @Test func aQuizInProgressIsRecordedUntilItEnds() {
     let quiz = makeQuiz(level: .elementary)
     quiz.start(scope: .myVerbs(["tener", "hablar"]))
-    var entry = QuizAbandonment.entries(getterSetter: Current.getterSetter)[quiz.abandonmentID]
+    var entry = QuizAbandonment.entries(getterSetter: quiz.abandonmentGetterSetter)[quiz.abandonmentID]
     #expect(entry == QuizAbandonment.Entry(level: "elementary", source: "myVerbs", questionNumber: 1))
     answerWrong(quiz)
     answerRight(quiz)
-    entry = QuizAbandonment.entries(getterSetter: Current.getterSetter)[quiz.abandonmentID]
+    entry = QuizAbandonment.entries(getterSetter: quiz.abandonmentGetterSetter)[quiz.abandonmentID]
     #expect(entry?.questionNumber == 3)
     finishRight(quiz)
-    #expect(QuizAbandonment.entries(getterSetter: Current.getterSetter)[quiz.abandonmentID] == nil)
+    #expect(QuizAbandonment.entries(getterSetter: quiz.abandonmentGetterSetter)[quiz.abandonmentID] == nil)
 
     quiz.continueSession()
-    #expect(QuizAbandonment.entries(getterSetter: Current.getterSetter)[quiz.abandonmentID]?.questionNumber == 11)
+    #expect(QuizAbandonment.entries(getterSetter: quiz.abandonmentGetterSetter)[quiz.abandonmentID]?.questionNumber == 11)
     quiz.quit()
-    #expect(QuizAbandonment.entries(getterSetter: Current.getterSetter)[quiz.abandonmentID] == nil)
+    #expect(QuizAbandonment.entries(getterSetter: quiz.abandonmentGetterSetter)[quiz.abandonmentID] == nil)
   }
 
   @Test func theNextLaunchReportsEachQuizLeftInProgress() {

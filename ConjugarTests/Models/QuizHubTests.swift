@@ -15,29 +15,7 @@ import Testing
 @MainActor
 struct QuizHubTests {
   private func makeQuiz(level: QuizLevel = .elementary, practice: PracticeStore) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: 3), practice: practice)
-  }
-
-  private func answerAll(_ quiz: Quiz, rightly: Bool = true) {
-    while quiz.quizState == .inProgress {
-      if quiz.isHeld {
-        quiz.continueAfterCorrection()
-        continue
-      }
-      if quiz.chooseIfAsked(rightly: rightly) {
-        continue
-      }
-      let answer = quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
-      quiz.process(proposedAnswer: rightly ? answer : "zzzzzzzz")
-    }
-  }
-
-  private func daysAgo(_ days: Double) -> Date {
-    Date.now.addingTimeInterval(-days * 86_400)
+    .test(level: level, practice: practice, seed: 3)
   }
 
   @Test func theStoredFormIsPinned() throws {
@@ -89,7 +67,7 @@ struct QuizHubTests {
 
   @Test func eachKindHasATitle() {
     func title(_ kind: LastQuizResult.Kind, _ subject: String? = nil) -> String {
-      LastQuizResult(kind: kind, subject: subject, level: nil, score: 0, correctCount: 0, secondAttemptCount: 0, questionCount: 0, date: .now).title
+      LastQuizResult(kind: kind, subject: subject, level: nil, score: 0, correctCount: 0, secondAttemptCount: 0, questionCount: 0, date: TestDate.today).title
     }
 
     #expect(title(.allVerbs) == L.Quiz.allVerbs)
@@ -119,7 +97,7 @@ struct QuizHubTests {
   @Test func resetForgetsTheResult() {
     let getterSetter = GetterSetterFake()
     let store = PracticeStore(getterSetter: getterSetter)
-    store.recordResult(LastQuizResult(kind: .allVerbs, level: .beginner, score: 90, correctCount: 9, secondAttemptCount: 0, questionCount: 10, date: .now))
+    store.recordResult(LastQuizResult(kind: .allVerbs, level: .beginner, score: 90, correctCount: 9, secondAttemptCount: 0, questionCount: 10, date: TestDate.today))
 
     store.reset()
 
@@ -129,45 +107,44 @@ struct QuizHubTests {
   }
 
   @Test func aFinishedQuizKeepsItsResult() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start())
 
-    answerAll(quiz)
+    quiz.finishRound()
 
     let result = try #require(practice.lastResult)
     #expect(result.kind == .allVerbs)
     #expect(result.level == .elementary)
-    #expect(result.score == quiz.score)
+    #expect(result.score == 100)
     #expect(result.correctCount == 10)
     #expect(result.questionCount == 10)
     #expect(result.secondAttemptCount == 0)
-    #expect(CalendarDay.daysBetween(result.date, and: .now, in: .current) == 0)
+    #expect(result.date == TestDate.today)
   }
 
   @Test func tenMoreReplacesTheResultWithTheSessionSoFar() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start())
-    answerAll(quiz)
+    quiz.finishRound()
     #expect(quiz.continueSession())
     #expect(practice.lastResult?.questionCount == 10)
 
-    answerAll(quiz, rightly: false)
+    quiz.finishRound(rightly: false)
 
     let result = try #require(practice.lastResult)
     #expect(result.questionCount == 20)
     #expect(result.correctCount == 10)
-    #expect(result.score == quiz.score)
+    // The first round's 100, and nothing for the second's misses or their re-asks.
+    #expect(result.score == 100)
   }
 
   @Test func aQuitQuizKeepsNothing() {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start())
-    if let answer = quiz.currentQuestion?.writtenAnswer?.lowercased() {
-      quiz.process(proposedAnswer: answer)
-    }
+    quiz.answerAsked()
 
     quiz.quit()
 
@@ -175,10 +152,10 @@ struct QuizHubTests {
   }
 
   @Test func aQuitKeepsTheEarlierResult() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .verbPage("tener")))
-    answerAll(quiz)
+    quiz.finishRound()
     let finished = try #require(practice.lastResult)
 
     #expect(quiz.start())
@@ -188,12 +165,12 @@ struct QuizHubTests {
   }
 
   @Test func aReviewKeepsNoLevel() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
-    practice.recordLookup("tener", restarts: true, at: daysAgo(40))
+    let practice = PracticeStore.test()
+    practice.recordLookup("tener", restarts: true, at: TestDate.daysAgo(40))
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .recordSession(.review)))
 
-    answerAll(quiz)
+    quiz.finishRound()
 
     let result = try #require(practice.lastResult)
     #expect(result.kind == .review)
@@ -202,11 +179,11 @@ struct QuizHubTests {
   }
 
   @Test func aVerbPagesQuizNamesItsVerb() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(level: .advanced, practice: practice)
     #expect(quiz.start(scope: .verbPage("tener")))
 
-    answerAll(quiz)
+    quiz.finishRound()
 
     let result = try #require(practice.lastResult)
     #expect(result.kind == .verbPage)
@@ -217,11 +194,11 @@ struct QuizHubTests {
   }
 
   @Test func aCollectionsQuizNamesItsCollection() throws {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     let quiz = makeQuiz(practice: practice)
     #expect(quiz.start(scope: .collection(.goVerbs, title: VerbCollection.goVerbs.title)))
 
-    answerAll(quiz)
+    quiz.finishRound()
 
     let result = try #require(practice.lastResult)
     #expect(result.kind == .collection)

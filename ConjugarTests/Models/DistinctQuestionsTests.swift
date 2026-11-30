@@ -23,20 +23,12 @@ import Testing
     seed: UInt64,
     practice: PracticeStore = PracticeStore(getterSetter: GetterSetterFake())
   ) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: region.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), randomSource: SplitMix64(seed: seed), practice: practice)
+    .test(level: level, region: region, practice: practice, seed: seed)
   }
 
   /// Answers every question of the round on screen rightly, so that nothing is re-asked.
   private func finishRound(of quiz: Quiz) {
-    for _ in 0..<(QuizScope.roundLength * 3) where quiz.quizState == .inProgress {
-      if !quiz.chooseIfAsked() {
-        quiz.process(proposedAnswer: quiz.currentQuestion?.writtenAnswer?.lowercased() ?? "")
-      }
-    }
+    quiz.finishRound(limit: QuizScope.roundLength * 3)
   }
 
   private func isIrregular(_ question: QuizQuestion) -> Bool {
@@ -49,9 +41,9 @@ import Testing
 
   /// Four verbs looked up ten days ago, each with a yo presente a Beginner is asked.
   private func practiceWithDueVerbs(_ verbs: [String]) -> PracticeStore {
-    let practice = PracticeStore(getterSetter: GetterSetterFake())
+    let practice = PracticeStore.test()
     for (index, verb) in verbs.enumerated() {
-      practice.recordLookup(verb, restarts: true, at: Date.now.addingTimeInterval(-Double(10 + index) * 86_400))
+      practice.recordLookup(verb, restarts: true, at: TestDate.daysAgo(10 + index))
     }
     return practice
   }

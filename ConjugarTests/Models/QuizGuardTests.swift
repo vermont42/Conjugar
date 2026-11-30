@@ -8,6 +8,7 @@
 //  sending `quitQuiz` and leaving no `QuizAbandonment` entry for the next launch to report.
 //
 
+import Foundation
 import Testing
 @testable import Conjugar
 
@@ -18,15 +19,7 @@ import Testing
   private static let answerLimit = 40
 
   private func makeQuiz(level: QuizLevel = .beginner, seed: UInt64 = 1) -> Quiz {
-    let settings = Settings(getterSetter: GetterSetterFake(dictionary: [
-      Settings.quizLevelKey: level.rawValue,
-      Settings.regionKey: Region.spain.rawValue
-    ]))
-    return Quiz(settings: settings, gameCenter: GameCenterFake(), shouldShuffle: true, randomSource: SplitMix64(seed: seed), practice: PracticeStore(getterSetter: GetterSetterFake()))
-  }
-
-  private func rightAnswer(_ quiz: Quiz) -> String {
-    quiz.currentQuestion?.writtenAnswer?.lowercased() ?? ""
+    .test(level: level, seed: seed)
   }
 
   /// What an answer could change.
@@ -53,7 +46,7 @@ import Testing
   }
 
   private func abandonmentEntry(of quiz: Quiz) -> QuizAbandonment.Entry? {
-    QuizAbandonment.entries(getterSetter: Current.getterSetter)[quiz.abandonmentID]
+    QuizAbandonment.entries(getterSetter: quiz.abandonmentGetterSetter)[quiz.abandonmentID]
   }
 
   @Test func anAnswerDuringAHeldCorrectionChangesNothing() throws {
@@ -98,7 +91,7 @@ import Testing
     #expect(quiz.start())
     let choiceIndex = try #require(quiz.questions.firstIndex { $0.choice != nil })
     for _ in 0..<Self.answerLimit where quiz.currentQuestionIndex < choiceIndex {
-      #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+      #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
     }
     let choice = try #require(quiz.currentQuestion)
     try #require(choice.choice != nil)
@@ -118,7 +111,7 @@ import Testing
 
     #expect(quiz.start(scope: .verbPage("tener")))
     for _ in 0..<Self.answerLimit where quiz.quizState == .inProgress {
-      #expect(quiz.process(proposedAnswer: rightAnswer(quiz)) == .totalMatch)
+      #expect(quiz.process(proposedAnswer: quiz.rightAnswer) == .totalMatch)
     }
     let finished = Snapshot(quiz)
     #expect(quiz.process(proposedAnswer: "tengo") == nil)
@@ -142,7 +135,7 @@ import Testing
     #expect(!quiz.continueAfterCorrection())
     for _ in 0..<Self.answerLimit where quiz.quizState == .inProgress {
       if !quiz.continueAfterCorrection() {
-        quiz.process(proposedAnswer: rightAnswer(quiz))
+        quiz.process(proposedAnswer: quiz.rightAnswer)
       }
     }
     #expect(quiz.quizState == .finished)
@@ -153,7 +146,7 @@ import Testing
     let quiz = makeQuiz()
     #expect(quiz.start(scope: .myVerbs(["tener", "hablar", "ir"])))
     for _ in 0..<3 {
-      quiz.process(proposedAnswer: rightAnswer(quiz))
+      quiz.process(proposedAnswer: quiz.rightAnswer)
     }
     quiz.quit()
     #expect(quiz.quizState == .quit)
@@ -165,7 +158,7 @@ import Testing
     let quiz = makeQuiz()
     #expect(quiz.start(scope: .myVerbs(["tener", "hablar", "ir"])))
     for _ in 0..<Self.answerLimit where quiz.quizState == .inProgress {
-      quiz.process(proposedAnswer: rightAnswer(quiz))
+      quiz.process(proposedAnswer: quiz.rightAnswer)
     }
     #expect(quiz.canContinue)
     quiz.quit()
@@ -178,7 +171,7 @@ import Testing
     let analytics = AnalyticsSpy()
     let quiz = makeQuiz()
     #expect(quiz.start(scope: .verbPage("tener")))
-    quiz.process(proposedAnswer: rightAnswer(quiz))
+    quiz.process(proposedAnswer: quiz.rightAnswer)
     #expect(abandonmentEntry(of: quiz) != nil)
     #expect(quiz.isClockRunning)
 
@@ -201,10 +194,29 @@ import Testing
     let quiz = makeQuiz()
     #expect(quiz.start(scope: .verbPage("tener")))
     for _ in 0..<Self.answerLimit where quiz.quizState == .inProgress {
-      quiz.process(proposedAnswer: rightAnswer(quiz))
+      quiz.process(proposedAnswer: quiz.rightAnswer)
     }
     #expect(!quiz.quit(reportingTo: analytics))
     #expect(analytics.signalNames.isEmpty)
     #expect(quiz.quizState == .finished)
+  }
+
+  /// A fixture's name left in the simulator's defaults by a screenshot run would replace every
+  /// question a test draws, so a unit test's quiz takes none.
+  @Test func aFixtureLeftInTheDefaultsReachesNoTestsQuiz() {
+    let key = "CONJUGAR_QUIZ_FIXTURE"
+    let before = UserDefaults.standard.string(forKey: key)
+    UserDefaults.standard.set(Quiz.Fixture.screenshot.rawValue, forKey: key)
+    defer {
+      if let before {
+        UserDefaults.standard.set(before, forKey: key)
+      } else {
+        UserDefaults.standard.removeObject(forKey: key)
+      }
+    }
+    #expect(Quiz.fixtureRun == nil)
+    let quiz = makeQuiz()
+    #expect(quiz.start())
+    #expect(quiz.questions != Quiz.screenshotFixture)
   }
 }

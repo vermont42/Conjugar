@@ -31,13 +31,16 @@ struct GameCenterFakeTests {
     #expect(gameCenter.isAuthenticated)
   }
 
-  @Test func submitScoreAndShowLeaderboardsAndAchievements() {
-    // Nothing to assert. Exercising for coverage.
-    let gameCenter = GameCenterFake()
+  /// The fake's other calls do nothing a test can see but leave the sign-in as it was, signed in
+  /// or not, so that a suite driving a quiz with it never finds the player signed in by a score.
+  @Test(arguments: [false, true])
+  func theOtherCallsLeaveTheSignInAsItWas(isAuthenticated: Bool) {
+    let gameCenter = GameCenterFake(isAuthenticated: isAuthenticated)
     gameCenter.submitScore(42, level: .beginner)
     gameCenter.showLeaderboard(level: .advanced)
     gameCenter.showLeaderboards()
     gameCenter.reportAchievementProgress([.patternsBeginner: 50])
     gameCenter.showAchievements()
+    #expect(gameCenter.isAuthenticated == isAuthenticated)
   }
 }

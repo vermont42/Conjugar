@@ -239,7 +239,7 @@ struct LookupSignalsTests {
   }
 
   @Test func aVisitStartsAtTheHeaderAndOnlyGoesDeeper() {
-    var visit = VerbVisit(source: .search, start: .now)
+    var visit = VerbVisit(source: .search, start: TestDate.today)
     #expect(visit.deepestSection == .header)
     visit.reach(.etymology)
     visit.reach(.simple)
@@ -247,7 +247,7 @@ struct LookupSignalsTests {
   }
 
   @Test func aResumedVisitStartsFromTheDeepestSectionOnScreen() {
-    let visit = VerbVisit(source: .resume, start: .now, visibleSections: [.simple, .compound])
+    let visit = VerbVisit(source: .resume, start: TestDate.today, visibleSections: [.simple, .compound])
     #expect(visit.deepestSection == .compound)
   }
 

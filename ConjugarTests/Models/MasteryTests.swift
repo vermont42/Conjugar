@@ -116,6 +116,9 @@ struct MasteryTests {
     #expect(Mastery.coreVerbs.allSatisfy { VerbMap.shared.entry(for: $0)?.isIrregular == true })
   }
 
+  /// 46 and 50 are tripwires, the counts `docs/feature_architecture.md` § Mastery gives: a verb
+  /// import that moves the 50 most frequent irregular verbs fails here, and both are updated
+  /// together.
   @Test func aVerbRegularThroughoutTheLevelIsLeftOut() {
     let beginner = mastery(.beginner).verbs.map(\.infinitive)
     for verb in ["creer", "abrir", "escribir", "leer"] {
