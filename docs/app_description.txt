@@ -1,6 +1,6 @@
 Version 2.8
 
-Conjugar is an app for learning Spanish verb conjugations. Conjugar conjugates 95 irregular and 112 regular Spanish verbs in _all_ Spanish verb tenses. Conjugar allows you to study vosotros conjugations, useful in Spain, and vos conjugations, useful in parts of Latin America. Conjugar has a quiz mode with four levels, from Beginner to Advanced. Results from quizzes are available in Game Center®. Conjugar has descriptions of all the tenses with example uses.
+Conjugar is an app for learning Spanish verb conjugations. Conjugar conjugates 95 irregular and 112 regular Spanish verbs in _all_ Spanish verb tenses. Conjugar allows you to study vosotros conjugations, useful in Spain, and vos conjugations, useful in parts of Latin America. Conjugar has a quiz mode with three difficulty levels. Results from quizzes are available in Game Center®. Conjugar has descriptions of all the tenses with example uses.
 
 Version 3.0
 
@@ -22,7 +22,7 @@ Conjugar goes deeper than a conjugation table.
 - More than 2,100 quotations from medieval Spanish texts, including the Poema de mio Cid and the Libro de buen amor, with translations, showing the verbs as they were written in the 1200s and 1300s.
 
 QUIZ AND GAME CENTER
-A ten-question quiz in four levels, from the presente, commands, and the 100 most used verbs to every tense and every verb, with ten more whenever you want them. A missed question comes back once, a few questions later. Or choose your own quiz: any tenses, and the verbs to ask, from the most frequent verbs to a pattern such as the -go verbs or a single model, and share it with a class as a link or a QR code. The quiz remembers what you practice: Review asks what has come due, and Practice My Mistakes asks what you last missed. Scored, with an optional clock, and with your results reported to Game Center leaderboards.
+A 30-question quiz in three difficulty levels, timed and scored, with your results reported to Game Center leaderboards.
 
 ASK THE TUTOR
 A Spanish conjugation tutor that runs entirely on your device. Ask how a tense works or how a verb is conjugated, and get an answer grounded in Conjugar's own conjugation engine. Nothing you type leaves your iPhone or iPad. Requires a device with Apple Intelligence enabled.
@@ -64,7 +64,7 @@ Conjugar va más allá de una tabla de conjugación.
 - Más de 2.100 citas de textos medievales españoles, entre ellos el Poema de mio Cid y el Libro de buen amor, con traducción, que muestran los verbos tal como se escribían en los siglos XIII y XIV.
 
 TEST Y GAME CENTER
-Un test de diez preguntas en cuatro niveles, del presente, el imperativo y los 100 verbos más usados a todos los tiempos y todos los verbos, con diez más cuando quieras. Una pregunta fallada vuelve una vez, unas preguntas después. O elige tu propio test: cualquier tiempo y los verbos que quieras, de los verbos más frecuentes a un patrón como los verbos en -go o un solo modelo, y compártelo con una clase como enlace o código QR. El test recuerda lo que practicas: Repaso pregunta lo que toca repasar, y Practicar mis errores, lo que fallaste la última vez. Puntuado, con un reloj opcional y con tus resultados publicados en las tablas de clasificación de Game Center.
+Un test de 30 preguntas con tres niveles de dificultad, cronometrado y puntuado, con tus resultados publicados en las tablas de clasificación de Game Center.
 
 PREGUNTA AL TUTOR
 Un tutor de conjugación que funciona por completo en tu dispositivo. Pregúntale cómo funciona un tiempo verbal o cómo se conjuga un verbo, y obtén una respuesta basada en el propio motor de conjugación de Conjugar. Nada de lo que escribas sale de tu iPhone o de tu iPad. Requiere un dispositivo con Apple Intelligence activado.
@@ -83,5 +83,101 @@ Conjugar alberga un juego arcade: una subida de cinco fases por una fiesta espa�
 
 HECHA PARA iPHONE Y iPAD
 Diseños nativos para iPad, modo oscuro, texto dinámico, compatibilidad con VoiceOver y cuatro iconos de app a elegir. Toda la app, artículos incluidos, está disponible en español e inglés.
+
+Conjugar es gratis, sin anuncios y de código abierto bajo la Licencia Pública General Affero de GNU.
+
+Version 3.2
+
+Conjugar is the fastest way to look up, hear, and master Spanish verb conjugations. Every form is produced by a conjugation engine built into the app, so Conjugar works offline, with no account, no ads, and nothing to buy.
+
+4,811 VERBS, EVERY TENSE
+Browse or search 4,811 Spanish verbs, sorted by frequency or alphabetically. Search by infinitive, by English meaning, or by any conjugated form: type fue and Conjugar finds both ser and ir. Each verb shows all 20 conjugated tenses, plus the participio, gerundio, and raíz futura. Irregular parts are highlighted inside each form, so you can see at a glance what makes a verb tricky. Tap any form to hear it spoken in a Spanish or Latin American voice. Star the verbs you want to keep, and an irregular verb you looked up comes back when it is due for review.
+
+VOSOTROS AND VOS
+Study vosotros, used in Spain, and vos, used in much of Latin America, when you browse and in the quiz.
+
+102 CONJUGATION MODELS
+Conjugar conjugates Spanish verbs using 102 distinct conjugation models. Drill down on a conjugation model to see its pattern, its exemplar verb, and every verb that uses it. Irregularity stops being something to memorize and starts being a system. Collections gather the -go verbs, the strong preterites, and more.
+
+WHERE THE WORDS CAME FROM
+- Etymologies for more than 1,300 verbs, tracing them to Latin, Greek, Germanic, Arabic, Celtic, and Basque roots.
+- An example sentence for more than 1,300 verbs, most of them drawn from Spanish literature, each with an English translation.
+- More than 2,100 quotations from medieval Spanish texts, including the Poema de mio Cid, with translations.
+
+QUIZ AND GAME CENTER
+Ten-question rounds at four levels, from the presente, commands, and the 100 most used verbs to every tense and every verb. A wrong answer shows what differs and, when it can, says why, and a missed question comes back later. Or choose your own quiz from any tenses and verbs, and share it with a class as a link or a QR code. Each level has its own Game Center leaderboard.
+
+PRACTICE EVERY DAY
+- A daily session that builds a streak, and a daily challenge to share.
+- Verb Essentials drills the key forms of irregular verbs: tengo, tuve, tendré, tenido.
+- Name the Form: which verb, tense, and person is fuera?
+- Complete the Sentence, Verb Models, and a 60-second Speed Round.
+- Review, Practice My Mistakes, and a Mastery page.
+
+ASK THE TUTOR
+Ask a Spanish conjugation tutor how a tense works or how a verb is conjugated. It runs entirely on your device, its answers are grounded in Conjugar's own conjugation engine, and nothing you type leaves your iPhone or iPad. Requires Apple Intelligence.
+
+ARTICLES
+Clear descriptions of every tense with example uses, an explanation of voseo, a guide to ir a + infinitive and estar + gerundio, a glossary of grammatical terms, and an essay on the history of the Spanish verb system from Latin to today.
+
+WIDGETS, CONTROLS, AND SIRI
+- Verb of the Day on the Home Screen and the Lock Screen.
+- A quiz widget you can answer without opening the app.
+- Control Center buttons for a quick quiz, a random verb, or a search.
+- Ask Siri to look up a verb, and find verbs in Spotlight.
+
+TOREO POR AMOR
+Conjugar hosts an arcade game: a five-stage climb through a Spanish festival and a flamenco dance-off with a friendly bull. Toreo por Amor has nothing to do with grammar, and you will love it.
+
+BUILT FOR iPHONE AND iPAD
+Native iPad layouts, dark mode, Dynamic Type, VoiceOver support, and four app icons to choose from. The whole app is available in English and Spanish.
+
+Conjugar is free, ad-free, and open source under the GNU Affero General Public License.
+
+Spanish
+
+Conjugar es la forma más rápida de consultar, escuchar y dominar la conjugación de los verbos españoles. Un motor de conjugación integrado en la app genera cada forma, así que Conjugar funciona sin conexión, sin cuenta, sin anuncios y sin nada que comprar.
+
+4.811 VERBOS, TODOS LOS TIEMPOS
+Explora o busca entre 4.811 verbos españoles, ordenados por frecuencia o alfabéticamente. Busca por infinitivo, significado en inglés o cualquier forma conjugada: escribe fue y Conjugar encuentra ser e ir. Cada verbo muestra sus 20 tiempos conjugados, además del participio, el gerundio y la raíz futura. Las partes irregulares aparecen resaltadas, así que ves de un vistazo qué tiene de difícil cada verbo. Toca cualquier forma para escucharla con voz de España o de Latinoamérica. Guarda verbos con una estrella, y un verbo irregular que consultaste vuelve cuando toca repasarlo.
+
+VOSOTROS Y VOS
+Estudia el vosotros, que se usa en España, y el vos, que se usa en buena parte de Latinoamérica, al explorar los verbos y en el test.
+
+102 MODELOS DE CONJUGACIÓN
+Conjugar conjuga los verbos españoles con 102 modelos de conjugación distintos. Entra en un modelo para ver su patrón, su verbo modelo y todos los verbos que lo siguen. La irregularidad deja de ser algo que memorizar y pasa a ser un sistema. Las colecciones reúnen los verbos en -go, los pretéritos fuertes y más.
+
+DE DÓNDE VIENEN LAS PALABRAS
+- Etimologías de más de 1.300 verbos, con sus raíces latinas, griegas, germánicas, árabes, celtas y vascas.
+- Una frase de ejemplo para más de 1.300 verbos, la mayoría de la literatura española, con traducción al inglés.
+- Más de 2.100 citas de textos medievales españoles, entre ellos el Poema de mio Cid, con traducción.
+
+TEST Y GAME CENTER
+Rondas de diez preguntas en cuatro niveles, del presente y los 100 verbos más usados a todos los tiempos y todos los verbos. Una respuesta incorrecta muestra qué difiere y, cuando puede, explica por qué, y una pregunta fallada vuelve más tarde. O elige tu propio test con los tiempos y verbos que quieras, y compártelo con una clase como enlace o código QR. Cada nivel tiene su tabla de clasificación en Game Center.
+
+PRACTICA CADA DÍA
+- Una sesión diaria que construye una racha, y un desafío diario para compartir.
+- Lo esencial del verbo practica las formas clave de los irregulares: tengo, tuve, tendré, tenido.
+- Identifica la forma: ¿qué verbo, tiempo y persona es fuera?
+- Completa la frase, Modelos de verbos y una Ronda rápida de 60 segundos.
+- Repaso, Practicar mis errores y una página de Dominio.
+
+PREGUNTA AL TUTOR
+Pregúntale a un tutor cómo funciona un tiempo verbal o cómo se conjuga un verbo. Funciona por completo en tu dispositivo, sus respuestas se basan en el propio motor de conjugación de Conjugar y nada de lo que escribas sale de tu iPhone o de tu iPad. Requiere Apple Intelligence.
+
+ARTÍCULOS
+Una descripción de cada tiempo verbal con ejemplos de uso, una explicación del voseo, una guía de ir a + infinitivo y estar + gerundio, un glosario gramatical y un ensayo sobre la historia del sistema verbal español desde el latín hasta hoy.
+
+WIDGETS, CONTROLES Y ATAJOS
+- El Verbo del Día en la pantalla de inicio y en la pantalla bloqueada.
+- Un widget de test que puedes responder sin abrir la app.
+- Botones en el centro de control para un test rápido, un verbo al azar o una búsqueda.
+- Consulta un verbo desde la app Atajos y encuentra verbos en Spotlight.
+
+TOREO POR AMOR
+Conjugar alberga un juego arcade: una subida de cinco fases por una fiesta española y un duelo de baile flamenco con un toro simpático. Toreo por Amor no tiene nada que ver con la gramática, y te va a encantar.
+
+HECHA PARA iPHONE Y iPAD
+Diseños nativos para iPad, modo oscuro, texto dinámico, compatibilidad con VoiceOver y cuatro iconos de app a elegir. Toda la app está disponible en español e inglés.
 
 Conjugar es gratis, sin anuncios y de código abierto bajo la Licencia Pública General Affero de GNU.

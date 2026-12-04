@@ -14196,3 +14196,37 @@ reads a Swift regex literal's quotes as a string; the new false positive went in
 The run cost 23 points of the five-hour window, from 16% to 39%. The plan's commit step defers to
 this repo's rule, so the sweep sits uncommitted for Josh's `/commit-and-push`, whose message must
 end with the `Comment-Sweep: full` trailer that the next run takes as its baseline.
+
+## Release notes and an App Store description for 3.2 (2026-12-04)
+
+Josh had put a "3.2 / TODO" stub at the end of `docs/release_notes.txt` and a "Version 3.2 / TODO"
+stub at the end of `docs/app_description.txt`, and asked for both to be filled in. A great deal has
+landed since 3.1 shipped on September 4: both November plans (browse and pedagogy) with their fix
+plans, the end-scene portraits in Toreo por Amor, the fix for the quiz's truncated tense names that
+a 3.1 reviewer asked for, and the Perífrasis Verbales article. The README's feature list, rewritten
+on November 24, was the best inventory. The journal filled in what each item meant, and the string
+catalog gave the shipped English and Spanish names (Lo esencial del verbo, Identifica la forma,
+Desafío diario, the Test tab, Inicial to Avanzado).
+
+**The 4,000-character limit decided the shape.** The first draft of the notes walked through every
+feature section by section and came to 4,883 characters in English and 5,522 in Spanish. App Store
+Connect caps What's New at 4,000, and Spanish runs about 12% longer than English, so the Spanish was
+the real constraint. The second draft has eight short sections: search, My Verbs and verb pages,
+collections, the quiz, practice, every day, shortcuts and widgets, and a last section of smaller
+items. It is 2,500 characters in English and 2,748 in Spanish. The description has the same limit.
+It started from the 3.0 description, added search by form, My Verbs, collections, the exercises, and
+Siri, and then needed trimming: dropping the Libro de buen amor, the Live Activity bullet, and the
+article filter brought it from 4,715 Spanish characters to about 3,940.
+
+**Siri speaks only English here.** `ConjugarShortcuts` declines Spanish phrases on purpose, so the
+English notes quote "Look up a verb with Conjugar" and the Spanish ones point to the Atajos app's
+Consultar un verbo instead of promising a Spanish phrase.
+
+**Restoring what was published.** The pedagogy plan had edited the older entries as the quiz
+changed. The 2.8 description gained four levels, the 3.0 description grew to describe ten-question
+rounds, custom quizzes, and Review, and the 3.0 English release notes lost their sentence about
+scores scaled to fifty questions. None of that shipped in 2.8 or 3.0. The 3.1 notes' journal entry
+records that Josh wants each entry to say what was published, so those three passages went back to
+their text at the 3.1 release commit (`d957035`), and the current description now lives only in the
+3.2 entry. The lesson for later plans: a phase that changes the quiz should update the newest entry
+in these files, or the README, and leave the entries for shipped versions alone.

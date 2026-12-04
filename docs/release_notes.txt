@@ -27,7 +27,7 @@ REDESIGNED
 Every screen was rebuilt in SwiftUI. Conjugar now supports Dark Mode, Dynamic Type, and VoiceOver, and offers four app icons to choose from. A welcome tour introduces the app on first launch and can be replayed from Settings.
 
 QUIZ
-Quizzes are now 30 questions rather than 50, a length people actually finish. The three difficulties became four levels, from Beginner to Advanced, and each adds tenses to the one before in about the order a course teaches them. Choose yours in Settings. A right answer earns 10 points at every level.
+Quizzes are now 30 questions rather than 50, a length people actually finish, and the three difficulty levels were rebalanced around it. Scores are scaled to the old 50-question range, so your existing Game Center leaderboard entries remain comparable.
 
 ARTICLES
 A new article traces the history of the Spanish verb system from Latin to today, the Purpose and Use article was rewritten, and the article list can be filtered by difficulty.
@@ -101,3 +101,59 @@ Los rangos proceden ahora del CORPES XXI de la Real Academia Española, un corpu
 
 DOS VERBOS CORREGIDOS
 Dos entradas de la lista no eran verbos. La falta de ortografía reeligir es ahora reelegir, y sobre(e)ntender, la abreviatura de un diccionario para dos grafías, es ahora sobrentender.
+
+3.2
+
+Conjugar 3.2 rebuilds the quiz around daily practice, and the Verbs tab now finds whatever you type.
+
+SEARCH THAT FINDS WHAT YOU TYPE
+Search by infinitive, by English meaning, or by any conjugated form. Type fue and Conjugar finds both ser and ir, each with the tense and person that fue is. A missing accent or ñ is forgiven.
+
+MY VERBS AND VERB PAGES
+Star a verb to keep it in My Verbs, beside the verbs you opened recently. An irregular verb you looked up comes back for review when its key forms are due. Tenses now appear in order of how much Spanish uses them, verbs such as arrepentirse show their pronoun (me arrepiento), and Related Verbs leads from detener to tener.
+
+COLLECTIONS
+The Models tab now opens with collections such as the -go verbs and the strong preterites. Each starts a quiz on itself and can be shared as a link.
+
+A NEW QUIZ
+A round is now ten questions, with ten more when you want them. Four levels, from Beginner to Advanced, replace the three difficulties, each over a wider band of verbs. A wrong answer pauses the quiz, marks the letters that differ, and when it can, says why. A dropped accent earns a second try, and a missed question comes back later. From Elementary up, each round asks which of two tenses a speaker would use, such as jugaba or jugó.
+
+PRACTICE YOUR WAY
+The Quiz tab is now a practice hub. Build a custom quiz from the tenses and verbs you choose, and share it with a class as a link or a QR code. Verb Essentials drills irregular verbs' key forms (tengo, tuve, tendré, tenido). Name the Form asks which verb, tense, and person fuera is. There are also Complete the Sentence, Verb Models, and a 60-second Speed Round.
+
+EVERY DAY
+A Daily Session starts with what is due for review and builds a streak. A Daily Challenge is the same for everyone at a level, and you can share how you did. Review, Practice My Mistakes, and a Mastery page show what your practice has made secure. Each level has its own Game Center leaderboard, and there are new achievements.
+
+SIRI, SHORTCUTS, AND WIDGETS
+Say "Look up a verb with Conjugar" to hear a verb's key forms. Spotlight finds verbs, and a new control opens the search. The Verb of the Day now plans a week ahead, so it changes even when you have not opened the app.
+
+ALSO NEW
+An article on ir a + infinitive and estar + gerundio. A slideshow of portraits at the end of Toreo por Amor. Long tense names are no longer cut off in the quiz at large text sizes, and VoiceOver reads the quiz's Spanish in a Spanish voice.
+
+Spanish
+
+Conjugar 3.2 reconstruye el test en torno a la práctica diaria, y la pestaña Verbos encuentra ahora lo que escribas.
+
+UNA BÚSQUEDA QUE ENCUENTRA LO QUE ESCRIBES
+Busca por infinitivo, por significado en inglés o por cualquier forma conjugada. Escribe fue y Conjugar encuentra ser e ir, cada uno con el tiempo y la persona que es fue. Una tilde o una ñ que falten no importan.
+
+MIS VERBOS Y PÁGINAS DE VERBO
+Marca un verbo con una estrella para guardarlo en Mis verbos, junto a los que abriste hace poco. Un verbo irregular que consultaste vuelve para repasarlo cuando tocan sus formas clave. Los tiempos aparecen ahora según lo mucho que los usa el español, verbos como arrepentirse muestran su pronombre (me arrepiento), y Verbos Relacionados lleva de detener a tener.
+
+COLECCIONES
+La pestaña Modelos empieza ahora con colecciones como los verbos en -go y los pretéritos fuertes. Cada una empieza un test sobre sí misma y se puede compartir como enlace.
+
+UN TEST NUEVO
+Una ronda tiene ahora diez preguntas, con diez más cuando quieras. Cuatro niveles, de Inicial a Avanzado, sustituyen a los tres niveles de dificultad, cada uno con más verbos. Una respuesta incorrecta detiene el test, marca las letras que difieren y, cuando puede, explica por qué. Una tilde olvidada da una segunda oportunidad, y una pregunta fallada vuelve más tarde. Desde el nivel Elemental, cada ronda pregunta cuál de dos tiempos usaría un hablante, como jugaba o jugó.
+
+PRACTICA A TU MANERA
+La pestaña Test es ahora un centro de práctica. Crea un test con los tiempos y verbos que elijas y compártelo con tu clase como enlace o código QR. Lo esencial del verbo practica las formas clave de los irregulares (tengo, tuve, tendré, tenido). Identifica la forma pregunta qué verbo, tiempo y persona es fuera. También están Completa la frase, Modelos de verbos y una Ronda rápida de 60 segundos.
+
+CADA DÍA
+Una Sesión diaria empieza por lo que toca repasar y construye una racha. Un Desafío diario es el mismo para todos los de un nivel, y puedes compartir cómo te fue. Repaso, Practicar mis errores y una página de Dominio muestran lo que tu práctica ha asegurado. Cada nivel tiene su propia tabla de clasificación en Game Center, y hay logros nuevos.
+
+ATAJOS, SPOTLIGHT Y WIDGETS
+Consultar un verbo, en la app Atajos, da las formas clave de un verbo. Spotlight encuentra verbos, y un control nuevo abre la búsqueda. El Verbo del Día planifica ahora una semana por adelantado, así que cambia aunque no hayas abierto la app.
+
+TAMBIÉN NUEVO
+Un artículo sobre ir a + infinitivo y estar + gerundio. Una sucesión de retratos al final de Toreo por Amor. Los nombres largos de los tiempos ya no se cortan en el test con tamaños de texto grandes, y VoiceOver lee el español del test con voz española.
